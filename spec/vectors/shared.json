@@ -1,0 +1,125 @@
+{
+  "module": "shared",
+  "constants": {},
+  "functions": {
+    "jsNumberText": {
+      "args": ["n"],
+      "cases": [
+        {"name":"int: zero","input":{"n":0},"expected":"0"},
+        {"name":"int: one","input":{"n":1},"expected":"1"},
+        {"name":"int: negative","input":{"n":-42},"expected":"-42"},
+        {"name":"int: trailing zeros","input":{"n":1000000},"expected":"1000000"},
+        {"name":"int: largest safe integer","input":{"n":9007199254740991},"expected":"9007199254740991"},
+        {"name":"int: smallest safe integer","input":{"n":-9007199254740991},"expected":"-9007199254740991"},
+        {"name":"int: 2^53","input":{"n":{"$":"int","value":"9007199254740992"}},"expected":"9007199254740992"},
+        {"name":"frac: one half","input":{"n":0.5},"expected":"0.5"},
+        {"name":"frac: negative with integer part","input":{"n":-1.25},"expected":"-1.25"},
+        {"name":"frac: one tenth","input":{"n":0.1},"expected":"0.1"},
+        {"name":"frac: sum of one tenth and two tenths","input":{"n":0.30000000000000004},"expected":"0.30000000000000004"},
+        {"name":"frac: one third","input":{"n":0.3333333333333333},"expected":"0.3333333333333333"},
+        {"name":"frac: large integer part","input":{"n":123456789.125},"expected":"123456789.125"},
+        {"name":"frac: one millionth","input":{"n":0.000001},"expected":"0.000001"},
+        {"name":"neg-zero: negative zero","input":{"n":{"$":"-0"}},"expected":"0"},
+        {"name":"neg-zero: positive zero","input":{"n":0},"expected":"0"},
+        {"name":"1e21: 1e20","input":{"n":{"$":"int","value":"100000000000000000000"}},"expected":"100000000000000000000"},
+        {"name":"1e21: largest number below 1e21","input":{"n":{"$":"int","value":"999999999999999868928"}},"expected":"999999999999999900000"},
+        {"name":"1e21: exactly 1e21","input":{"n":{"$":"int","value":"1000000000000000000000"}},"expected":"1e+21"},
+        {"name":"1e21: smallest number above 1e21","input":{"n":{"$":"int","value":"1000000000000000131072"}},"expected":"1.0000000000000001e+21"},
+        {"name":"1e21: negative 1e21","input":{"n":{"$":"int","value":"-1000000000000000000000"}},"expected":"-1e+21"},
+        {"name":"1e21: several digits above","input":{"n":{"$":"int","value":"12344999999999999737856"}},"expected":"1.2345e+22"},
+        {"name":"1e21: largest finite number","input":{"n":{"$":"int","value":"179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368"}},"expected":"1.7976931348623157e+308"},
+        {"name":"1e-7: exactly 1e-6","input":{"n":0.000001},"expected":"0.000001"},
+        {"name":"1e-7: largest number below 1e-6","input":{"n":9.999999999999997e-7},"expected":"9.999999999999997e-7"},
+        {"name":"1e-7: exactly 1e-7","input":{"n":1e-7},"expected":"1e-7"},
+        {"name":"1e-7: negative 1e-7","input":{"n":-1e-7},"expected":"-1e-7"},
+        {"name":"1e-7: several digits below","input":{"n":1.2345e-7},"expected":"1.2345e-7"},
+        {"name":"1e-7: smallest positive number","input":{"n":5e-324},"expected":"5e-324"},
+        {"name":"non-finite: NaN","input":{"n":{"$":"NaN"}},"expected":"NaN","outOfDomain":true},
+        {"name":"non-finite: Infinity","input":{"n":{"$":"Infinity"}},"expected":"Infinity","outOfDomain":true},
+        {"name":"non-finite: negative Infinity","input":{"n":{"$":"-Infinity"}},"expected":"-Infinity","outOfDomain":true}
+      ]
+    },
+    "jsJsonString": {
+      "args": ["s"],
+      "cases": [
+        {"name":"text: empty","input":{"s":""},"expected":"\"\""},
+        {"name":"text: ASCII","input":{"s":"hello"},"expected":"\"hello\""},
+        {"name":"text: quote and backslash","input":{"s":"a\"b\\c"},"expected":"\"a\\\"b\\\\c\""},
+        {"name":"text: slash","input":{"s":"a/b"},"expected":"\"a/b\""},
+        {"name":"text: Hangul","input":{"s":"일촌"},"expected":"\"일촌\""},
+        {"name":"text: two-byte character","input":{"s":"é"},"expected":"\"é\""},
+        {"name":"text: line and paragraph separators","input":{"s":"a b c"},"expected":"\"a b c\""},
+        {"name":"text: byte order mark","input":{"s":"﻿a"},"expected":"\"﻿a\""},
+        {"name":"control: NUL","input":{"s":"a\u0000b"},"expected":"\"a\\u0000b\""},
+        {"name":"control: backspace, tab, line feed, form feed, carriage return","input":{"s":"\b\t\n\f\r"},"expected":"\"\\b\\t\\n\\f\\r\""},
+        {"name":"control: vertical tab","input":{"s":"\u000b"},"expected":"\"\\u000b\""},
+        {"name":"control: first block","input":{"s":"\u0001\u0002\u0003\u0004\u0005\u0006\u0007"},"expected":"\"\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\""},
+        {"name":"control: last block","input":{"s":"\u000e\u000f\u0010\u001a\u001b\u001f"},"expected":"\"\\u000e\\u000f\\u0010\\u001a\\u001b\\u001f\""},
+        {"name":"control: DEL","input":{"s":""},"expected":"\"\""},
+        {"name":"control: C1 characters","input":{"s":""},"expected":"\"\""},
+        {"name":"surrogate: pair","input":{"s":"😀"},"expected":"\"😀\""},
+        {"name":"surrogate: pair between letters","input":{"s":"a😀b"},"expected":"\"a😀b\""},
+        {"name":"surrogate: lone high","input":{"s":"\ud800"},"expected":"\"\\ud800\""},
+        {"name":"surrogate: lone high before a letter","input":{"s":"\ud800a"},"expected":"\"\\ud800a\""},
+        {"name":"surrogate: lone high at the end","input":{"s":"a\udbff"},"expected":"\"a\\udbff\""},
+        {"name":"surrogate: lone low","input":{"s":"\udc00"},"expected":"\"\\udc00\""},
+        {"name":"surrogate: lone low between letters","input":{"s":"a\udfffb"},"expected":"\"a\\udfffb\""},
+        {"name":"surrogate: reversed pair","input":{"s":"\ude00\ud83d"},"expected":"\"\\ude00\\ud83d\""},
+        {"name":"surrogate: two highs and a low","input":{"s":"\ud83d😀"},"expected":"\"\\ud83d😀\""}
+      ]
+    },
+    "webUtf8Encode": {
+      "args": ["s"],
+      "cases": [
+        {"name":"text: empty","input":{"s":""},"expected":""},
+        {"name":"text: ASCII","input":{"s":"hello"},"expected":"68656c6c6f"},
+        {"name":"text: quote and backslash","input":{"s":"a\"b\\c"},"expected":"6122625c63"},
+        {"name":"text: slash","input":{"s":"a/b"},"expected":"612f62"},
+        {"name":"text: Hangul","input":{"s":"일촌"},"expected":"ec9dbcecb48c"},
+        {"name":"text: two-byte character","input":{"s":"é"},"expected":"c3a9"},
+        {"name":"text: line and paragraph separators","input":{"s":"a b c"},"expected":"61e280a862e280a963"},
+        {"name":"text: byte order mark","input":{"s":"﻿a"},"expected":"efbbbf61"},
+        {"name":"control: NUL","input":{"s":"a\u0000b"},"expected":"610062"},
+        {"name":"control: backspace, tab, line feed, form feed, carriage return","input":{"s":"\b\t\n\f\r"},"expected":"08090a0c0d"},
+        {"name":"control: vertical tab","input":{"s":"\u000b"},"expected":"0b"},
+        {"name":"control: first block","input":{"s":"\u0001\u0002\u0003\u0004\u0005\u0006\u0007"},"expected":"01020304050607"},
+        {"name":"control: last block","input":{"s":"\u000e\u000f\u0010\u001a\u001b\u001f"},"expected":"0e0f101a1b1f"},
+        {"name":"control: DEL","input":{"s":""},"expected":"7f"},
+        {"name":"control: C1 characters","input":{"s":""},"expected":"c280c285c29f"},
+        {"name":"surrogate: pair","input":{"s":"😀"},"expected":"f09f9880"},
+        {"name":"surrogate: pair between letters","input":{"s":"a😀b"},"expected":"61f09f988062"},
+        {"name":"surrogate: lone high","input":{"s":"\ud800"},"expected":"efbfbd"},
+        {"name":"surrogate: lone high before a letter","input":{"s":"\ud800a"},"expected":"efbfbd61"},
+        {"name":"surrogate: lone high at the end","input":{"s":"a\udbff"},"expected":"61efbfbd"},
+        {"name":"surrogate: lone low","input":{"s":"\udc00"},"expected":"efbfbd"},
+        {"name":"surrogate: lone low between letters","input":{"s":"a\udfffb"},"expected":"61efbfbd62"},
+        {"name":"surrogate: reversed pair","input":{"s":"\ude00\ud83d"},"expected":"efbfbdefbfbd"},
+        {"name":"surrogate: two highs and a low","input":{"s":"\ud83d😀"},"expected":"efbfbdf09f9880"}
+      ]
+    },
+    "cutUtf16": {
+      "args": ["s","max"],
+      "cases": [
+        {"name":"cut: empty text","input":{"s":"","max":3},"expected":""},
+        {"name":"cut: max zero","input":{"s":"abc","max":0},"expected":""},
+        {"name":"cut: shorter than the text","input":{"s":"abcdef","max":3},"expected":"abc"},
+        {"name":"cut: max equal to the length","input":{"s":"abc","max":3},"expected":"abc"},
+        {"name":"cut: max past the length","input":{"s":"abc","max":10},"expected":"abc"},
+        {"name":"cut: Hangul","input":{"s":"일촌관계","max":2},"expected":"일촌"},
+        {"name":"cut: lone high at the end with max equal to the length","input":{"s":"a\ud800","max":2},"expected":"a","corrected":"O-5"},
+        {"name":"cut: lone high at the end with max past the length","input":{"s":"a\ud800","max":10},"expected":"a","corrected":"O-5"},
+        {"name":"cut: negative max","input":{"s":"abc","max":-1},"expected":"ab","outOfDomain":true},
+        {"name":"cut: negative max past the length","input":{"s":"abc","max":-10},"expected":"","outOfDomain":true},
+        {"name":"surrogate: cut before a pair","input":{"s":"a😀b","max":1},"expected":"a"},
+        {"name":"surrogate: cut inside a pair","input":{"s":"a😀b","max":2},"expected":"a","corrected":"O-5"},
+        {"name":"surrogate: cut after a pair","input":{"s":"a😀b","max":3},"expected":"a😀"},
+        {"name":"surrogate: cut inside a leading pair","input":{"s":"😀","max":1},"expected":"","corrected":"O-5"},
+        {"name":"surrogate: cut inside the second pair","input":{"s":"😀😀","max":3},"expected":"😀","corrected":"O-5"},
+        {"name":"surrogate: pair kept whole with max past the length","input":{"s":"😀","max":5},"expected":"😀"},
+        {"name":"surrogate: cut at a lone high before a letter","input":{"s":"a\ud800b","max":2},"expected":"a","corrected":"O-5"},
+        {"name":"surrogate: cut at two highs","input":{"s":"\ud800\ud800a","max":2},"expected":"\ud800","corrected":"O-5"},
+        {"name":"surrogate: cut after a lone low","input":{"s":"a\udc00b","max":2},"expected":"a\udc00"}
+      ]
+    }
+  }
+}
