@@ -1,0 +1,10 @@
+{
+  "opacity": {
+    "$type": "number",
+    "default": { "$value": 1 },
+    "avatar-3": { "$value": 0.6 },
+    "avatar": {
+      "3": { "$value": 0.4 }
+    }
+  }
+}

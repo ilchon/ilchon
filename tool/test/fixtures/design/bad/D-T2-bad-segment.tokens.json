@@ -1,0 +1,8 @@
+{
+  "opacity": {
+    "Text-dim": { "$type": "number", "$value": 0.6 }
+  },
+  "unknown": {
+    "disabled": { "$type": "number", "$value": 0.4 }
+  }
+}

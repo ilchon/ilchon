@@ -1,0 +1,13 @@
+{
+  "space": {
+    "$type": "dimension",
+    "16": { "$value": { "value": 16, "unit": "px" } }
+  },
+  "opacity": {
+    "$type": "number",
+    "avatar": {
+      "3": { "$value": 0.6 }
+    },
+    "default-text": { "$value": 1 }
+  }
+}
