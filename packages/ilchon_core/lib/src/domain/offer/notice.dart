@@ -69,9 +69,11 @@ final class OfferWithdrawn extends ReceivedNotice {
   final int n;
 }
 
-/// Checks the ranges of an offer or withdraw message. Null, and the message is dropped whole, when a value
-/// is out of range or the message is of another kind.
-ReceivedNotice? parseOfferNotice(WireMessage message) => throw UnimplementedError();
+/// Checks an offer or withdraw message as it came over the wire: an object with the wire keys, its values
+/// not yet checked. Keys it does not know are ignored. The result holds the normalised values. Null, and the
+/// message is dropped whole, when a value is missing, of the wrong type or out of range, or the message is of
+/// another kind.
+ReceivedNotice? parseOfferNotice(Map<String, Object?> message) => throw UnimplementedError();
 
 /// The outcome of asking for a new notice number.
 sealed class NoticeNumbering {

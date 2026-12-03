@@ -12,17 +12,16 @@ import '../vectors/offer_notice.g.dart';
 
 void main() {
   final file = VectorFile.parse(offerNoticeVectors);
-  // Args has no reader for a list of objects, so those are taken from the cases themselves. A port is
-  // called once for every case of its function, in file order.
+  // Args has no reader for a list of objects or for an object as it is, so those are taken from the cases
+  // themselves. A port is called once for every case of its function, in file order.
+  final parseInputs = file.functions['parseOfferNotice']!.cases.map((c) => c.input).iterator;
   final applyInputs = file.functions['applyNotices']!.cases.map((c) => c.input).iterator;
   final sortInputs = file.functions['sortContactOffers']!.cases.map((c) => c.input).iterator;
   final ports = {
-    'parseOfferNotice': Port(
-      (a) => _notice(parseOfferNotice(_message(a.object('message')))),
-      refusals: const [Returned(null)],
-      cannotExpress: const {'parse: createdAt absent becomes 0': 'a wire offer always carries a number there'},
-      excused: 11,
-    ),
+    'parseOfferNotice': Port((_) {
+      parseInputs.moveNext();
+      return _notice(parseOfferNotice(parseInputs.current['message']! as Map<String, Object?>));
+    }),
     'nextNoticeNumber': Port(
       // `number`, not `whole`: the overflow cases pass 2^53.
       (a) => switch (nextNoticeNumber(a.number('last').toInt(), Instant(a.number('nowMs').toInt()))) {
@@ -79,24 +78,6 @@ Side _side(Args a) => Side.values.asNameMap()[a.text('side')] ?? (throw NotExpre
 MethodSet _methods(Args a) => {
   for (final name in a.texts('methods'))
     PayMethod.values.asNameMap()[name] ?? (throw NotExpressible('$name is not a method')),
-};
-
-/// A message as the codec hands it on: the numbers are not yet checked.
-WireMessage _message(Args a) => switch (a.text('t')) {
-  'offer' => OfferMsg(
-    WireOfferNotice(
-      id: a.text('id'),
-      n: a.number('n'),
-      side: _side(a),
-      currency: a.currency('currency'),
-      amountMinor: a.number('amountMinor'),
-      feePct: a.number('feePct'),
-      methods: _methods(a),
-      createdAt: a.number('createdAt'),
-    ),
-  ),
-  'withdraw' => Withdraw(id: a.text('id'), n: a.number('n')),
-  final other => UnknownWire(other),
 };
 
 OfferNotice _offer(Args a) => OfferNotice(
