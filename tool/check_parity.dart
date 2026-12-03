@@ -13,6 +13,14 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
 void main(List<String> arguments) {
+  exitCode = run(arguments);
+}
+
+/// Runs the command and returns its exit status. The sinks default to stdout and stderr.
+int run(List<String> arguments, {StringSink? out, StringSink? err}) {
+  final stdoutSink = out ?? stdout;
+  final stderrSink = err ?? stderr;
+  var status = 0;
   final options = {
     '--zone': '',
     '--zones': 'spec/scenarios/zones.tsv',
@@ -56,8 +64,8 @@ void main(List<String> arguments) {
             : <String>{};
         for (final id in retired) {
           if (!explained.contains(id)) {
-            stdout.writeln('retired unexplained $id');
-            exitCode = 1;
+            stdoutSink.writeln('retired unexplained $id');
+            status = 1;
           }
         }
       }
@@ -69,17 +77,18 @@ void main(List<String> arguments) {
           ? scenarios.entries.where((entry) => entry.key != 'retired').expand((entry) => entry.value)
           : scenarios[zone]!;
       missing = ids.where((id) => !names.contains(id)).length;
-      if (missing != 0) exitCode = 1;
+      if (missing != 0) status = 1;
     }
   } on FormatException catch (error) {
-    stderr.writeln('ERROR ${error.message}');
-    exitCode = 1;
+    stderrSink.writeln('ERROR ${error.message}');
+    status = 1;
   } on FileSystemException catch (error) {
-    stderr.writeln('ERROR $error');
-    exitCode = 1;
+    stderrSink.writeln('ERROR $error');
+    status = 1;
   }
   final zone = options['--zone']!;
-  stdout.writeln('parity ${zone.isEmpty ? '<zone>' : zone} missing=$missing');
+  stdoutSink.writeln('parity ${zone.isEmpty ? '<zone>' : zone} missing=$missing');
+  return status;
 }
 
 Set<String> _testNames(Directory root) {
