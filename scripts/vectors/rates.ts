@@ -103,8 +103,7 @@ for (const source of SOURCE_NAMES) {
 async function readThroughRatesSource(source: Source, body: string): Promise<number | null> {
   const { url, currency } = SOURCES[source]
   const realFetch = globalThis.fetch
-  globalThis.fetch = async (input) =>
-    String(input) === url ? new Response(body, { status: 200 }) : new Response('', { status: 503 })
+  globalThis.fetch = async (input) => (String(input) === url ? new Response(body, { status: 200 }) : new Response('', { status: 503 }))
   try {
     return (await createRatesSource().fetch())[currency] ?? null
   } finally {
