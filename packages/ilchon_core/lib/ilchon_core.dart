@@ -1,6 +1,30 @@
 /// The rules of ilchon in pure Dart. This file is the only public entry point.
 library;
 
+export 'src/application/ports/clock.dart' show Cancelable, Clock;
+export 'src/application/ports/entropy.dart' show Entropy;
+export 'src/application/ports/http_port.dart' show HttpPort, HttpResult;
+export 'src/application/ports/messaging_network.dart' show InboundMessage, MessagingNetwork;
+export 'src/application/ports/net_types.dart'
+    show
+        InviteId,
+        InviteRef,
+        NetFailure,
+        NetworkStatus,
+        OutboxKey,
+        PeerId,
+        PeerPayload,
+        PeerPayloadToken,
+        RoomEntry,
+        RoomHealth,
+        RoomId,
+        RoomInvite,
+        RoomOpTicket,
+        RoomTag,
+        SendReceipt,
+        SendState,
+        SendUpdate;
+export 'src/application/ports/result.dart' show Err, Ok, Result;
 export 'src/domain/payments/payments.dart'
     show
         AddressKind,
