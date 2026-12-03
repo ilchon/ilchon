@@ -116,6 +116,7 @@ Any other number is a plain JSON number. A plain integer is always a safe intege
 - Amounts are JavaScript numbers (IEEE doubles). `requestSats`, `satsFor` and `fiatFor` are defined by the order of their floating-point operations: keep that order, and use doubles rather than 64-bit integers where the vectors hold values past 2^53.
 - Rounding: `Math.round` rounds halves toward positive infinity (`-2.5` gives `-2`); `toFixed` and `toLocaleString('en-US')` are the formats the expected strings come from.
 - Text lengths and `trim()` follow JavaScript: UTF-16 code units, and `trim()` removes the characters in the `around the token` cases and no others.
+- `judgeLnurl` starts from the bodies of the answers. What happens on the way to them (HTTP status, redirects, the 64 KiB limit, a body that is not UTF-8, the 6 second timeout) is not in the vectors; the transport tests cover it.
 
 ## Contract
 
