@@ -1,0 +1,44 @@
+{
+  "type": {
+    "family": {
+      "text": {
+        "$type": "fontFamily",
+        "$value": "Pretendard"
+      },
+      "number": {
+        "$type": "fontFamily",
+        "$value": "SpaceGrotesk"
+      }
+    },
+    "line": {
+      "tight": {
+        "$type": "number",
+        "$value": 1.2
+      },
+      "body": {
+        "$type": "number",
+        "$value": 1.4
+      }
+    },
+    "weight": {
+      "regular": {
+        "$type": "number",
+        "$value": 400
+      },
+      "bold": {
+        "$type": "number",
+        "$value": 700
+      }
+    },
+    "tracking": {
+      "body": {
+        "$type": "number",
+        "$value": -0.02
+      },
+      "heading": {
+        "$type": "number",
+        "$value": -0.04
+      }
+    }
+  }
+}

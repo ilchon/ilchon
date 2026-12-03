@@ -1,0 +1,17 @@
+{
+  "figmaVersion": "seed",
+  "files": [
+    "color.light.tokens.json",
+    "elevation.base.tokens.json",
+    "motion.base.tokens.json",
+    "opacity.base.tokens.json",
+    "palette.base.tokens.json",
+    "radius.base.tokens.json",
+    "size.base.tokens.json",
+    "space.base.tokens.json",
+    "stroke.base.tokens.json",
+    "type-size.x100.tokens.json",
+    "type.ja.tokens.json",
+    "type.ko-en.tokens.json"
+  ]
+}

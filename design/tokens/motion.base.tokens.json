@@ -1,0 +1,86 @@
+{
+  "motion": {
+    "duration": {
+      "press": {
+        "$type": "duration",
+        "$value": {
+          "value": 100,
+          "unit": "ms"
+        }
+      },
+      "base": {
+        "$type": "duration",
+        "$value": {
+          "value": 200,
+          "unit": "ms"
+        }
+      },
+      "slow": {
+        "$type": "duration",
+        "$value": {
+          "value": 300,
+          "unit": "ms"
+        }
+      },
+      "spin": {
+        "$type": "duration",
+        "$value": {
+          "value": 800,
+          "unit": "ms"
+        }
+      },
+      "pulse": {
+        "$type": "duration",
+        "$value": {
+          "value": 1400,
+          "unit": "ms"
+        }
+      },
+      "shake": {
+        "$type": "duration",
+        "$value": {
+          "value": 360,
+          "unit": "ms"
+        }
+      }
+    },
+    "easing": {
+      "out": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.215,
+          0.61,
+          0.355,
+          1.0
+        ]
+      },
+      "in": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.55,
+          0.055,
+          0.675,
+          0.19
+        ]
+      },
+      "in-out": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.645,
+          0.045,
+          0.355,
+          1.0
+        ]
+      },
+      "linear": {
+        "$type": "cubicBezier",
+        "$value": [
+          0,
+          0,
+          1,
+          1
+        ]
+      }
+    }
+  }
+}

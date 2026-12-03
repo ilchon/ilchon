@@ -1,0 +1,28 @@
+{
+  "opacity": {
+    "blink": {
+      "$type": "number",
+      "$value": 0.3
+    },
+    "reduced-blink": {
+      "$type": "number",
+      "$value": 0.35
+    },
+    "disabled": {
+      "$type": "number",
+      "$value": 0.4
+    },
+    "disabled-soft": {
+      "$type": "number",
+      "$value": 0.5
+    },
+    "pressed": {
+      "$type": "number",
+      "$value": 0.6
+    },
+    "pressed-soft": {
+      "$type": "number",
+      "$value": 0.7
+    }
+  }
+}
