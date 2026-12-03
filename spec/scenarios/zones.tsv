@@ -1,0 +1,478 @@
+S-HUB	testkit	engine		
+S-HUB-HOLD	testkit	engine		
+S-HUB-REJECT-AFTER	testkit	engine		
+S-HUB-SEND-WAIT	testkit	engine		
+S-HUB-HANG	testkit	engine		
+S-HUB-CRASH-GEN	testkit	engine		
+S-HUB-PEER-OPTS	testkit	engine		
+S-MARKERS	testkit	engine		시험 이름에 ` [corrected O-21]`을 붙임
+S-LEAK	leak	engine		시험 이름에 ` [corrected O-21]`을 붙임
+S-TWIN (A lower key)	leak	engine		
+S-TWIN (A higher key)	leak	engine		
+S-TWIN-CONFIRM	relationship	engine	a	
+S-LEAK-METHOD	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-1	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-2	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-3	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-4	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-4-SAME	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-5 (A lower key)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-5 (A higher key)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-6	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-WIRE	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-TOLD	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-7	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-8	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-RESEND	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+PM-REOPEN	trade	engine	a	시험 이름에 ` [corrected O-21]`을 붙임
+PM-MOVE-TAG (a destination across a tag move and a remote reopen)	trade	engine	a	시험 이름에 ` [corrected O-21]`을 붙임
+S-REFLECT (A lower key)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-REFLECT (A higher key)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-M2-OWNER	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-STOP-WRITE	outbound	engine		
+S-STOP-START	outbound	engine		
+S-SETTINGS-SAVE-FAIL	storage	engine		
+S-BOOT-WAIT	storage	engine		
+S-BOOT-STOP	storage	engine		
+S-BOOT-RECONNECT	storage	engine		
+S-BOOT-ROOM	storage	engine		
+S-CH-SWEEP	channel	engine	a	
+S-CH-UNREADABLE	channel	engine	a	
+S-CH-TOMB-FIELDS	channel	engine	a	
+S-CH-RESTORE-L	channel	engine	a	
+S-CH-RESTORE-H	channel	engine	a	
+S-CH-BOTH-LOST	channel	engine	a	
+S-CH-ROOM-LOST (B lower)	channel	engine	a	
+S-CH-ROOM-LOST (B higher)	channel	engine	a	
+S-CH-STRANDED	channel	engine	a	engine 한 줄만, spec 행 없음(감독 판단)
+S-CH-STALE	channel	engine	a	
+S-CH-LOST-WELCOME (a lost)	channel	engine	a	
+S-CH-LOST-WELCOME (b key package gone)	channel	engine	a	
+S-CH-LOST-WELCOME (c delivered, then failed)	channel	engine	a	
+S-CH-SKEW-RESTORE	channel	engine	a	
+S-CH-CRASH-MOVE	channel	engine	a	
+S-CH-SPAM-MOVE	channel	engine	a	
+S-CH-SPAM-REQ	channel	engine	a	
+S-CH-QUIET (A lower key)	channel	engine	a	
+S-CH-QUIET (A higher key)	channel	engine	a	
+S-CH-STRANGER	relationship	engine	a	
+S-CH-ODD-ROOM	channel	engine	a	
+S-CH-TWIN-RESTORE (B lower key)	recovery	engine		
+S-CH-TWIN-RESTORE (B higher key)	recovery	engine		
+S-CH-TWIN-DELETER-RESTORE (A lower key)	recovery	engine		
+S-CH-TWIN-DELETER-RESTORE (A higher key)	recovery	engine		
+S-CH-TWIN-MOVE (A lower key)	channel	engine	a	
+S-CH-TWIN-MOVE (A higher key)	channel	engine	a	
+S-CH-TWO-DEVICES (A lower key)	identity	engine		
+S-CH-TWO-DEVICES (A higher key)	identity	engine		
+S-CH-RESCAN (A lower, A first, 5 s)	relationship	engine	a	
+S-CH-RESCAN (A lower, A first, 90 s)	relationship	engine	a	
+S-CH-RESCAN (A lower, A first, 4 min)	relationship	engine	a	
+S-CH-RESCAN (A lower, B first, 5 s)	relationship	engine	a	
+S-CH-RESCAN (A lower, B first, 90 s)	relationship	engine	a	
+S-CH-RESCAN (A lower, B first, 4 min)	relationship	engine	a	
+S-CH-RESCAN (A higher, A first, 5 s)	relationship	engine	a	
+S-CH-RESCAN (A higher, A first, 90 s)	relationship	engine	a	
+S-CH-RESCAN (A higher, A first, 4 min)	relationship	engine	a	
+S-CH-RESCAN (A higher, B first, 5 s)	relationship	engine	a	
+S-CH-RESCAN (A higher, B first, 90 s)	relationship	engine	a	
+S-CH-RESCAN (A higher, B first, 4 min)	relationship	engine	a	
+S-CH-RESCAN one-sided (A lower, plain)	relationship	engine	a	
+S-CH-RESCAN one-sided (A lower, pinned)	relationship	engine	a	
+S-CH-RESCAN one-sided (A lower, full)	relationship	engine	a	
+S-CH-RESCAN one-sided (A lower, off-next-day)	relationship	engine	a	
+S-CH-RESCAN one-sided (A higher, plain)	relationship	engine	a	
+S-CH-RESCAN (A lower first, 6 min)	relationship	engine	a	
+S-CH-RESCAN background (B scans while A is away)	relationship	engine	a	
+S-CH-RESCAN background (A alone, back past its deadline)	relationship	engine	a	
+S-CH-QR-BEFORE-KP (the first QR waits for the key package)	relationship	engine	a	
+S-CH-RESCAN background return (late timers first)	relationship	engine	a	
+S-CH-RESCAN background return (visibility first)	relationship	engine	a	
+S-CH-RESCAN late return (timers-first, 45 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (timers-first, 60 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (visible-first, 45 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (visible-first, 60 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (browser-order, 45 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (browser-order, 60 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (restart, 45 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (restart, 60 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (timers-first, 120 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (visible-first, 120 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN late return (restart, 120 s past the deadline)	relationship	engine	a	
+S-CH-RESCAN same code (B and C scan one QR)	relationship	engine	a	
+S-CH-KP-ROTATE (a QR after a join names the new key package)	relationship	engine	a	
+S-CH-RESCAN-FRESH (A lower)	relationship	engine	a	
+S-CH-RESCAN-FRESH (A higher)	relationship	engine	a	
+S-CH-RESCAN-AFTER-MOVE (A lower)	relationship	engine	a	
+S-CH-RESCAN-AFTER-MOVE (A higher)	relationship	engine	a	
+S-CH-DELETER-RESCAN (A lower, A first)	relationship	engine	a	
+S-CH-DELETER-RESCAN (A lower, B first)	relationship	engine	a	
+S-CH-DELETER-RESCAN (A higher, A first)	relationship	engine	a	
+S-CH-DELETER-RESCAN (A higher, B first)	relationship	engine	a	
+S-CH-DELETER-ONESIDED (A lower key)	relationship	engine	a	
+S-CH-DELETER-ONESIDED (A higher key)	relationship	engine	a	
+S-CH-EXPIRY	relationship	engine	a	
+S-CH-EXPIRY (rescan at once)	relationship	engine	a	
+S-CH-SCAN-ORDER (holder L, holder-first)	relationship	engine	a	
+S-CH-SCAN-ORDER (holder L, lacking-first)	relationship	engine	a	
+S-CH-SCAN-ORDER (holder L, holder-90s-late)	relationship	engine	a	
+S-CH-SCAN-ORDER (holder L, moved-30s)	relationship	engine	a	
+S-CH-SCAN-ORDER (holder H, holder-first)	relationship	engine	a	
+S-CH-SCAN-ORDER (holder H, lacking-first)	relationship	engine	a	
+S-CH-SCAN-ORDER (holder H, holder-90s-late)	relationship	engine	a	
+S-CH-SCAN-ORDER (holder H, moved-30s)	relationship	engine	a	
+S-CH-DELETED-ONESIDED (B lower key)	relationship	engine	a	
+S-CH-DELETED-ONESIDED (B higher key)	relationship	engine	a	
+S-BOT-SENTAT-FUTURE (A lower key)	relationship	engine	a	
+S-BOT-SENTAT-FUTURE (A higher key)	relationship	engine	a	
+S-CH-FORGED-HELLO	relationship	engine	a	
+S-CH-PREVIEW	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (가) (A lower, A first, 60 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (가) (A lower, A first, 290 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (가) (A lower, B first, 60 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (가) (A lower, B first, 290 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (가) (A higher, A first, 60 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (가) (A higher, A first, 290 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (가) (A higher, B first, 60 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (가) (A higher, B first, 290 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (나) (matched, 5 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (나) (matched, 90 s)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (나) (matched, 4 min)	relationship	engine	a	
+S-BOT-HOLDER-RESCAN (라) (L first, 4 min delay, 5 s)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (라) (L first, 50 s delay, 4 min)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (라) (L first, 2 min delay, 4 min)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (라) (H first, 4 min delay, 5 s)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (라) (L→H only 6 min, L first)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (라) (L→H only 6 min, H first)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (라) (H→L only 6 min, L first)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (마) (a live thief sends a Welcome every 10 s)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (마) (a live thief floods a Welcome every second)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (바) (a thief asks while A scans)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (아) (B away for 30 min)	relationship	engine	b	
+S-BOT-HOLDER-RESCAN (아) (A, the L, back past its deadline + 1 min)	relationship	engine	b	
+S-HOLDER-FLAP (one reconnect 10 s after a late return)	relationship	engine	b	
+S-HOLDER-FLAP (reconnects every 10 s after a late return)	relationship	engine	b	
+S-RESUME-FLAP (codes, holder scan and peer time close with the window)	relationship	engine	b	
+S-RESUME-LATE-CLOSE (a window close that fires late keeps the backlog codes)	relationship	engine	b	
+S-RESUME-LATE-EXPIRE (a holder scan end that fires late waits for the backlog)	relationship	engine	b	
+S-BOT-REOPEN-BURST	channel	engine	a	
+S-BOT-UNBUFFERED	relationship	engine	b	
+S-BOT-BUFFER-CAP	relationship	engine	b	
+S-CRASH-SWEEP	storage	engine		
+K-CRASH-MATCH	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-3	inbox	engine		
+S-RELOCK-INBOX	storage	engine		4.7 (a) protection, 구역 목록에 없어 storage(감독 판단)
+S-DLV-4	inbox	engine		
+S-DLV-9b	inbox	engine		
+S-DLV-14	inbox	engine		
+S-DLV-15	inbox	engine		
+S-DLV-16	inbox	engine		
+S-DLV-18	inbox	engine		
+S-DLV-18b	inbox	engine		
+S-DLV-22	inbox	engine		
+S-DLV-HANG	inbox	engine		
+S-DLV-FLOOD	inbox	engine		
+S-DLV-INBOX-DUMP	inbox	engine		
+S-DLV-RX-SWEEP	inbox	engine		
+S-DLV-RESP-CAP	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-1	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-2	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-POST	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-DEL	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-9 (A lower key)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-9 (A higher key)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-10	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-21	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-BOT-MX-LOOP	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-TX-SWEEP	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-5	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-6	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-7	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-8	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-8b	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-RESTART-ONE	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-RESTART-BOTH	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-REORDER	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DLV-EDIT	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-BOT-PROBE-SCRAPE	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DONE-USD	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-CHAIN	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-REFUSE	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-WRITE-ORDER	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-CRASH-EDIT	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-CRASH-DEDUCT	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-CRASH-WITHDRAW	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-CRASH-RECORD	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-RECEIVED	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-BAD-OFFER	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-MARKERS	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-CHAT-MAX	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-SUMS	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-DELETED	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-STEPS	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-BOT-OFFER-SWAP	trade	engine	a	시험 이름에 ` [corrected O-21]`을 붙임
+S-BOT-UNMATCHED-INVOICE	trade	engine	a	시험 이름에 ` [corrected O-21]`을 붙임
+S-TRD-KEEP	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-11	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-12	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-13	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-17	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-20	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-DONE-DUP	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-DONE-SWEEP	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-REOPEN-MATCH (L loses)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-REOPEN-MATCH (H loses)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-REOPEN-MATCH (withdraw refused)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-REOPEN-DONE (stranded)	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-REOPEN-DONE (refused, then lost)	trade	engine	a	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-19	trade	engine	b	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DLV-19-HOLDER (late return while a completion waits)	trade	engine	b	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-REOPEN-RESTART (A)	channel	engine	a	
+S-REOPEN-RESTART (B)	channel	engine	b	
+S-REOPEN-RESTART (B relock)	storage	engine		4.7 (a) protection, 구역 목록에 없어 storage(감독 판단)
+S-TOMB-MEMO (A lower key)	relationship	engine	b	
+S-TOMB-MEMO (A higher key)	relationship	engine	b	
+S-READD-MATCH (A lower key)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-READD-MATCH (A higher key)	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-READD-MEMO (A lower key)	relationship	engine	b	
+S-READD-MEMO (A higher key)	relationship	engine	b	
+S-SENTAT-READD	relationship	engine	b	
+S-REDEEMED-CODE	relationship	engine	b	
+S-REQUEST-RESTART	relationship	engine	b	
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 5 s, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 5 s, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 5 s, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 90 s, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 90 s, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 90 s, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 4 min, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 4 min, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 4 min, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 5 s, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 5 s, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 5 s, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 90 s, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 90 s, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 90 s, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 4 min, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 4 min, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 4 min, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 5 s, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 5 s, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 5 s, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 90 s, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 90 s, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 90 s, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 4 min, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 4 min, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, A first, 4 min, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 5 s, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 5 s, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 5 s, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 90 s, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 90 s, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 90 s, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 4 min, no restart)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 4 min, A restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A lower, B first, 4 min, B restarts)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, A first, 5 s, B moves again 2 h later)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-RESCAN-AFTER-MOVE-TWIN (A higher, B first, 5 s, B moves again 2 h later)	relationship	engine	b	(a)절 누락, 6.4 규칙표 761행 옛 이름으로 배정
+S-FORMAT	identity	engine		
+S-FORMAT-RETRY	identity	engine		
+S-REC-12	identity	engine		
+S-REC-NOWORDS	identity	engine		
+S-REC-1	recovery	engine		
+S-REC-2	recovery	engine		
+S-REC-3	recovery	engine		
+S-REC-4	recovery	engine		
+S-REC-5	recovery	engine		
+S-REC-6	recovery	engine		
+S-REC-6b	recovery	engine		S-REC-1~15 범위로 recovery
+S-REC-7	recovery	engine		
+S-REC-8	recovery	engine		
+S-REC-9	recovery	engine		
+S-REC-10	recovery	engine		
+S-REC-13 (A lower key)	recovery	engine		
+S-REC-13 (A higher key)	recovery	engine		
+S-REC-14	recovery	engine		
+S-REC-15	recovery	engine		
+S-REC-16	identity	engine		
+S-REC-16-LIST (key-takeover check answers after the list fetch)	identity	engine		
+S-REC-LIST-STOP	recovery	engine		
+S-REC-MERGE-STOP	recovery	engine		
+S-REC-RESCAN (A lower key)	recovery	engine		
+S-REC-RESCAN (A higher key)	recovery	engine		
+S-REC-RESCAN-TWIN (A lower key)	recovery	engine		
+S-REC-RESCAN-TWIN (A higher key)	recovery	engine		
+S-REC-DONE	recovery	engine		
+S-REC-DAMAGED-CONTACTS	recovery	engine		
+S-REC-DAMAGED-TOMBSTONES	recovery	engine		
+S-REC-RETRY	recovery	engine		
+S-BOT-LIST-INSERT	recovery	engine		
+S-REC-LOG	support_log	engine		
+S-LOG-REDACT	leak	engine		
+S-LOG-TWIN-STALE (A lower key)	leak	engine		
+S-LOG-TWIN-STALE (A higher key)	leak	engine		
+S-LOG-TWIN-OFFLINE (A lower key)	leak	engine		
+S-LOG-TWIN-OFFLINE (A higher key)	leak	engine		
+S-LOG-TWIN-RESCAN (A lower key)	leak	engine		
+S-LOG-TWIN-RESCAN (A higher key)	leak	engine		
+S-LOG-SWEEP	support_log	engine		
+S-DEV-ROOM-FULL	trade	engine	b	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DEV-CATCHUP-ORDER	inbox	engine		
+S-CATCHUP-AHEAD	inbox	engine		
+S-OFFER-PARTS	retired	engine		5.7 (a) 맞춰보기·결정 118·121 대체, O-21
+S-DEV-REOPEN-PIN	channel	engine	b	
+S-DEV-REOPEN-LIMIT	channel	engine	b	
+S-DEV-ROOM-FLOOR-OLD	trade	engine	b	시작이 "두 사람이 맞음"이면 시험 이름에 ` [corrected O-21]`을 붙임
+S-DEV-PIN-STALE	channel	engine	b	
+S-STALE-FREE	channel	engine	b	
+S-SEND-FAILED	channel	engine	b	
+S-FAILED-LINE	channel	engine	b	
+S-CLOCK-BACK	inbox	engine		
+S-SHUTDOWN-RESET	outbound	engine		
+S-SHUTDOWN-RESET (fail)	outbound	engine		
+S-OLD-ROOM-SETTLED	channel	engine	b	
+S-CATCHUP-SLOW	inbox	engine		
+S-ANSWER-LINE (no QR lately)	retired	engine		O-24(결정 158)
+S-ANSWER-LINE (QR on screen lately)	retired	engine		O-24(결정 158)
+S-SKEW-GENUINE	channel	engine	b	
+S-SKEW-STALE	channel	engine	b	
+S-SKEW-FIRST	channel	engine	b	
+S-SKEW-FALLBACK	channel	engine	b	
+S-SKEW-RESTART	channel	engine	b	
+S-TWIN-RESCAN (pin, scan each other)	relationship	engine	b	
+S-TWIN-RESCAN (pin, A scans only)	relationship	engine	b	
+S-TWIN-RESCAN (limit, scan each other)	relationship	engine	b	
+S-TWIN-RESCAN (limit, A scans only)	relationship	engine	b	
+S-TWIN-RESCAN (free, scan each other)	relationship	engine	b	
+S-TWIN-RESCAN (free, A scans only)	relationship	engine	b	
+S-TWIN-FROZEN	channel	engine	b	
+S-TWIN-RESCAN-BREAK	relationship	engine	b	
+S-TWIN-RESCAN-BREAK-LOW (A lower key, no earlier move, three breaks)	relationship	engine	b	
+S-FAILED-LINE-TWIN (A lower key)	channel	engine	b	
+S-FAILED-LINE-TWIN (A higher key)	channel	engine	b	
+S-ANSWER-LIMIT	channel	engine	b	
+S-ANSWER-SEPARATE	channel	engine	b	
+S-ANSWER-RETRY	channel	engine	b	
+S-ANSWER-RETRY-TWIN	channel	engine	b	
+S-RESTART-TWIN (room works)	channel	engine	b	
+S-RESTART-TWIN (room fails later)	channel	engine	b	
+S-RELINK-TWIN	relationship	engine	b	
+S-RESTORE-RESCAN-CATCHUP (B lower key)	recovery	engine		
+S-RESTORE-RESCAN-CATCHUP (B higher key)	recovery	engine		
+S-DEV-FROZEN-FLOOD	inbox	engine		
+OF-NEW-1	offer	spec		
+OF-NEW-2	offer	spec		
+OF-NEW-3	offer	spec		
+OF-NEW-4	offer	spec		
+OF-NEW-5	offer	spec		
+OF-NEW-6	offer	spec		
+OF-NEW-7	offer	spec		
+OF-NEW-8	offer	spec		
+OF-NEW-9	offer	spec		
+OF-NEW-10	offer	spec		
+OF-NEW-11	offer	spec		
+OF-NEW-12	offer	spec		
+OF-NEW-13	offer	spec		
+OF-NEW-14	offer	spec		
+OF-NEW-15	offer	spec		
+OF-NEW-16	offer	spec		
+OF-NEW-17	offer	spec		
+OF-NEW-18	offer	spec		
+OF-NEW-19	offer	spec		
+OF-NEW-20	offer	spec		
+OF-NEW-21	offer	spec		
+OF-NEW-22	offer	spec		
+OF-NEW-23	offer	spec		
+OF-NEW-24	offer	spec		
+OF-NEW-25	offer	spec		
+OF-NEW-26	offer	spec		
+MT-NEW-1	offer	spec		
+MT-NEW-2	offer	spec		
+MT-NEW-3	offer	spec		
+TR-NEW-1	trade	spec	b	
+TR-NEW-2	trade	spec	b	
+TR-NEW-3	trade	spec	b	
+TR-NEW-4	trade	spec	b	
+TR-NEW-5a	trade	spec	b	
+TR-NEW-5b	trade	spec	b	
+TR-NEW-6	trade	spec	b	
+TR-NEW-7	trade	spec	b	
+TR-NEW-8	trade	spec	b	
+TR-NEW-9	trade	spec	b	
+TR-NEW-10	trade	spec	b	
+TR-NEW-11	trade	spec	b	
+TR-NEW-12	trade	spec	b	
+TR-NEW-13	trade	spec	b	
+TR-NEW-14	trade	spec	b	
+TR-NEW-15	trade	spec	b	
+TR-NEW-16	trade	spec	b	
+TR-NEW-17	trade	spec	b	
+TR-NEW-18	trade	spec	b	
+TR-NEW-19	trade	spec	b	
+TR-NEW-20	trade	spec	b	
+TR-NEW-21	trade	spec	b	
+TR-NEW-22	trade	spec	b	
+NL-NEW-4	trade	spec	b	감독 판단: 명세가 TR-NEW-1·4와 같다고 함
+NL-NEW-1	outbound	spec		17.2 B2
+NL-NEW-2	leak	spec		CORE-LK-P가 test/scenarios/leak에 둠
+NL-NEW-3	leak	spec		CORE-LK-P가 test/scenarios/leak에 둠
+NL-NEW-6	leak	spec		CORE-LK-P가 test/scenarios/leak에 둠
+NL-NEW-7	leak	spec		CORE-LK-P가 test/scenarios/leak에 둠
+NL-NEW-8	leak	spec		CORE-LK-P가 test/scenarios/leak에 둠
+NL-NEW-9	leak	spec		CORE-LK-P가 test/scenarios/leak에 둠
+NL-NEW-10	leak	spec		CORE-LK-P가 test/scenarios/leak에 둠
+NL-NEW-11	leak	spec		CORE-LK-P가 test/scenarios/leak에 둠
+NL-NEW-12	leak	spec		감독 판단: 11.6 (c) 누출 새 사례
+PR-NEW-1	storage	spec		감독 판단: 4.7의 다른 시나리오와 같은 곳
+PR-NEW-2	storage	spec		감독 판단: 4.7의 다른 시나리오와 같은 곳
+PR-NEW-3	storage	spec		감독 판단: 4.7의 다른 시나리오와 같은 곳
+PR-NEW-4	storage	spec		감독 판단: 4.7의 다른 시나리오와 같은 곳
+PR-NEW-5	vec:protection	spec		감독 판단: 4.7 (b) 다시 잠금 사건 열 벡터와 같은 종류
+ID-NEW-1	identity	spec		
+ID-NEW-2	identity	spec		
+ID-NEW-3	identity	spec		
+ID-NEW-4	identity	spec		
+ID-NEW-5	identity	spec		
+ID-NEW-6	identity	spec		
+ID-NEW-10	identity	spec		
+ID-NEW-11	identity	spec		
+S-BOOT-DAMAGED-RESET	identity	spec		
+ST-NEW-1	storage	spec		
+ST-NEW-2	storage	spec		
+ST-NEW-3	storage	spec		
+ST-NEW-4	storage	spec		
+ST-NEW-5	storage	spec		
+ST-NEW-6	storage	spec		
+KV-1	storage	spec		
+KV-2	storage	spec		
+KV-3	storage	spec		
+KV-4	storage	spec		
+KV-5	storage	spec		
+KV-6	storage	spec		
+RT-NEW-1	vec:rates	spec		계획 CORE-RT-V 산출물
+RT-NEW-2	vec:rates	spec		계획 CORE-RT-V 산출물
+RT-NEW-3	vec:rates	spec		계획 CORE-RT-V 산출물
+LN-NEW-1	vec:lnaddress	spec		계획 CORE-LN-V 산출물
+LN-NEW-2	vec:lnaddress	spec		계획 CORE-LN-V 산출물
+LN-NEW-3	vec:lnaddress	spec		계획 CORE-LN-V 산출물
+LN-NEW-4	vec:lnaddress	spec		계획 CORE-LN-V 산출물
+RL-NEW-1	relationship	spec	b	
+RL-NEW-2	relationship	spec	b	
+IN-NEW-1	inbox	spec		
+IN-NEW-2	inbox	spec		
+CH-NEW-1	channel	spec	b	
+CH-NEW-2	channel	spec	b	
+W-LEN-hello	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-LEN-withdraw	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-NEW-1	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-ESC-1	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-PAD-offer	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-PAD-withdraw	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-PAD-done	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-PAD-chat	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-PAD-escape	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-PAD-roundtrip	vec:wire	spec		wire_cases_test.dart 꼬리표
+W-PAD-over	vec:wire	spec		wire_cases_test.dart 꼬리표
+EN-1	testkit	spec		감독 판단
