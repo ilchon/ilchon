@@ -411,16 +411,30 @@ void main() {
       expect(await found('d-clock', {'$testkit/lib/src/realtime/other.dart': body}), {'d-clock'});
     });
 
-    test('wait_until.dart is imported from integration_test and test_realtime only', () async {
-      const import = "import '../lib/src/realtime/wait_until.dart';";
+    const waitUntilTest = 'wait_until.dart is imported from integration_test and test_realtime only';
+    const import = "import '../lib/src/realtime/wait_until.dart';";
+
+    test('$waitUntilTest: test/ import is refused', () async {
       expect(await found('d-clock', {waitUntil: '', '$testkit/test/x.dart': import}), {'d-clock'});
+    });
+
+    test('$waitUntilTest: sibling import is refused', () async {
       expect(await found('d-clock', {waitUntil: '', '$testkit/lib/src/realtime/y.dart': "import 'wait_until.dart';"}), {
         'd-clock',
       });
+    });
+
+    test('$waitUntilTest: library export is refused', () async {
       expect(await found('d-clock', {waitUntil: '', '$testkit/lib/y.dart': "export 'src/realtime/wait_until.dart';"}), {
         'd-clock',
       });
+    });
+
+    test('$waitUntilTest: integration_test import is allowed', () async {
       expect(await found('d-clock', {waitUntil: '', '$testkit/integration_test/x.dart': import}), isEmpty);
+    });
+
+    test('$waitUntilTest: test_realtime import is allowed', () async {
       expect(await found('d-clock', {waitUntil: '', '$testkit/test_realtime/x.dart': import}), isEmpty);
     });
   });
