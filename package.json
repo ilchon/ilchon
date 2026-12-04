@@ -33,6 +33,7 @@
     "check:a11y": "tsx scripts/check-a11y.ts",
     "check:tokens": "tsx scripts/check-tokens.ts",
     "check:dart": "bash tool/check_dart.sh",
+    "check:flutter": "bash tool/check_flutter.sh",
     "check:lint": "biome ci --diagnostic-level=error .",
     "lint": "biome lint .",
     "format": "biome format --write .",

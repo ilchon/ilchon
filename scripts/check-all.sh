@@ -30,6 +30,7 @@ STEPS=(
   check:a11y
   check:tokens
   check:dart
+  check:flutter
   check:boot
   check:guard
   check:engine
