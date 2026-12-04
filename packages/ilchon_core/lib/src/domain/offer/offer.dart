@@ -25,7 +25,7 @@
 /// // Receiver: check the message, then apply it. Null: drop the whole message.
 /// final notice = parseOfferNotice(message);
 /// if (notice == null) return;
-/// final next = applyNotices(stored, currentRoom, [
+/// final next = applyNotices(contactOfferForRoom(stored, currentRoom), [
 ///   ArrivedNotice(room: arrivedIn, receivedAt: now, notice: notice),
 /// ]);
 ///

@@ -59,8 +59,10 @@ final class ArrivedNotice {
   final ReceivedNotice notice;
 }
 
-/// [stored] after [events], taken in order. [room] is the room the contact is connected in now: a state of
-/// another room is first reset to nothing received, and an event of another room is dropped. A notice
-/// numbered no higher than the largest accepted one is dropped.
-ContactOffer applyNotices(ContactOffer stored, String room, Iterable<ArrivedNotice> events) =>
-    throw UnimplementedError();
+/// The state to go on from while the contact is connected in [room]: [stored] if it belongs to [room],
+/// otherwise, or with nothing stored, [room] with nothing received.
+ContactOffer contactOfferForRoom(ContactOffer? stored, String room) => throw UnimplementedError();
+
+/// [start] after [events], taken in order. An event of a room other than that of [start] is dropped, and so
+/// is a notice numbered no higher than the largest accepted one.
+ContactOffer applyNotices(ContactOffer start, Iterable<ArrivedNotice> events) => throw UnimplementedError();

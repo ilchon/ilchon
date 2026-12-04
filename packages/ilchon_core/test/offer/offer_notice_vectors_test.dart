@@ -29,11 +29,13 @@ void main() {
         NoticeOverflow() => {'code': 'notice_overflow'},
       },
     ),
+    'contactOfferForRoom': Port((a) {
+      final stored = a.has('stored') ? _contactOffer(a.object('stored')) : null;
+      return _saved(contactOfferForRoom(stored, a.text('room')));
+    }),
     'applyNotices': Port((a) {
       final events = _items(applyInputs, 'events');
-      final room = a.text('room');
-      final stored = a.has('stored') ? _shown(a.object('stored')) : NoOffer(room: room);
-      return _state(applyNotices(stored, room, events.map(_arrived)));
+      return _state(applyNotices(_contactOffer(a.object('start')), events.map(_arrived)));
     }),
     'sortContactOffers': Port((a) {
       final lines = _items(sortInputs, 'list');
@@ -104,13 +106,27 @@ ArrivedNotice _arrived(Args a) {
   );
 }
 
-/// A state saved earlier: the cases that pass one all have an offer on show.
-ShownOffer _shown(Args a) => ShownOffer(
-  room: a.text('room'),
-  seenN: a.whole('seenN'),
-  notice: _offer(a.object('notice')),
-  receivedAt: Instant(a.whole('receivedAt')),
-);
+/// A state as the cases write one, with its room.
+ContactOffer _contactOffer(Args a) {
+  final room = a.text('room');
+  final seenN = a.whole('seenN');
+  return switch (a.text('state')) {
+    'none' => NoOffer(room: room, seenN: seenN),
+    'shown' => ShownOffer(
+      room: room,
+      seenN: seenN,
+      notice: _offer(a.object('notice')),
+      receivedAt: Instant(a.whole('receivedAt')),
+    ),
+    'gone' => GoneOffer(
+      room: room,
+      seenN: seenN,
+      id: a.text('id'),
+      lastNotice: a.has('lastNotice') ? _offer(a.object('lastNotice')) : null,
+    ),
+    final other => throw NotExpressible('$other is not a state'),
+  };
+}
 
 Map<String, Object?> _fields(OfferNotice o) => {
   'id': o.id,
@@ -147,3 +163,10 @@ Map<String, Object?> _state(ContactOffer state) => switch (state) {
     'lastNotice': lastNotice == null ? null : _fields(lastNotice),
   },
 };
+
+/// A state in the shape [_contactOffer] reads.
+Map<String, Object?> _saved(ContactOffer offer) {
+  final fields = _state(offer);
+  final status = fields.remove('status');
+  return {'state': status, 'room': offer.room, ...fields};
+}
