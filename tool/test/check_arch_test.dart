@@ -39,6 +39,57 @@ const domain = '$core/lib/src/domain';
 const application = '$core/lib/src/application';
 
 void main() {
+  group('rule h', () {
+    const design = 'packages/ilchon_design/lib/src';
+    const features = 'packages/ilchon_features/lib/src';
+    const cases = {
+      'color': 'Color',
+      'edge_insets': 'EdgeInsets.symmetric',
+      'border_radius': 'BorderRadius.circular',
+      'duration': 'Duration',
+      'font_size': 'fontSize',
+      'cubic': 'Cubic',
+      'curves': 'Curves.easeIn',
+      'offset': 'Offset',
+      'opacity': 'opacity',
+    };
+    for (final MapEntry(key: name, value: label) in cases.entries) {
+      test('rejects $name in both packages', () async {
+        final fixture = 'rule_h_$name.dart';
+        final source = File('tool/test/fixtures/arch/$fixture.txt').readAsStringSync();
+        final paths = {'$design/$fixture', '$features/$fixture'};
+        final violations = await violationsAfter({for (final path in paths) path: source});
+        final hits = violations.where((v) => v.rule == 'rule h' && paths.contains(v.path)).toList();
+        expect(hits.map((v) => v.path), unorderedEquals(paths));
+        for (final hit in hits) {
+          expect(hit.line, 1);
+          expect(hit.message, 'use a design token for $label');
+        }
+      });
+    }
+
+    test('allows token references, opacity bounds, linear curves and generated tokens', () async {
+      final violations = await violationsAfter({
+        '$design/allowed.dart': '''
+            // Color(0xff123456)
+            final text = 'EdgeInsets.all(8)';
+            final a = EdgeInsets.all(spacing);
+            final b = BorderRadius.circular(radius);
+            final c = Offset(dx, dy);
+            final d = Duration(seconds: 1);
+            final e = TextStyle(fontSize: size);
+            final f = Curves.linear;
+            final g = Opacity(opacity: 0);
+            final h = Opacity(opacity: 1.0);
+            final i = Opacity(opacity: 0.5);
+            ''',
+        '$features/tokens.g.dart': 'final value = Color(0xff123456);',
+        '$domain/color.dart': 'final value = Color(0xff123456);',
+      });
+      expect(violations.where((v) => v.rule == 'rule h'), isEmpty);
+    });
+  });
+
   group('layers', () {
     test('domain may not import application, by relative path or package uri', () async {
       expect(await rulesAfter({'$domain/payments/x.dart': "import '../../application/ports.dart';"}), {'layer'});

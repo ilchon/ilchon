@@ -317,6 +317,104 @@ List<_Reach> _reach(_Workspace ws, _Member from, _Target start) {
   return (layer: layer, zone: zone, relInZone: parts.skip(layer == 'domain' ? 2 : 1).join('/'));
 }
 
+Iterable<Violation> _checkDesignTokens(String file, String path) {
+  final unit = parseString(content: File(file).readAsStringSync(), path: file, throwIfDiagnostics: false).unit;
+  final visitor = _DesignTokenVisitor();
+  unit.accept(visitor);
+  return [
+    for (final (node, value) in visitor.violations)
+      Violation(path, unit.lineInfo.getLocation(node.offset).lineNumber, 'rule h', 'use a design token for $value'),
+  ];
+}
+
+num? _numberLiteral(Expression expression) => switch (expression) {
+  IntegerLiteral(:final value) => value,
+  DoubleLiteral(:final value) => value,
+  ParenthesizedExpression(:final expression) => _numberLiteral(expression),
+  PrefixExpression(:final operator, :final operand) when operator.lexeme == '-' => switch (_numberLiteral(operand)) {
+    final num value => -value,
+    null => null,
+  },
+  _ => null,
+};
+
+String? _lastIdentifier(Expression? expression) => switch (expression) {
+  SimpleIdentifier(:final name) => name,
+  PrefixedIdentifier(:final identifier) => identifier.name,
+  PropertyAccess(:final propertyName) => propertyName.name,
+  _ => null,
+};
+
+class _DesignTokenVisitor extends RecursiveAstVisitor<void> {
+  final violations = <(AstNode, String)>[];
+
+  void _call(AstNode node, String owner, String? member, ArgumentList arguments) {
+    final forbidden = switch ((owner, member)) {
+      ('Color' || 'Cubic', null) => true,
+      ('EdgeInsets', _) ||
+      ('BorderRadius', 'circular') ||
+      ('Offset', _) => arguments.arguments.any((argument) => _numberLiteral(argument.argumentExpression) != null),
+      ('Duration', null) => arguments.arguments.whereType<NamedArgument>().any(
+        (argument) => argument.name.lexeme == 'milliseconds',
+      ),
+      _ => false,
+    };
+    if (forbidden) violations.add((node, member == null ? owner : '$owner.$member'));
+  }
+
+  void _curve(Expression? owner, SimpleIdentifier member, AstNode node) {
+    if (_lastIdentifier(owner) == 'Curves' && member.name != 'linear') {
+      violations.add((node, 'Curves.${member.name}'));
+    }
+  }
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    final constructor = node.constructorName;
+    final type = constructor.type.name.lexeme;
+    final prefix = constructor.type.importPrefix?.name.lexeme;
+    final name = constructor.name?.name;
+    // The parser can represent an unresolved two-part constructor as a prefixed type.
+    if (name == null && (prefix == 'EdgeInsets' || prefix == 'BorderRadius' || prefix == 'Offset')) {
+      _call(node, prefix!, type, node.argumentList);
+    } else {
+      _call(node, type, name, node.argumentList);
+    }
+    super.visitInstanceCreationExpression(node);
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final member = node.methodName.name;
+    final owner = _lastIdentifier(node.target);
+    if (owner != null) _call(node, owner, member, node.argumentList);
+    _call(node, member, null, node.argumentList);
+    super.visitMethodInvocation(node);
+  }
+
+  @override
+  void visitNamedArgument(NamedArgument node) {
+    final number = _numberLiteral(node.argumentExpression);
+    final name = node.name.lexeme;
+    if (number != null && (name == 'fontSize' || (name == 'opacity' && (number < 0 || number > 1)))) {
+      violations.add((node, name));
+    }
+    super.visitNamedArgument(node);
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    _curve(node.prefix, node.identifier, node);
+    super.visitPrefixedIdentifier(node);
+  }
+
+  @override
+  void visitPropertyAccess(PropertyAccess node) {
+    _curve(node.target, node.propertyName, node);
+    super.visitPropertyAccess(node);
+  }
+}
+
 Iterable<Violation> _checkFiles(_Workspace ws, _Member member) sync* {
   final rule = packageRules[member.name];
   if (rule == null) return;
@@ -326,6 +424,9 @@ Iterable<Violation> _checkFiles(_Workspace ws, _Member member) sync* {
   for (final file in _dartFiles(member)) {
     final at = ws.rel(file);
     final inLib = p.isWithin(member.lib, file);
+    if (inLib && designTokenPackages.contains(member.name) && p.basename(file) != generatedDesignTokens) {
+      yield* _checkDesignTokens(file, at);
+    }
     final allowedPackages = {member.name, ...rule.dependencies, if (!inLib) ...rule.devDependencies};
     for (final e in _edgesOf(file)) {
       if (e.kind == 'part' || e.kind == 'part of') {

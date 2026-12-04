@@ -48,6 +48,10 @@ const Map<String, PackageRule> packageRules = {
   ),
 };
 
+/// Packages whose library code must use design tokens for visual values.
+const designTokenPackages = {'ilchon_design', 'ilchon_features'};
+const generatedDesignTokens = 'tokens.g.dart';
+
 /// Libraries pure packages may not import, directly or through a re-export (matched by prefix).
 const Set<String> forbiddenInPure = {
   'dart:io',
