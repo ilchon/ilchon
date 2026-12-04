@@ -35,6 +35,17 @@ const Map<String, PackageRule> packageRules = {
     pure: true,
   ),
   'ilchon_testkit': PackageRule(dependencies: {'ilchon_core', 'meta'}, devDependencies: {'test'}, pure: true),
+  'ilchon_design': PackageRule(dependencies: {'flutter', 'material_ui'}, flutter: true),
+  'ilchon_features': PackageRule(
+    dependencies: {'flutter', 'flutter_localizations', 'ilchon_design', 'ilchon_core', 'provider', 'intl'},
+    devDependencies: {'ilchon_testkit', 'flutter_test'},
+    flutter: true,
+  ),
+  'ilchon_web': PackageRule(
+    dependencies: {'flutter', 'ilchon_features', 'ilchon_core', 'http'},
+    devDependencies: {'flutter_test'},
+    flutter: true,
+  ),
 };
 
 /// Libraries pure packages may not import, directly or through a re-export (matched by prefix).

@@ -1,0 +1,16 @@
+name: ilchon_web
+description: The composition root of the ilchon web app.
+version: 0.0.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  http: 1.6.0
+  ilchon_core: any
+  ilchon_features: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

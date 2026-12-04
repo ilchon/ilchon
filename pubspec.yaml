@@ -5,6 +5,7 @@ environment:
   sdk: ^3.14.0
 workspace:
   - packages/*
+  - apps/ilchon_web
 dev_dependencies:
   analyzer: 14.7.0
   lints: 6.1.0

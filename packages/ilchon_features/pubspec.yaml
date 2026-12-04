@@ -1,0 +1,20 @@
+name: ilchon_features
+description: Screens, navigation, and localization for ilchon.
+version: 0.0.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  ilchon_core: any
+  ilchon_design: any
+  intl: 0.20.3
+  provider: 6.1.5+1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  ilchon_testkit: any
