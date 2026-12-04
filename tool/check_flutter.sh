@@ -22,6 +22,41 @@ fi
 
 pub_get() { "${pinned[@]}" dart pub get --enforce-lockfile; }
 
+interrupt_flutter_test() {
+  test_signal=$1
+  if [ -n "$test_pid" ]; then
+    kill -s "$test_signal" -- "-$test_pid" 2>/dev/null || :
+  fi
+}
+
+test_member() {
+  local root=$1 build="$1/build" had_build=0 test_pid= test_signal= rc
+  if [ -e "$build" ] || [ -L "$build" ]; then had_build=1; fi
+
+  trap 'interrupt_flutter_test INT' INT
+  trap 'interrupt_flutter_test TERM' TERM
+  # Give Flutter its own process group so cancellation reaches its test workers.
+  set -m
+  (cd -- "$root" && exec "${pinned[@]}" flutter test --no-pub) </dev/null &
+  test_pid=$!
+  set +m
+  if [ -n "$test_signal" ]; then interrupt_flutter_test "$test_signal"; fi
+  wait "$test_pid"
+  rc=$?
+  if [ -n "$test_signal" ]; then
+    wait "$test_pid" 2>/dev/null
+    case "$test_signal" in
+      INT) rc=130 ;;
+      TERM) rc=143 ;;
+    esac
+  fi
+  if [ "$had_build" -eq 0 ]; then
+    rm -rf -- "$build" || printf 'ERROR: could not remove %s\n' "$build" >&2
+  fi
+  trap - INT TERM
+  return "$rc"
+}
+
 flutter_tests() {
   local root
   for root in "${roots[@]}"; do
@@ -37,7 +72,7 @@ flutter_tests() {
       printf 'Skipping %s (no test/ directory)\n' "$root"
       continue
     fi
-    (cd -- "$root" && exec "${pinned[@]}" flutter test --no-pub) || return "$?"
+    test_member "$root" || return "$?"
   done
 }
 
