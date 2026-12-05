@@ -13,8 +13,6 @@ tags:
   zone-pending-vec-protection:
     skip: "not implemented yet"
 
-  zone-pending-vec-shared:
-    skip: "not implemented yet"
 
   zone-pending-vec-offer:
     skip: "not implemented yet"
