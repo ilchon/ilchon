@@ -42,8 +42,8 @@ const Map<String, PackageRule> packageRules = {
     flutter: true,
   ),
   'ilchon_web': PackageRule(
-    dependencies: {'flutter', 'ilchon_features', 'ilchon_core', 'http'},
-    devDependencies: {'flutter_test'},
+    dependencies: {'flutter', 'ilchon_features', 'ilchon_core', 'http', 'web'},
+    devDependencies: {'flutter_test', 'ilchon_testkit', 'stream_channel', 'test'},
     flutter: true,
   ),
 };

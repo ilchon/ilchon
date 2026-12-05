@@ -6,9 +6,7 @@ library;
 import 'dart:convert';
 import 'dart:js_interop';
 
-// The shared suite lives under src until it can be exported by ilchon_testkit.
-// ignore: implementation_imports
-import 'package:ilchon_testkit/src/conformance/http_conformance.dart';
+import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:ilchon_web/adapters/http_web.dart';
 import 'package:test/test.dart';
 import 'package:web/web.dart' as web;
