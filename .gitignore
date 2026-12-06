@@ -11,3 +11,6 @@ test-results/
 .env.*
 !.env.example
 번역/out/
+
+# Flutter/Dart build output
+build/
