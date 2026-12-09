@@ -11,7 +11,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,12 +20,14 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The Dart SDK of the pinned Flutter (.fvmrc); `pnpm check` runs the Dart check too (check:dart).
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: 3.14.0
+      # The Flutter SDK pinned in .fvmrc; `pnpm check` runs the Dart and Flutter checks too (check:dart, check:flutter).
+      - uses: kuhnroyal/flutter-fvm-config-action/setup@v3
       # Typecheck, private matching, currency, translation, key lock, invoice, relay, profile and engine checks. No network needed.
       - run: pnpm check
+        env:
+          # tool/pinned.sh runs the Dart and Flutter of this SDK; the setup step exports FLUTTER_ROOT.
+          # Pub needs the Flutter SDK to resolve `sdk: flutter` packages, which a plain Dart SDK lacks.
+          ILCHON_FLUTTER_ROOT: ${{ env.FLUTTER_ROOT }}
       - run: pnpm build
       # scripts/e2e.ts and scripts/smoke-marmot.ts talk to real Nostr relays,
       # so they are run by hand, not in CI.
