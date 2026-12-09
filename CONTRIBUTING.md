@@ -45,6 +45,7 @@ feat(room): show the trade amount on the room card
 - Body (optional): leave one blank line after the subject, explain why the change is needed rather than restating the diff, and wrap lines at 72 characters.
 - Issues are linked from the pull request, not from commits.
 - One logical change per commit. Do not add tool-generated trailers or footers, or bracketed markers such as `[wip]` to the subject.
+- Issues are normally closed from the pull request. A commit that reaches `main` without a pull request closes its issue with `Closes #N` on the last line of the body.
 - Commit with your GitHub noreply address.
 
 ## Issues
