@@ -7,7 +7,9 @@ labels: bug
 > ⚠️ 이 저장소는 공개입니다. 12단어, PIN, 계좌번호, 실명, 상대 이름을 적지 마세요.
 > This repository is public. Never post your 12 words, PIN, account numbers or names.
 
-**무엇을 했나 / What you did**
+**무엇을 했나 / What you did** (순서대로 / step by step)
+
+**무엇을 기대했나 / What you expected**
 
 **무엇이 일어났나 / What happened**
 
