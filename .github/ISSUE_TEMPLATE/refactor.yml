@@ -1,0 +1,45 @@
+name: Refactor
+description: Restructure code without changing behavior
+labels: [refactor]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public. Never post secrets or personal details.
+        One change per issue. Korean or English is fine.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Current structure and problem
+      description: Which code, and what makes it hard to read, change or test.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: The target structure, and the order of steps if it is large.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Include how we confirm that behavior did not change, for example which checks pass.
+      value: |
+        - [ ] Behavior is unchanged: 
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched open and closed issues and found no duplicate.
+          required: true

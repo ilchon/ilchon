@@ -1,12 +1,14 @@
-## 요약 / Summary
+<!-- Title: <type>(<scope>): <description>, for example "fix(qr): stop the scanner from opening twice". See CONTRIBUTING.md. -->
 
-<!-- 무엇을 왜 바꿨는지 적어 주세요. / What changed and why. -->
+## Summary
 
-## 관련 이슈 / Related issue
+<!-- What changed and why. -->
 
-Fixes #N <!-- 관련 이슈가 없으면 지우세요. / Remove if there is no related issue. -->
+## Related issue
 
-## 변경 종류 / Type of change
+Fixes #N <!-- Remove if there is no related issue. -->
+
+## Type of change
 
 - [ ] feat
 - [ ] fix
@@ -15,10 +17,19 @@ Fixes #N <!-- 관련 이슈가 없으면 지우세요. / Remove if there is no r
 - [ ] chore
 - [ ] test
 
-## 확인 / Checks
+## How tested
 
-- [ ] `pnpm check:dart` 통과 / passed
-- [ ] `pnpm check:flutter` 통과 / passed
-- [ ] 화면을 바꿨다면 스크린샷을 첨부했다 / Screenshot attached for screen changes
-- [ ] 개인정보 주장을 바꿨다면 README 표를 고쳤다 / README table updated if privacy claims changed
-- [ ] Flutter 저장 키 모양을 바꿨다면 업데이트 규칙을 적용했다 / Update rule applied if the Flutter storage key shape changed
+<!-- Commands you ran and what you checked by hand, for example "pnpm e2e:ui", "opened a trade room on an Android phone". -->
+
+## Screenshots
+
+<!-- Required for screen changes; remove otherwise. Never show 12 words, a PIN or a contact's real name. -->
+
+## Checklist
+
+- [ ] `pnpm check:dart` passes
+- [ ] `pnpm check:flutter` passes
+- [ ] `pnpm e2e`, `pnpm e2e:link-late` or `pnpm e2e:ui` run by hand if relays or screens changed
+- [ ] `CHANGELOG.md` has a line under `## Unreleased` if users or package consumers will notice the change
+- [ ] `README.md` privacy table updated if a privacy claim changed
+- [ ] If the name or meaning of a stored key changed, data saved by the previous release still loads and contacts are kept after the update
