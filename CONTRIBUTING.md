@@ -52,10 +52,11 @@ feat(room): show the trade amount on the room card
 
 - Search open and closed issues first; comment on an existing issue instead of opening a duplicate.
 - One problem or one proposal per issue.
-- Open an issue from a template: bug report, feature, enhancement or refactor. Blank issues are turned off. Issues can be written in Korean or English.
-- Title: `[Type] <description>`, where the type is `Bug`, `Feat`, `Enhance` or `Refactor`, for example `[Bug] QR 스캔 뒤 거래방이 두 번 열림`. The template fills in the prefix and the matching label.
+- Open an issue from a template: bug report, feature, enhancement, refactor or question. Blank issues are turned off. Issues can be written in Korean or English.
+- Title: `[Type] <description>`, where the type is `Bug`, `Feat`, `Enhance`, `Refactor` or `Question`, for example `[Bug] QR 스캔 뒤 거래방이 두 번 열림`. The template fills in the prefix and the matching label.
 - Bugs: list the steps to reproduce, what you expected and what happened instead, the app version, the phone and browser, and the support log from Settings > Support. The support log holds no trade or contact details.
 - Features, enhancements and refactors: describe the change, then list the to-dos. For a feature, also check what it needs (network, storage, core logic, privacy surface) and say how it can be tested. For an enhancement, also describe the current and the expected behavior.
+- Questions: say what you want to know and what you already checked. A question gets the `question` label and needs no branch or pull request.
 - Do not paste secret values, screenshots that show your 12 words or PIN, or a contact's real name.
 
 ## Pull requests

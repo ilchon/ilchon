@@ -1,0 +1,31 @@
+name: Question
+description: Ask how something works or how to use it
+title: "[Question] "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public. Never post your 12 words, PIN, keys, account numbers or names.
+        One question per issue. Korean or English is fine.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What you want to know, and what you were trying to do when it came up.
+    validations:
+      required: true
+  - type: textarea
+    id: checked
+    attributes:
+      label: What you already checked
+      description: README sections, issues or code you have read, so the answer can start from there.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before submitting
+      options:
+        - label: This issue contains no secrets or personal details.
+          required: true
