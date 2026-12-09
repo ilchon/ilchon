@@ -1,5 +1,6 @@
 name: Refactor
 description: Restructure code without changing behavior
+title: "[Refactor] "
 labels: [refactor]
 body:
   - type: markdown
@@ -8,23 +9,16 @@ body:
         This repository is public. Never post secrets or personal details.
         One change per issue. Korean or English is fine.
   - type: textarea
-    id: problem
+    id: description
     attributes:
-      label: Current structure and problem
-      description: Which code, and what makes it hard to read, change or test.
+      label: Description
+      description: Which code, what makes it hard to read, change or test, and the target structure.
     validations:
       required: true
   - type: textarea
-    id: proposal
+    id: todo
     attributes:
-      label: Proposed change
-      description: The target structure, and the order of steps if it is large.
-    validations:
-      required: true
-  - type: textarea
-    id: done
-    attributes:
-      label: Done when
+      label: To Do List
       description: Include how we confirm that behavior did not change, for example which checks pass.
       value: |
         - [ ] Behavior is unchanged: 
@@ -41,5 +35,5 @@ body:
     attributes:
       label: Before submitting
       options:
-        - label: I searched open and closed issues and found no duplicate.
+        - label: This issue contains no secrets or personal details.
           required: true

@@ -1,6 +1,7 @@
 ---
 name: 버그 제보 / Bug report
 about: 앱에서 이상한 점을 알려 주세요 / Tell us what went wrong
+title: "[Bug] "
 labels: bug
 ---
 

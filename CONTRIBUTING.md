@@ -6,22 +6,22 @@ This repository is public. Never post your 12 words, PIN, keys, account numbers,
 
 One list of change types is used everywhere. `enhance` exists only as a branch type and an issue label: an enhancement is committed as `feat` or `fix`, whichever describes the change. A bug report is labelled `bug` and fixed with `fix`.
 
-| Kind of change | Issue label | Branch type | Commit / PR type |
+| Kind of change | Issue title and label | Branch type | Commit type |
 |---|---|---|---|
-| New feature | `feat` | `feat` | `feat` |
-| Bug fix | `bug` | `fix` | `fix` |
-| Improvement to an existing feature | `enhance` | `enhance` | `feat` or `fix` |
-| Restructure without behavior change | `refactor` | `refactor` | `refactor` |
-| Documentation | `docs` | `docs` | `docs` |
-| Build, tooling, dependencies, releases | `chore` | `chore` | `chore` |
-| Tests only | `test` | `test` | `test` |
+| New feature | `[Feat]`, `feat` | `feat` | `feat` |
+| Bug fix | `[Bug]`, `bug` | `fix` | `fix` |
+| Improvement to an existing feature | `[Enhance]`, `enhance` | `enhance` | `feat` or `fix` |
+| Restructure without behavior change | `[Refactor]`, `refactor` | `refactor` | `refactor` |
+| Documentation | - | `docs` | `docs` |
+| Build, tooling, dependencies, releases | - | `chore` | `chore` |
+| Tests only | - | `test` | `test` |
 
-Extra labels: `UI` for screen changes, `privacy` for anything that changes what others can see, `question` for open questions.
+Extra labels: `UI` for screen changes, `privacy` for anything that changes what others can see.
 
 ## Branches
 
 - `main` is the only long-lived branch. There are no develop or release branches.
-- Name work branches `<type>/<issue-number>-<short-kebab-desc>`, for example `fix/770-qr-double-pop`. Leave out the number when there is no issue, for example `docs/clarify-trade-steps`.
+- Name work branches `<type>/<short-kebab-desc>`, for example `fix/qr-double-pop` or `docs/clarify-trade-steps`. You may put the issue number first, for example `fix/42-qr-double-pop`.
 - `main` stays linear. Merge pull requests by rebase or squash only; merge commits are disabled on GitHub.
 - Force pushes to `main` and deleting `main` are blocked.
 - Head branches are deleted after the pull request is merged.
@@ -29,19 +29,21 @@ Extra labels: `UI` for screen changes, `privacy` for anything that changes what 
 ## Commit messages
 
 ```
-fix(qr): stop the scanner from opening twice
+fix(qr): 시트를 다시 열 때 스캐너가 두 번 뜨던 문제 수정
 
-The scanner opened a second camera stream when the sheet was reopened
-before the first stream had closed. Wait for the close before opening.
-
-Fixes #770
+첫 카메라 스트림이 닫히기 전에 시트를 다시 열면 두 번째 스트림이
+열렸다. 닫힘을 기다린 뒤 연다.
 ```
 
-- Subject: `<type>(<scope>): <description>`. The type is lowercase and one of the commit types above. The scope is optional and names the area, for example `qr`, `room` or `core`.
-- Write the description in English, in the imperative mood ("add", not "added" or "adds"), starting with a lowercase letter and with no trailing period.
+```
+feat(room): show the trade amount on the room card
+```
+
+- Subject: `<type>(<scope>): <description>`. The type is lowercase and one of the commit types above. The scope is optional and names the area in lowercase, for example `qr`, `room` or `core`.
+- Write the description in Korean or English, with no trailing period. In English, use the imperative mood ("add", not "added" or "adds") and start with a lowercase letter. In Korean, end with what was done, for example "추가" or "수정".
 - Keep the subject within 72 characters. If it does not fit, the commit probably does more than one thing; split it or move the detail into the body.
 - Body (optional): leave one blank line after the subject, explain why the change is needed rather than restating the diff, and wrap lines at 72 characters.
-- Footer: when a commit closes an issue, end the body with `Fixes #N`.
+- Issues are linked from the pull request, not from commits.
 - One logical change per commit. Do not add tool-generated trailers or footers, or bracketed markers such as `[wip]` to the subject.
 - Commit with your GitHub noreply address.
 
@@ -49,16 +51,22 @@ Fixes #770
 
 - Search open and closed issues first; comment on an existing issue instead of opening a duplicate.
 - One problem or one proposal per issue.
-- Open an issue from a template: bug report, feature request, enhancement or refactor. Blank issues are turned off. Issues can be written in Korean or English.
+- Open an issue from a template: bug report, feature, enhancement or refactor. Blank issues are turned off. Issues can be written in Korean or English.
+- Title: `[Type] <description>`, where the type is `Bug`, `Feat`, `Enhance` or `Refactor`, for example `[Bug] QR 스캔 뒤 거래방이 두 번 열림`. The template fills in the prefix and the matching label.
 - Bugs: list the steps to reproduce, what you expected and what happened instead, the app version, the phone and browser, and the support log from Settings > Support. The support log holds no trade or contact details.
-- Features, enhancements and refactors: describe the problem first, then the proposed change, then how we can tell it is done.
+- Features, enhancements and refactors: describe the change, then list the to-dos. For a feature, also check what it needs (network, storage, core logic, privacy surface) and say how it can be tested. For an enhancement, also describe the current and the expected behavior.
 - Do not paste secret values, screenshots that show your 12 words or PIN, or a contact's real name.
 
 ## Pull requests
 
-- Title: same format as the commit subject, for example `fix(qr): stop the scanner from opening twice`.
-- Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`, mark the type of change, and link the issue with `Fixes #N` when there is one.
-- Attach a screenshot for screen changes. Update the privacy table in `README.md` when a privacy claim changes.
+- Title: a short description of the change in Korean or English, with no type prefix and no issue number, for example `QR 스캔 뒤 거래방이 두 번 열리던 문제 수정` or `Show the trade amount on the room card`. In English, start with a capital letter and use the imperative mood.
+- When squash merging, write the squash commit subject in the commit format above.
+- Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`. Link the issue in the body, not the title: write `Closes #N` under Related issue, or "None" when there is no issue.
+- Answer every Safety Check line with Yes or No, and write down manual verification steps another person can repeat.
+- Open a draft pull request early when you want feedback on the direction before the work is finished.
+- Attach a screenshot for screen changes.
+- If the name or meaning of a stored key changes, data saved by the previous release must still load and contacts must be kept after the update.
+- Update the privacy table in `README.md` when a privacy claim changes.
 - Add a line under `## Unreleased` in `CHANGELOG.md` for every change a user or a package consumer would notice.
 
 ## Checks before opening a pull request
