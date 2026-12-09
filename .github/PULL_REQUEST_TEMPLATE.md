@@ -1,35 +1,43 @@
-<!-- Title: <type>(<scope>): <description>, for example "fix(qr): stop the scanner from opening twice". See CONTRIBUTING.md. -->
+<!-- Title: a short description in Korean or English, with no type prefix and no issue number. See CONTRIBUTING.md. -->
 
-## Summary
+### Summary
 
-<!-- What changed and why. -->
+- What changed:
+- Why:
 
-## Related issue
+### Related issue
 
-Fixes #N <!-- Remove if there is no related issue. -->
+Closes #N <!-- Write "None" if there is no related issue. -->
 
-## Type of change
+### Safety Check
 
-- [ ] feat
-- [ ] fix
-- [ ] refactor
-- [ ] docs
-- [ ] chore
-- [ ] test
+- Wallet core logic touched (keys, address derivation, transaction construction, broadcast, fee policy, backup and recovery): `Yes / No`
+- External API or network communication: `Yes / No`
+- Persistent storage introduced: `Yes / No`
+- Security/privacy surface changed: `Yes / No`
 
-## How tested
+### Testing
 
-<!-- Commands you ran and what you checked by hand, for example "pnpm e2e:ui", "opened a trade room on an Android phone". -->
+- Automated tests added: `Yes / No`
+  - If yes, which files/cases, and what do they cover:
+  - If no, why not:
+- [ ] `pnpm check:dart` passes
+- [ ] `pnpm check:flutter` passes
+- Manual verification steps a reviewer can reproduce (run `pnpm e2e`, `pnpm e2e:link-late` or `pnpm e2e:ui` if relays or screens changed):
+  1.
+  2.
+  3.
+- Devices/environments/theme variants tested on:
+- Edge cases or failure states you checked (empty state, disabled state, error state, etc.):
 
-## Screenshots
+### Screenshots
 
 <!-- Required for screen changes; remove otherwise. Never show 12 words, a PIN or a contact's real name. -->
 
-## Checklist
+### Documentation
 
-- [ ] `pnpm check:dart` passes
-- [ ] `pnpm check:flutter` passes
-- [ ] `pnpm e2e`, `pnpm e2e:link-late` or `pnpm e2e:ui` run by hand if relays or screens changed
-- [ ] `CHANGELOG.md` has a line under `## Unreleased` if users or package consumers will notice the change
-- [ ] `README.md` privacy table updated if a privacy claim changed
-- [ ] If the name or meaning of a stored key changed, data saved by the previous release still loads and contacts are kept after the update
+- Updated docs: <!-- CHANGELOG.md line under "## Unreleased" if users or package consumers will notice; README.md privacy table if a privacy claim changed. -->
+
+### Review Notes
+
+- Specific areas reviewers should inspect:

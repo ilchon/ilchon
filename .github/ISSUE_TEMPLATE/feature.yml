@@ -1,39 +1,43 @@
-name: Feature request
+name: Feature
 description: Suggest a new feature
+title: "[Feat] "
 labels: [feat]
 body:
   - type: markdown
     attributes:
       value: |
         This repository is public. Never post your 12 words, PIN, keys, account numbers or names.
-        One proposal per issue. Korean or English is fine.
+        One proposal per issue. Korean or English is fine. If a section does not apply, write "N/A".
   - type: textarea
-    id: problem
+    id: description
     attributes:
-      label: Problem or motivation
-      description: What can people not do today, and why does it matter?
+      label: Description
+      description: What the feature does, and which user problem it solves.
     validations:
       required: true
-  - type: textarea
-    id: proposal
+  - type: checkboxes
+    id: shape
     attributes:
-      label: Proposed change
-      description: How the feature would work from the user's side.
-    validations:
-      required: true
+      label: Technical shape
+      description: Check everything the feature needs.
+      options:
+        - label: External API or network communication
+        - label: Persistent storage
+        - label: Changes to wallet core logic (keys, address derivation, transaction construction, broadcast, fee policy, backup and recovery)
+        - label: A new privacy or security surface
   - type: textarea
-    id: done
+    id: todo
     attributes:
-      label: Done when
-      description: Observable conditions that show the feature is finished.
+      label: To Do List
       value: |
         - [ ] 
     validations:
       required: true
   - type: textarea
-    id: alternatives
+    id: testing
     attributes:
-      label: Alternatives considered
+      label: Testing plan
+      description: Automated tests you plan to add, and how a reviewer can check the feature by hand.
     validations:
       required: false
   - type: textarea
@@ -48,7 +52,5 @@ body:
     attributes:
       label: Before submitting
       options:
-        - label: I searched open and closed issues and found no duplicate.
-          required: true
         - label: This issue contains no secrets or personal details.
           required: true
