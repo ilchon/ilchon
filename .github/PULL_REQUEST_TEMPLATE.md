@@ -1,4 +1,4 @@
-<!-- Title: a short description in Korean or English, with no type prefix and no issue number. See CONTRIBUTING.md. -->
+<!-- Title: <type>(<scope>): <description>, the same format as a commit subject. See CONTRIBUTING.md. -->
 
 ### Summary
 
@@ -18,6 +18,7 @@ Closes #N <!-- Write "None" if there is no related issue. -->
 
 ### Testing
 
+- Bug fix: the test that fails without this change: `n/a`
 - Automated tests added: `Yes / No`
   - If yes, which files/cases, and what do they cover:
   - If no, why not:
