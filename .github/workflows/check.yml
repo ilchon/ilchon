@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
 
+# PR updates cancel an older check for the same PR; each main run is independent.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
