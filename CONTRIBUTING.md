@@ -66,6 +66,7 @@ feat(room): show the trade amount on the room card
 - If the branch name check fails, push the changes to a correctly named branch and open a pull request from it.
 - Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`. For a public GitHub issue, write `Closes #N` under Related issue. If there is no public GitHub issue, write `None`. Keep issue numbers out of the title.
 - Answer every Safety Check line with Yes or No, and write down manual verification steps another person can repeat.
+- Before marking the pull request ready for review, complete Summary, Related issue, Safety Check, and Testing, including the automated-test answer. The `pr-format` check verifies these fields.
 - Open a draft pull request early when you want feedback on the direction before the work is finished.
 - Attach a screenshot for screen changes.
 - A bug fix comes with a test that fails without the fix.
