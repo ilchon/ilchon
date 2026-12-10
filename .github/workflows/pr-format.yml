@@ -2,7 +2,11 @@ name: pr-format
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+concurrency:
+  group: pr-format-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -95,4 +99,80 @@ jobs:
                           continue
                       if address != "noreply@github.com":
                           sys.exit("Remove personal email addresses from added lines.")
+          PY
+      - name: Pull request template
+        if: ${{ !github.event.pull_request.draft }}
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          body = re.sub(r"<!--.*?-->", "", os.environ["BODY"], flags=re.DOTALL)
+          parts = re.split(r"(?m)^#{1,6}[ \t]+([^\n]+)\n?", body)
+          sections = {}
+          required = {"Summary", "Related issue", "Safety Check", "Testing"}
+          for heading, content in zip(parts[1::2], parts[2::2]):
+              heading = heading.strip()
+              if heading not in required:
+                  continue
+              if heading in sections:
+                  sys.exit(f"Keep exactly one {heading} section.")
+              sections[heading] = content
+
+          missing = sorted(required - sections.keys())
+          if missing:
+              sys.exit("Fill in the pull request template. Missing sections: " + ", ".join(missing))
+
+          def field_answers(section, label):
+              return re.findall(
+                  rf"(?m)^[ \t]*-[ \t]+{re.escape(label)}:[ \t]*(.*)$",
+                  sections[section],
+              )
+
+          def has_content(value):
+              return value.strip().strip("`").strip().lower() not in {
+                  "", "-", "n/a", "na", "none", "tbd", "todo",
+              }
+
+          for label in ("What changed", "Why"):
+              answers = field_answers("Summary", label)
+              if len(answers) != 1 or not has_content(answers[0]):
+                  sys.exit(f"Fill in {label} under Summary.")
+
+          if not re.fullmatch(r"None|Closes[ \t]+#[1-9][0-9]*", sections["Related issue"].strip(), re.IGNORECASE):
+              sys.exit("Write Closes #N or None under Related issue.")
+
+          safety_items = (
+              "Wallet core logic touched (keys, address derivation, transaction construction, broadcast, fee policy, backup and recovery)",
+              "External API or network communication",
+              "Persistent storage introduced",
+              "Security/privacy surface changed",
+          )
+          for label in safety_items:
+              answers = field_answers("Safety Check", label)
+              if len(answers) != 1 or answers[0].strip() not in {"Yes", "No", "`Yes`", "`No`"}:
+                  sys.exit(f"Answer Yes or No under Safety Check: {label}")
+
+          answers = field_answers("Testing", "Automated tests added")
+          if len(answers) != 1 or answers[0].strip() not in {"Yes", "No", "`Yes`", "`No`"}:
+              sys.exit("Answer Yes or No for Automated tests added under Testing.")
+
+          verification = re.search(
+              r"(?m)^-[ \t]+Manual verification steps a reviewer can reproduce"
+              r"(?:[ \t]+\([^\n]*\))?:[ \t]*([^\n]*)",
+              sections["Testing"],
+          )
+          if verification:
+              if has_content(verification[1]):
+                  sys.exit(0)
+              for line in sections["Testing"][verification.end():].splitlines():
+                  if line.startswith("- "):
+                      break
+                  step = re.fullmatch(r"[ \t]+(?:[0-9]+[.)]|[-*])[ \t]+(.+)", line)
+                  if step and has_content(step[1]):
+                      sys.exit(0)
+          sys.exit("Add at least one manual verification step under Testing.")
           PY
