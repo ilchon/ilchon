@@ -64,7 +64,7 @@ feat(room): show the trade amount on the room card
 - Write the title in the commit subject format above, `<type>(<scope>): <description>`, within 72 characters. For example, use `fix(qr): 시트를 다시 열 때 스캐너가 두 번 뜨던 문제 수정` or `feat(room): show the trade amount on the room card`. The title becomes the subject of the squash commit. The `pr-format` check verifies the title and branch name.
 - If the title check fails, edit the title on the pull request to run the check again.
 - If the branch name check fails, push the changes to a correctly named branch and open a pull request from it.
-- Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`. Link the issue in the body, not the title: write `Closes #N` under Related issue, or "None" when there is no issue.
+- Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`. For a public GitHub issue, write `Closes #N` under Related issue. If there is no public GitHub issue, write `None`. Keep issue numbers out of the title.
 - Answer every Safety Check line with Yes or No, and write down manual verification steps another person can repeat.
 - Open a draft pull request early when you want feedback on the direction before the work is finished.
 - Attach a screenshot for screen changes.
