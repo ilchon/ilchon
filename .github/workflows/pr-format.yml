@@ -1,0 +1,98 @@
+name: pr-format
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            refactor
+            docs
+            chore
+            test
+          requireScope: false
+          subjectPattern: ^(?![A-Z]).+[^.]$
+          subjectPatternError: The description must not start with a capital letter or end with a period.
+      - name: Branch name
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -eu
+          if [ "${#TITLE}" -gt 72 ]; then
+            echo "PR title is longer than 72 characters." >&2
+            exit 1
+          fi
+          if ! printf '%s' "$HEAD_REF" | grep -Eq '^(feat|fix|enhance|refactor|docs|chore|test)/[a-z0-9][a-z0-9-]*$'; then
+            echo "Branch name must be <type>/<short-kebab-desc>, for example fix/qr-double-pop. See CONTRIBUTING.md." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Public content
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+
+          def git(*args):
+              return subprocess.check_output(
+                  ["git", *args], encoding="utf-8", errors="replace"
+              )
+
+          base = os.environ["BASE_SHA"]
+          head = os.environ["HEAD_SHA"]
+          commits = git("log", "--format=%B", f"{base}..{head}")
+          metadata = "\n".join((os.environ["TITLE"], os.environ["BODY"], commits))
+          if re.search(
+              r"Co-Authored-By:|Generated with|Signed-off-by:|[기]획자|[企]画者",
+              metadata, re.IGNORECASE,
+          ):
+              sys.exit("Remove restricted text from the pull request or commit messages.")
+
+          email = re.compile(r"[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}", re.ASCII)
+          allowed = {
+              address.lower() for address in email.findall(git("show", f"{base}:SECURITY.md"))
+          }
+          paths = re.compile(r"/(?:Users|home)/[^/ ]+/")
+          patch = git("diff", "--no-ext-diff", "--no-color", "--unified=0", f"{base}...{head}")
+          in_hunk = False
+          for line in patch.splitlines():
+              if line.startswith("diff --git "):
+                  in_hunk = False
+              elif line.startswith("@@ "):
+                  in_hunk = True
+              elif in_hunk and line.startswith("+") and not re.search(
+                  r"\bpublic-ok\s*(?:\*/|-->)?\s*$", line
+              ):
+                  if paths.search(line):
+                      sys.exit("Remove personal paths from added lines.")
+                  for address in email.findall(line.lower()):
+                      if address in allowed or address.endswith("@users.noreply.github.com"):
+                          continue
+                      if address != "noreply@github.com":
+                          sys.exit("Remove personal email addresses from added lines.")
+          PY
