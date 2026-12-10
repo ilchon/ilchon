@@ -21,9 +21,10 @@ Extra labels: `UI` for screen changes, `privacy` for anything that changes what 
 ## Branches
 
 - `main` is the only long-lived branch. There are no develop or release branches.
-- Name work branches `<type>/<short-kebab-desc>`, for example `fix/qr-double-pop` or `docs/clarify-trade-steps`. You may put the issue number first, for example `fix/42-qr-double-pop`.
-- `main` stays linear. Merge pull requests by rebase or squash only; merge commits are disabled on GitHub.
-- Force pushes to `main` and deleting `main` are blocked.
+- Name work branches `<type>/<short-kebab-desc>`, for example `fix/qr-double-pop` or `docs/clarify-trade-steps`. You may put the issue number first, for example `fix/42-qr-double-pop`. Maintainers' branches may carry a work item id instead, for example `feat/ilc-12-room-amount`.
+- Every change reaches `main` through a pull request. Direct pushes to `main`, force pushes and deleting `main` are blocked for everyone, maintainers included.
+- `main` stays linear. Pull requests are squash merged: one pull request becomes one commit on `main`. Merge commits and rebase merges are disabled on GitHub.
+- A pull request can be merged only after the CI job `check` has passed on its latest commit. Auto-merge is enabled, so a pull request can be set to merge by itself once the check is green.
 - Head branches are deleted after the pull request is merged.
 
 ## Commit messages
@@ -45,7 +46,6 @@ feat(room): show the trade amount on the room card
 - Body (optional): leave one blank line after the subject, explain why the change is needed rather than restating the diff, and wrap lines at 72 characters.
 - Issues are linked from the pull request, not from commits.
 - One logical change per commit. Do not add tool-generated trailers or footers, or bracketed markers such as `[wip]` to the subject.
-- Issues are normally closed from the pull request. A commit that reaches `main` without a pull request closes its issue with `Closes #N` on the last line of the body.
 - Commit with your GitHub noreply address.
 
 ## Issues
@@ -62,7 +62,8 @@ feat(room): show the trade amount on the room card
 ## Pull requests
 
 - Title: a short description of the change in Korean or English, with no type prefix and no issue number, for example `QR 스캔 뒤 거래방이 두 번 열리던 문제 수정` or `Show the trade amount on the room card`. In English, start with a capital letter and use the imperative mood.
-- When squash merging, write the squash commit subject in the commit format above.
+- Keep one pull request to one issue or one work item. Unrelated changes go in separate pull requests; their checks run at the same time.
+- The pull request is squash merged. Write the squash commit subject in the commit format above.
 - Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`. Link the issue in the body, not the title: write `Closes #N` under Related issue, or "None" when there is no issue.
 - Answer every Safety Check line with Yes or No, and write down manual verification steps another person can repeat.
 - Open a draft pull request early when you want feedback on the direction before the work is finished.
@@ -74,7 +75,7 @@ feat(room): show the trade amount on the room card
 ## Checks before opening a pull request
 
 - `pnpm check:dart` and `pnpm check:flutter` pass. Both are also steps of `pnpm check`.
-- CI job `check` (`.github/workflows/check.yml`) is green. It runs `pnpm install --frozen-lockfile`, `pnpm check` and `pnpm build`, using the Node version in `.node-version`.
+- CI job `check` (`.github/workflows/check.yml`) is green; merging is blocked until it is. It runs `pnpm install --frozen-lockfile`, `pnpm check` and `pnpm build`, using the Node version in `.node-version`.
 - `pnpm e2e`, `pnpm e2e:link-late` and `pnpm e2e:ui` use real relays and are not in CI. Run them by hand when a change touches relays or screens.
 
 ## Releases
