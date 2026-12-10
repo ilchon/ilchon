@@ -60,7 +60,6 @@ feat(room): show the trade amount on the room card
 - Do not paste secret values, screenshots that show your 12 words or PIN, or a contact's real name.
 
 ## Pull requests
-<!-- Pull request validation example. -->
 
 - Write the title in the commit subject format above, `<type>(<scope>): <description>`, within 72 characters. For example, use `fix(qr): 시트를 다시 열 때 스캐너가 두 번 뜨던 문제 수정` or `feat(room): show the trade amount on the room card`. The title becomes the subject of the squash commit. The `pr-format` check verifies the title and branch name.
 - If the title check fails, edit the title on the pull request to run the check again.
