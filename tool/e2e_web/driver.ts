@@ -19,6 +19,7 @@ export async function enableSemantics(page: Page) {
 }
 
 export class Profile {
+  private static codeClipboard = Promise.resolve();
   page!: Page;
   wire!: RelayWire;
   readonly crashes: { at: string; method: string }[] = [];
@@ -87,8 +88,7 @@ export class Profile {
     await this.field(name).click();
     await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await this.field(name).press('ControlOrMeta+A');
-    if (name === '상대 코드') await this.page.keyboard.insertText(value);
-    else await this.field(name).pressSequentially(value, { delay: 20 });
+    await this.field(name).pressSequentially(value, { delay: 20 });
     await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     if (name === '비트코인 받을 곳') {
       // The receive sheet announces a valid preview and the flow checks the exact copied address after sending.
@@ -97,16 +97,6 @@ export class Profile {
     }
     // Flutter's autofocus can keep the named semantic input stale while a separate active editor holds the text.
     const editing = this.page.getByRole('textbox').and(this.page.locator(':focus'));
-    if (name === '상대 코드') {
-      // Flutter moves the pasted value from the active editor to the semantic field on blur.
-      const field = this.field(name);
-      await expect.poll(async () => {
-        const editorValue = await editing.evaluateAll(nodes => (nodes[0] as HTMLInputElement | undefined)?.value);
-        if (editorValue === value) return true;
-        return (await field.getAttribute('aria-label'))?.split(/\s+/).includes(value) === true;
-      }, { message: '붙여넣은 상대 코드가 입력과 일치해야 함' }).toBe(true);
-      return;
-    }
     if (['금액', '내가 확인할 거래 금액', '받을 금액'].includes(name)) {
       await expect.poll(async () => (await editing.inputValue()).replaceAll(',', '')).toBe(value);
     } else await expect(editing).toHaveValue(value);
@@ -216,8 +206,25 @@ export class Profile {
   }
   async submitCode(code: string) {
     await this.button('코드 직접 입력하기').click();
-    await this.waitForStableBox(this.field('상대 코드'));
-    await this.input('상대 코드', code);
+    const field = this.field('상대 코드');
+    await this.waitForStableBox(field);
+    await expect(field).toBeFocused();
+    // Chromium shares the clipboard between profiles in the same browser.
+    const paste = Profile.codeClipboard.then(async () => {
+      await this.page.evaluate(value => navigator.clipboard.writeText(value), code);
+      await this.page.keyboard.press('ControlOrMeta+A');
+      await this.page.keyboard.press('ControlOrMeta+V');
+      await expect.poll(async () => {
+        const editor = this.page.getByRole('textbox').and(this.page.locator(':focus'));
+        const editorValue = await editor.evaluateAll(nodes =>
+          (nodes[0] as HTMLInputElement | HTMLTextAreaElement | undefined)?.value,
+        );
+        if (editorValue === code) return true;
+        return (await field.getAttribute('aria-label'))?.split(/\s+/).includes(code) === true;
+      }, { message: '붙여넣은 상대 코드가 입력과 일치해야 함' }).toBe(true);
+    });
+    Profile.codeClipboard = paste.catch(() => {});
+    await paste;
     await this.button('일촌 추가').click();
   }
   async waitForConnection(timeout = 30_000) {
