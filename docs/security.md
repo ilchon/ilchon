@@ -1,34 +1,31 @@
 # Security model
 
-ilchon is a Flutter web app that talks over Marmot (MLS over Nostr) through MDK compiled to WebAssembly.
-It is early software built on a changing Marmot spec, and it has not been audited. Do not use it for
-amounts you cannot afford to lose.
+This document describes the Flutter web release candidate. It talks over Marmot (MLS over Nostr)
+through MDK compiled to WebAssembly. It is early software built on a changing Marmot spec, and it has
+not been audited. Do not use it for amounts you cannot afford to lose.
 
 ## What it promises
 
-1. **An offer reaches only the contacts you chose.** It is sent as one message into the encrypted
-   two-member Marmot group of each chosen contact (by default all active contacts; a contact added
-   while the offer is up stays excluded until you include them). A contact you exclude before posting
-   never receives it; a contact you exclude afterwards is sent a `withdraw` notice, which on its own
-   looks the same as a withdrawal.
-2. **Deleting a contact stops all further offers to them.** A deleted contact is sent no `withdraw` and
-   no new offer, and your device ignores messages they send to the old room.
-3. **Only people you scanned in person become contacts.** Both sides must scan each other's one-time QR;
-   a public key alone is never enough.
-4. **Relays and other outsiders do not see content.** Every message is end-to-end encrypted in a
-   two-member Marmot (MLS) group. Offer notices are padded to one fixed size class, and chat messages to
-   multiples of one bucket size, so sizes do not reveal amounts, premiums or methods.
-5. **Your browser connects only to the app's relays.** Relay connections are limited to the app's relay
-   list and the lookup relay (`wss://purplepag.es`), so an invited room or a contact's relay list cannot
-   make your browser connect to an arbitrary third-party relay.
-6. **The app key is separate from any other Nostr identity.** It is made from its own 12 words (BIP-39)
-   on account 4242 of the NIP-06 path, so the same words never give the key another Nostr app would
-   make, and the app never asks for an existing Nostr key.
-7. **Data on the phone is encrypted at rest, and the support log holds nothing about trades or people.**
-   The app's records are sealed with a data key that only the lock (passkey PRF or 6-digit PIN) can
-   unwrap. The app locks after the auto-lock time out of view and reloads so keys leave memory. In the
-   support log, keys, amounts, addresses, links and the 12 words are masked or reduced to fixed
-   categories.
+1. **The app sends an offer only to selected contacts.** It sends a separate offer message into each
+   selected contact's encrypted two-member Marmot group. Active contacts are included by default.
+   Contacts added while an offer is up and contacts restored from backup start excluded. If an offer
+   was already handed off for delivery when you exclude someone, the app attempts a `withdraw` notice.
+2. **Deleting a contact stops new offers to them.** The app cancels pending delivery where possible,
+   sends no new offer or withdrawal, and ignores their messages in the old room.
+3. **Contact setup requires both one-time codes.** Both sides must provide and verify the other's code
+   by scanning the QR or pasting the code. A public key alone is insufficient.
+4. **Offer and chat contents are end-to-end encrypted.** They travel in a two-member Marmot (MLS)
+   group. The app pads offer, withdrawal and completion payloads to a fixed size before encryption
+   to avoid exposing their terms through payload length. Chat payloads are padded in larger buckets.
+5. **Marmot uses a relay allowlist.** Room traffic stays on the configured message relays and relay
+   list lookups may also use `wss://purplepag.es`. An invited room or a contact's relay list cannot
+   cause a connection to a relay outside the allowlist. The encrypted contact backup uses its own
+   configured relays.
+6. **ilchon creates a key for this app.** The app uses its own 12 BIP-39 words and account 4242 of the
+   NIP-06 path. It asks for ilchon recovery words when restoring a profile.
+7. **Private browser records are encrypted at rest.** The 6-digit PIN protects the data key. The app
+   reloads after the auto-lock time out of view to discard the unlocked session. The support log
+   records diagnostic categories and status and applies redaction before copying.
 
 ## What it does not protect against
 
@@ -41,83 +38,80 @@ ilchon hides what you say. It does not hide that you are talking, or when.
   your contact's own.
 - The app cannot tell whether an invoice was paid or an on-chain payment arrived; it does not look at
   the blockchain. Compare the amount on the card with the deposit you received.
-- Two people can connect over a video call by showing QR codes, without meeting.
-- The legal boundaries of a peer-to-peer bitcoin trading tool in Korea have not been checked.
+- The app verifies both codes. Two people can exchange them remotely, so a successful connection
+  does not prove you met in person.
 
 ### Network and metadata
 
-- **Relays and the networks in between.** They see your IP address, connection times, room ids, message
-  sizes and send times, and the timing of invitations. There is no Tor or other IP hiding in the app; use
-  Tor Browser or a VPN if that matters to you.
+- **Relay visibility.** Relay operators see your IP address and connection times.
+  Public group events reveal room IDs, message sizes and event timestamps. Relays carrying invitations
+  can also see their timing. The app provides no IP hiding.
 - **How many contacts an offer went to.** Posting, changing or withdrawing an offer sends one message to
-  each contact you chose. The messages belong to the same padded size class and leave within about a
-  second of each other, each with its room id in the clear. Public relays answer queries without
-  authentication, so someone who knows roughly when you posted (such as a contact who received the
-  offer) can list the room ids in that burst and count them, without reading the contents or knowing who
-  is behind each room id.
-- **The room you share with a mutual contact.** If one person is a contact of both you and a friend of
-  yours and receives offers from both of you, they can collect your room ids and your friend's room ids.
-  The id that appears in both lists is the room between you and your friend, letting them watch when
-  messages are sent in that room (without reading contents or knowing whether a trade took place).
-- **Which rooms are active after an offer.** Anyone who has collected your room ids can watch which of
+  each relevant contact. The messages belong to the same padded size class and expose room IDs. On
+  relays that serve these events without authentication, someone who can identify a burst, for example
+  a contact who got the offer, may be able to count the destinations without learning the contents.
+  Timing, retries, and which relays answer affect what an observer can infer.
+- **The room you share with another person.** A contact who receives offers from both you and another
+  person can compare the room IDs associated with each offer. If both offers went to the room between
+  you and that person, the shared ID can reveal that room and let the observer watch later activity.
+- **Which rooms are active after an offer.** Anyone who has collected your room IDs can watch which of
   them carry messages later, how many and when. Offer notices and chat messages use different padded
   size classes, so the two can be told apart.
-- **What a relay operator can link.** Your app listens for all of your rooms, and for invitations
-  addressed to your app key, over one connection per relay. Each relay you use can therefore link your
-  app key, your IP address and all of your room ids, and can see which two app keys share a room. The
-  app key is used only by ilchon and is not tied to any other Nostr identity.
-- **Exclusion can be noticed.** A contact you exclude after they received an offer gets a `withdraw`
-  notice. They cannot tell exclusion from withdrawal on their own, but comparing with another contact
-  who still has the offer can reveal it. A message already handed to the transport before you excluded
-  someone can still arrive.
-- **A deleted contact keeps what they already have.** Their screen keeps the last offer they received
-  until the two of you link again in a new room.
-- **A restore on another device is not shown to contacts.** When a channel reopens after a 12-word
-  restore, the app does not draw a "connection reopened" line in the chat. A contact therefore cannot
-  tell from the app alone that someone restored your 12 words on another device.
-- **Rooms that share no relay with the app's list.** Because the browser connects only to the app's
-  relays and the lookup relay, an invited room that uses none of them cannot be reached and stalls.
+- **What a relay operator can link.** The app subscribes to room messages and invitations addressed
+  to its app key over a shared connection to each message relay. An operator can associate the IP
+  address and app key with the room IDs subscribed to on that relay. If both devices subscribe there,
+  the operator can associate both app keys with the same room.
+- **Exclusion can be noticed.** A `withdraw` notice looks the same whether you excluded the recipient
+  or withdrew the offer. Comparing with a contact who still has the offer can reveal the exclusion.
+  A message already handed off to the transport can still arrive.
+- **A deleted contact keeps what they already have.** Deleting someone cannot erase messages or offers
+  already on their device. A message already handed off can also still arrive.
+- **Rooms that share no message relay with the app's list.** An invited room needs at least one
+  message relay from the configured list to be reached.
 - **Connecting by QR looks up the other person.** The app reads the other person's relay lists from the
   lookup relay and their KeyPackage, so those relays can see which public key you looked up, right
   before you invite it.
 - **Contact list relays.** The four list relays (relay.coinos.io, relay.primal.net, purplerelay.com,
   relay.nostr.net) see your IP address when the encrypted contact list is stored or restored, and when
   it changes. relay.coinos.io is both a chat relay and a list relay, so its operator can link the two.
-- **External services.** The exchange price APIs, your Lightning address service and the host that
-  serves the app see your IP address when the app talks to them. Your Lightning address service also
-  sees the time and the amount of each invoice request.
+- **External services.** The exchange price APIs and the host that serves the app see your IP address
+  when the app connects. Any payment data you share with your wallet is governed by that wallet.
 
 ### Lock and storage
 
 - Anyone holding your unlocked phone sees everything, and a tampered build of the app could read
   everything.
-- A rooted or jailbroken phone from which the browser's whole storage is taken: a 6-digit PIN can then
-  be guessed offline. A passkey lock does not have this weakness, since the passkey's PRF output never
-  leaves the authenticator.
+- Someone who can use a copy of the browser's full profile and its stored device key can try to guess
+  the 6-digit PIN offline. Waiting periods apply to attempts inside the app.
 - Auto-lock counts only time out of view: an app left open in front stays unlocked.
-- The number and size of stored records are visible.
+- The number and size of stored records are visible. Some app preferences, such as the theme, and
+  storage-format metadata are available before unlock.
+- The installed app requests persistent browser storage after profile setup. The browser can decline
+  the request, and clearing its app data can still remove the local profile.
 
 ### Recovery and usability
 
-- Anyone who learns your 12 words can restore your key, your contact list and your rooms. Your first
-  phone then stops and says the key was restored on another device.
-- Losing the phone or clearing storage without the 12 words loses everything. A restore brings back the
-  key and the contact list, not past chats or offers. Public relays can delete what they hold, so a
-  restore of the contact list is not guaranteed; it is kept on four list relays for that reason.
-- ilchon needs an internet connection for relays, prices and Lightning invoices.
+- Anyone who learns your 12 words can act as you and read an available encrypted contact backup. Your
+  first installation stops when it detects the same key in use elsewhere through the relays. Detection
+  depends on relay connectivity and can be delayed.
+- The 12 words recreate the key. Your contacts and their names can be recovered if the encrypted list
+  is available. The app tries multiple relays because any relay may drop the list or become unavailable.
+  Restore can reopen contact rooms for new messages, without bringing back past chats or offers. You
+  must choose which recovered contacts can receive your new offers.
+- If you forget your PIN, resetting the app clears its local profile. Keep the 12 words before
+  resetting, uninstalling or clearing browser data.
+- ilchon needs an internet connection for relays and reference prices.
 - Offline asset caching: deploy builds generate a service worker (`sw.js`) that stores the app's own
   files, and keeps the MDK WebAssembly files once the app has loaded them, so the page can reload without
-  a network. Nostr relays and price and Lightning lookups still need a connection.
+  a network once those files are cached. Nostr relay and price requests still need a connection.
 
 ### Browser hardening
 
-The deploy site sends an enforced Content Security Policy (`Content-Security-Policy`, not
-`Content-Security-Policy-Report-Only`) from
+The Flutter deploy build supplies an enforced Content Security Policy from
 [`apps/ilchon_web/web/_headers`](../apps/ilchon_web/web/_headers), together with `X-Frame-Options`,
 `Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `Cross-Origin-Opener-Policy`,
 `Permissions-Policy` (camera for this site only) and `Strict-Transport-Security`. The policy allows
-network connections to any `https:` or `wss:` address, so the relay restriction above is enforced by the
-app, not by the browser.
+network connections to any `https:` or `wss:` address. The app enforces the relay allowlist.
 
 ## Reporting a vulnerability
 
