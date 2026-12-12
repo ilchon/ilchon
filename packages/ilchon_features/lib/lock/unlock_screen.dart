@@ -98,30 +98,39 @@ final class _UnlockViewState extends State<_UnlockView> {
                 IlchonSpace.page,
                 IlchonSpace.space8,
               ),
-              child: IlchonPinPad(
-                title: l10n.lockUnlockTitle,
-                subtitle: l10n.pinUnlockPrompt,
-                pin: _pin,
-                length: _pinLength,
-                enabled: !model.blocked,
-                busy: model.busy,
-                errorText: _error(l10n, model),
-                deleteLabel: l10n.pinKeypadDelete,
-                clearLabel: l10n.pinKeypadClear,
-                onDigit: (digit) => _enterDigit(digit, model),
-                onClear: () {
-                  if (!model.blocked && _pin.isNotEmpty) setState(() => _pin = '');
-                },
-                onDelete: () {
-                  if (_pin.isNotEmpty) setState(() => _pin = _pin.substring(0, _pin.length - 1));
-                },
-                footer: IlchonButton(
-                  label: l10n.pinForgotLink,
-                  variant: IlchonButtonVariant.text,
-                  destructive: true,
-                  expand: false,
-                  onPressed: model.busy ? null : () => _reset(context, model),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: IlchonBrandMark(size: IlchonBrandMarkSize.md)),
+                  const SizedBox(height: IlchonSpace.space16),
+                  Expanded(
+                    child: IlchonPinPad(
+                      title: l10n.lockUnlockTitle,
+                      subtitle: l10n.pinUnlockPrompt,
+                      pin: _pin,
+                      length: _pinLength,
+                      enabled: !model.blocked,
+                      busy: model.busy,
+                      errorText: _error(l10n, model),
+                      deleteLabel: l10n.pinKeypadDelete,
+                      clearLabel: l10n.pinKeypadClear,
+                      onDigit: (digit) => _enterDigit(digit, model),
+                      onClear: () {
+                        if (!model.blocked && _pin.isNotEmpty) setState(() => _pin = '');
+                      },
+                      onDelete: () {
+                        if (_pin.isNotEmpty) setState(() => _pin = _pin.substring(0, _pin.length - 1));
+                      },
+                      footer: IlchonButton(
+                        label: l10n.pinForgotLink,
+                        variant: IlchonButtonVariant.text,
+                        destructive: true,
+                        expand: false,
+                        onPressed: model.busy ? null : () => _reset(context, model),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

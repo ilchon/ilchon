@@ -69,8 +69,6 @@ final class _HomeAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = IlchonTheme.of(context);
-    final colors = theme.colors;
     IlchonCore? core;
     try {
       core = Provider.of<IlchonCore>(context, listen: false);
@@ -83,15 +81,9 @@ final class _HomeAppBar extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: IlchonSize.appbar),
         child: Row(
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.lockAppName,
-                style: theme.text.heading3.copyWith(color: colors.text, fontWeight: FontWeight.w700),
-              ),
-            ),
+            IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: l10n.lockAppName, header: true),
             if (core != null) ...[
-              const SizedBox(width: IlchonSpace.space8),
+              const SizedBox(width: IlchonSpace.space12),
               ViewStreamBuilder<int>(
                 stream: core.openRelays,
                 builder: (context, count) => _RelayDot(open: count > 0),

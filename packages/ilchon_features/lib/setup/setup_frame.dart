@@ -12,6 +12,7 @@ final class SetupFrame extends StatelessWidget {
     this.title = '',
     this.onBack,
     this.backLabel,
+    this.backgroundColor,
     required this.children,
     this.footer = const [],
   });
@@ -19,15 +20,17 @@ final class SetupFrame extends StatelessWidget {
   final String title;
   final VoidCallback? onBack;
   final String? backLabel;
+  final Color? backgroundColor;
   final List<Widget> children;
   final List<Widget> footer;
 
   @override
   Widget build(BuildContext context) {
     final colors = IlchonTheme.of(context).colors;
+    final background = backgroundColor ?? colors.bg;
     final hasBar = onBack != null || title.isNotEmpty;
     return ColoredBox(
-      color: colors.bg,
+      color: background,
       child: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -39,7 +42,12 @@ final class SetupFrame extends StatelessWidget {
                 if (hasBar)
                   SizedBox(
                     height: IlchonSize.appbar,
-                    child: IlchonAppBar(title: title, onBack: onBack, backLabel: backLabel),
+                    child: IlchonAppBar(
+                      title: title,
+                      onBack: onBack,
+                      backLabel: backLabel,
+                      backgroundColor: background,
+                    ),
                   ),
                 Expanded(
                   child: SingleChildScrollView(
@@ -49,7 +57,7 @@ final class SetupFrame extends StatelessWidget {
                 ),
                 if (footer.isNotEmpty)
                   IlchonFixedBottomBar(
-                    backgroundColor: colors.bg,
+                    backgroundColor: background,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,

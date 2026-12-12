@@ -9,6 +9,7 @@ export 'src/components/ilchon_dialog.dart';
 export 'src/components/ilchon_fixed_bottom_bar.dart';
 export 'src/components/ilchon_icon.dart';
 export 'src/components/ilchon_list_row.dart';
+export 'src/components/ilchon_logo.dart';
 export 'src/components/ilchon_pin_pad.dart';
 export 'src/components/ilchon_segmented_control.dart';
 export 'src/components/ilchon_shrink_button.dart';

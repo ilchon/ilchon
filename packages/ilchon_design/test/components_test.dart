@@ -617,5 +617,56 @@ void main() {
       }
       handle.dispose();
     });
+
+    testWidgets('IlchonWordmark picks light/dark artwork and exposes header semantics', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final brightness in Brightness.values) {
+        await tester.pumpWidget(
+          themed(
+            const Center(
+              child: IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: 'ilchon', header: true),
+            ),
+            brightness: brightness,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final image = tester.widget<Image>(find.byType(Image));
+        final asset = image.image as AssetImage;
+        expect(asset.package, 'ilchon_design');
+        expect(
+          asset.assetName,
+          brightness == Brightness.dark
+              ? 'assets/brand/ilchon-wordmark-inverse-1200.png'
+              : 'assets/brand/ilchon-wordmark-1200.png',
+        );
+        final semantics = tester.getSemantics(find.bySemanticsLabel('ilchon'));
+        expect(semantics.flagsCollection.isHeader, isTrue);
+        expect(tester.takeException(), isNull);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('IlchonBrandMark renders the candy symbol in both themes', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final brightness in Brightness.values) {
+        await tester.pumpWidget(
+          themed(
+            const Center(
+              child: IlchonBrandMark(size: IlchonBrandMarkSize.md, semanticLabel: 'ilchon candy'),
+            ),
+            brightness: brightness,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final image = tester.widget<Image>(find.byType(Image));
+        final asset = image.image as AssetImage;
+        expect(asset.package, 'ilchon_design');
+        expect(asset.assetName, 'assets/brand/ilchon-mark-512.png');
+        expect(tester.getSize(find.byType(IlchonBrandMark)), const Size.square(44));
+        expect(find.bySemanticsLabel('ilchon candy'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      handle.dispose();
+    });
   });
 }

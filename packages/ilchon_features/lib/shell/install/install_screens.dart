@@ -108,10 +108,18 @@ final class InstallGuidanceScreen extends StatelessWidget {
         showIlchonToast(context, copied ? l10n.installLinkCopied : l10n.installLinkCopyFailed);
       },
     );
+    final brandHeader = <Widget>[
+      Align(
+        alignment: Alignment.centerLeft,
+        child: IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: l10n.lockAppName),
+      ),
+      const SizedBox(height: IlchonSpace.space20),
+    ];
     return switch (kind) {
       InstallScreenKind.androidInstall => SetupFrame(
         title: l10n.shellInstallAndroidTitle,
         children: [
+          ...brandHeader,
           _Body(l10n.installAndroidBody),
           const SizedBox(height: IlchonSpace.space16),
           Text(l10n.installAndroidManual, style: dim),
@@ -124,6 +132,7 @@ final class InstallGuidanceScreen extends StatelessWidget {
       InstallScreenKind.iosAddToHome => SetupFrame(
         title: l10n.installIosTitle,
         children: [
+          ...brandHeader,
           _Step(1, l10n.installIosStep1),
           _Step(2, l10n.installIosStep2),
           _Step(3, l10n.installIosStep3),
@@ -135,6 +144,7 @@ final class InstallGuidanceScreen extends StatelessWidget {
       InstallScreenKind.phoneOnly => SetupFrame(
         title: l10n.installGateTitle,
         children: [
+          ...brandHeader,
           _Body(l10n.installGateBody),
           const SizedBox(height: IlchonSpace.space24),
           if (qrModules case final modules?)
@@ -155,6 +165,7 @@ final class InstallGuidanceScreen extends StatelessWidget {
       InstallScreenKind.inAppBrowser => SetupFrame(
         title: l10n.installInappTitle,
         children: [
+          ...brandHeader,
           _Body(l10n.installInappBody),
           const SizedBox(height: IlchonSpace.space16),
           _Step(1, l10n.installInappStep1),

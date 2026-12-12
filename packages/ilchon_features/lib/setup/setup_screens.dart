@@ -41,18 +41,14 @@ final class _StartView extends StatelessWidget {
     final model = context.read<StartViewModel>();
     final theme = IlchonTheme.of(context);
     return SetupFrame(
+      backgroundColor: theme.colors.homeBg,
       children: [
         const SizedBox(height: IlchonSpace.space32),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
-          child: _SetupIconBadge(icon: IlchonIconKind.lock),
+          child: IlchonWordmark(size: IlchonWordmarkSize.hero, semanticLabel: l10n.lockAppName, header: true),
         ),
         const SizedBox(height: IlchonSpace.space16),
-        Semantics(
-          header: true,
-          child: Text(l10n.lockAppName, style: theme.text.heading1.copyWith(color: theme.colors.text)),
-        ),
-        const SizedBox(height: IlchonSpace.space12),
         Text(l10n.lockSetupIntro, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
         const SizedBox(height: IlchonSpace.space32),
         _PathCard(
@@ -166,6 +162,7 @@ final class _WordsView extends StatelessWidget {
       title: l10n.lockWordsTitle,
       onBack: model.back,
       backLabel: l10n.lockBack,
+      backgroundColor: colors.homeBg,
       children: [
         Text(l10n.lockWordsBody, style: theme.text.body1.copyWith(color: colors.textDim)),
         const SizedBox(height: IlchonSpace.space20),
@@ -309,6 +306,7 @@ final class _RestoreView extends StatelessWidget {
         model.back();
       },
       backLabel: l10n.lockBack,
+      backgroundColor: theme.colors.homeBg,
       children: backup == null
           ? [
               Text(l10n.lockRestoreHelp, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
