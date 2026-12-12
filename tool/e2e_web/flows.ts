@@ -63,6 +63,7 @@ export async function dialogue(a: Profile, b: Profile, tag: string) {
 
 export async function payment(a: Profile, b: Profile, tag: string, amount = '10000') {
   const address = paymentAddress(tag);
+  if (b.isWebKit) await b.page.bringToFront();
   await b.openReceive();
   await b.input('받을 금액', amount);
   await b.input('비트코인 받을 곳', address);
@@ -72,6 +73,7 @@ export async function payment(a: Profile, b: Profile, tag: string, amount = '100
   // The test KRW ticker prices 1 BTC at ₩100,000,000 and these offers have no premium.
   const sats = Number(amount).toLocaleString('ko-KR');
   for (const peer of [a, b]) {
+    if (peer.isWebKit) await peer.page.bringToFront();
     const card = peer.page.getByRole('group', { name: /^온체인 주소 / }).last();
     await expect(card).toHaveAccessibleName(new RegExp(`^온체인 주소 ${sats} sats(?:\\s|$)`));
     const copy = card.getByRole('button', { name: '주소만 복사', exact: true });

@@ -20,6 +20,7 @@ export async function enableSemantics(page: Page) {
 
 export class Profile {
   private static codeClipboard = Promise.resolve();
+  private static nameEditing = Promise.resolve();
   page!: Page;
   wire!: RelayWire;
   readonly crashes: { at: string; method: string }[] = [];
@@ -48,11 +49,33 @@ export class Profile {
     });
   }
   static async open(browser: Browser, name: string, baseURL: string, evidenceDir: string, info: TestInfo | undefined, relays: string[], core: 'demo' | 'real') {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', permissions: ['clipboard-read', 'clipboard-write'] });
+    const webkit = browser.browserType().name() === 'webkit';
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      locale: 'ko-KR',
+      permissions: webkit ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write'],
+    });
     const origin = new URL(baseURL).origin;
+    if (webkit && core === 'real') {
+      // WebKit can bypass Playwright request routing once a service worker controls the page.
+      await context.addInitScript(entries => {
+        const prices = new Map(entries);
+        const fetchFromNetwork = window.fetch.bind(window);
+        window.fetch = async (...args: Parameters<typeof fetch>) => {
+          const [input, init] = args;
+          const request = input instanceof Request ? input : undefined;
+          const method = init?.method ?? request?.method ?? 'GET';
+          const fixture = prices.get(request?.url ?? String(input));
+          if (method.toUpperCase() !== 'GET' || fixture === undefined) return fetchFromNetwork(...args);
+          return new Response(JSON.stringify(fixture), {
+            headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
+          });
+        };
+      }, [...tickerResponses]);
+    }
     await context.route(url => url.origin !== origin, route => {
       const request = route.request();
-      const json = core === 'real' && request.method() === 'GET' ? tickerResponses.get(request.url()) : undefined;
+      const json = !webkit && core === 'real' && request.method() === 'GET' ? tickerResponses.get(request.url()) : undefined;
       return json === undefined
         ? route.abort('blockedbyclient')
         : route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } });
@@ -79,6 +102,7 @@ export class Profile {
     const match = /^WebSocket connection to '(ws:\/\/127\.0\.0\.1:\d+)\/?' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED$/.exec(text);
     return match !== null && this.refusedRelays.has(match[1]);
   }
+  get isWebKit() { return this.context.browser()?.browserType().name() === 'webkit'; }
   button(name: string | RegExp) { return this.page.getByRole('button', { name, exact: typeof name === 'string' }); }
   field(name: string) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -86,10 +110,15 @@ export class Profile {
   }
   async input(name: string, value: string) {
     await this.field(name).click();
-    await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await this.waitForInputFrames();
     await this.field(name).press('ControlOrMeta+A');
-    await this.field(name).pressSequentially(value, { delay: 20 });
-    await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    if (this.isWebKit && name === '비트코인 받을 곳') {
+      await this.page.evaluate(text => navigator.clipboard.writeText(text), value);
+      await this.page.keyboard.press('ControlOrMeta+V');
+    } else {
+      await this.field(name).pressSequentially(value, { delay: 20 });
+    }
+    await this.waitForInputFrames();
     if (name === '비트코인 받을 곳') {
       // The receive sheet announces a valid preview and the flow checks the exact copied address after sending.
       await expect(this.text(/붙여넣었어요/)).toBeVisible();
@@ -101,6 +130,9 @@ export class Profile {
       await expect.poll(async () => (await editing.inputValue()).replaceAll(',', '')).toBe(value);
     } else await expect(editing).toHaveValue(value);
   }
+  private async waitForInputFrames() {
+    await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  }
   async openTab() {
     this.page = await this.context.newPage();
     await this.page.goto(this.baseURL);
@@ -111,13 +143,16 @@ export class Profile {
   async evidence(label: string) {
     const filename = `${String(++this.sequence).padStart(2, '0')}-${label.replace(/[^a-zA-Z0-9가-힣_-]/g, '-')}`;
     const target = path.join(this.evidenceDir, this.name, filename);
-    await this.page.screenshot({ path: `${target}.png` });
-    await fs.writeFile(`${target}.aria.txt`, await this.page.locator('body').ariaSnapshot());
+    if (!this.isWebKit) {
+      await this.page.screenshot({ path: `${target}.png` });
+      await fs.writeFile(`${target}.aria.txt`, await this.page.locator('body').ariaSnapshot());
+    }
     const counts = await (await fetch(`${this.baseURL}/__e2e/stats`)).json();
     await fs.writeFile(`${target}.json`, JSON.stringify({ label, url: this.page.url(), title: await this.page.title(), viewport: this.page.viewportSize(), relayEvents: counts }, null, 2));
-    await this.info?.attach(`${this.name}-${label}`, { path: `${target}.png`, contentType: 'image/png' });
+    if (!this.isWebKit) await this.info?.attach(`${this.name}-${label}`, { path: `${target}.png`, contentType: 'image/png' });
   }
   async install(pin = '583927') {
+    if (this.isWebKit) await this.page.bringToFront();
     await expect(this.button(/^새로 시작하기/)).toBeVisible();
     await this.evidence('시작');
     await this.button(/^새로 시작하기/).click();
@@ -125,7 +160,7 @@ export class Profile {
     await this.button('12단어 복사').click();
     const words = await this.page.evaluate(() => navigator.clipboard.readText());
     expect(words.trim().split(/\s+/)).toHaveLength(12);
-    await this.evidence('12단어');
+    if (!this.isWebKit) await this.evidence('12단어');
     const next = this.button('다음');
     await expect(next).toBeDisabled();
     const acknowledged = this.page.getByRole('checkbox', { name: '12단어를 순서대로 적어 두었어요', exact: true });
@@ -199,18 +234,27 @@ export class Profile {
     await expect(this.page.getByRole('heading', { name: '일촌 추가', exact: true })).toBeVisible();
   }
   async copyCode() {
+    if (this.isWebKit) await this.page.bringToFront();
     await this.button('코드 복사').click();
     const code = await this.page.evaluate(() => navigator.clipboard.readText());
     expect(code).toMatch(/^ilchon(?:1|:)/);
     return code;
   }
   async submitCode(code: string) {
-    await this.button('코드 직접 입력하기').click();
     const field = this.field('상대 코드');
-    await this.waitForStableBox(field);
-    await expect(field).toBeFocused();
-    // Chromium shares the clipboard between profiles in the same browser.
+    const openEditor = async () => {
+      await this.button('코드 직접 입력하기').click();
+      await this.waitForStableBox(field);
+      await expect(field).toBeFocused();
+    };
+    const webkit = this.isWebKit;
+    if (!webkit) await openEditor();
+    // Browser contexts share the clipboard. WebKit also needs the active page for the paste.
     const paste = Profile.codeClipboard.then(async () => {
+      if (webkit) {
+        await this.page.bringToFront();
+        await openEditor();
+      }
       await this.page.evaluate(value => navigator.clipboard.writeText(value), code);
       await this.page.keyboard.press('ControlOrMeta+A');
       await this.page.keyboard.press('ControlOrMeta+V');
@@ -222,20 +266,47 @@ export class Profile {
         if (editorValue === code) return true;
         return (await field.getAttribute('aria-label'))?.split(/\s+/).includes(code) === true;
       }, { message: '붙여넣은 상대 코드가 입력과 일치해야 함' }).toBe(true);
+      if (webkit) await this.button('일촌 추가').click();
     });
     Profile.codeClipboard = paste.catch(() => {});
     await paste;
-    await this.button('일촌 추가').click();
+    if (!webkit) await this.button('일촌 추가').click();
   }
   async waitForConnection(timeout = 30_000) {
     await expect(this.text(/(?:^|\s)일촌을 추가했어요(?:\s|$)/)).toBeVisible({ timeout });
   }
   async nameContact(name: string) {
     await this.evidence('연결성공');
-    await this.input('이 사람을 뭐라고 부를까요?', name);
+    if (this.isWebKit) {
+      const edit = Profile.nameEditing.then(() => this.inputContactNameByKeyboard(name));
+      Profile.nameEditing = edit.catch(() => {});
+      await edit;
+    } else {
+      await this.input('이 사람을 뭐라고 부를까요?', name);
+    }
     await this.button('저장하고 닫기').click();
     await expect(this.button('조건')).toBeVisible();
     await this.evidence('일촌등록');
+  }
+  private async inputContactNameByKeyboard(name: string) {
+    const label = '이 사람을 뭐라고 부를까요?';
+    const save = this.button('저장하고 닫기');
+    const editor = this.page.locator('input:focus, textarea:focus').and(this.page.locator(`[aria-label^="${label}"]`));
+    await this.page.bringToFront();
+    await expect(this.field(label)).toBeVisible();
+    await this.waitForInputFrames();
+    const deadline = performance.now() + 15_000;
+    // Follow Flutter's focus order while the name sheet is open.
+    for (let step = 0; !await editor.count() && step < 8 && performance.now() < deadline; step++) {
+      await this.page.keyboard.press('Tab');
+      await this.waitForInputFrames();
+      if (!await save.isVisible()) throw new Error('일촌 이름 편집 화면이 닫혔어요');
+    }
+    await expect(editor).toBeFocused({ timeout: Math.max(1, deadline - performance.now()) });
+    await this.page.keyboard.press('ControlOrMeta+A');
+    await this.page.keyboard.type(name, { delay: 20 });
+    await this.waitForInputFrames();
+    await expect(editor).toHaveValue(name);
   }
   async pasteCode(code: string, name: string) {
     await this.submitCode(code);
