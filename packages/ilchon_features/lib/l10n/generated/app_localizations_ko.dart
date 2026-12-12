@@ -15,6 +15,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get audienceFailed => '바꾸지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';
 
   @override
+  String get audienceImmediateNote => '스위치를 바꾸면 현재 올린 조건과 다음 조건에 바로 적용돼요.';
+
+  @override
   String get audienceIntro => '켜 둔 일촌에게만 내 조건 알림이 가요';
 
   @override
@@ -93,16 +96,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardCheckingTitle => '일촌을 확인하고 있어요';
 
   @override
+  String get boardChooseViewers => '받을 일촌 선택';
+
+  @override
   String get boardColBuy => '구매';
 
   @override
   String get boardColSell => '판매';
 
   @override
-  String get boardConnect => '연결하기';
+  String get boardConnect => '일촌 추가';
 
   @override
-  String get boardConnectFirst => '먼저 일촌 연결하기';
+  String get boardConnectFirst => '일촌 추가';
 
   @override
   String get boardCurJPY => '엔화';
@@ -123,7 +129,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardEmptyBody => '고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 뺄 수 있어요.';
 
   @override
-  String get boardEmptyNoContacts => '직접 만나 일촌을 연결해요.\n조건을 올리면 고른 일촌에게 내 조건이 전달돼요.';
+  String get boardEmptyNoContacts => '직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n조건을 올리면 고른 일촌에게 전달돼요.';
 
   @override
   String get boardEmptyTitle => '조건을 올리기 전에는 아무것도 보이지 않아요';
@@ -168,10 +174,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardMyEmpty => '올려 둔 조건이 없어요';
 
   @override
-  String get boardNoContacts => '아직 일촌이 없어요.\n직접 만나 연결한 일촌에게만 조건을 보낼 수 있어요.';
+  String get boardNoContacts => '아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 조건을 보낼 수 있어요.';
 
   @override
-  String get boardNoContactsTitle => '먼저 일촌을 연결해요';
+  String get boardNoContactsTitle => '아직 일촌이 없어요';
+
+  @override
+  String get boardOfferEditNotice => '바뀐 조건은 내가 고른 일촌에게 다시 전달돼요.';
 
   @override
   String boardOfferMeta(String side, String currency) {
@@ -190,7 +199,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardOnlyOnchain => '온체인만';
 
   @override
-  String get boardOpenRoomHint => '눌러서 거래 방 열기';
+  String get boardOpenRoomHint => '눌러서 대화방 열기';
 
   @override
   String boardOpeningBuy(String amount) {
@@ -302,7 +311,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String boardSendSending(int count) {
-    return '$count개 방으로 보내는 중이에요';
+    return '일촌 $count명에게 보내는 중이에요';
   }
 
   @override
@@ -358,7 +367,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get boardStatusNoContacts => '등록됨 · 일촌 연결 필요';
+  String get boardStatusNoContacts => '등록됨 · 일촌 추가 필요';
 
   @override
   String get boardStatusNoMatch => '등록됨 · 맞는 일촌 없음';
@@ -370,7 +379,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardSubmitNew => '조건 올리기';
 
   @override
-  String get boardTitle => '게시판';
+  String get boardTitle => '조건 목록';
 
   @override
   String get boardTradable => '거래 가능';
@@ -379,14 +388,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardUpdated => '조건을 수정했어요';
 
   @override
-  String get boardViewersAdd => '일촌을 추가해 주세요. 아직 이 매물을 볼 일촌이 없어요.';
+  String get boardViewersAdd => '일촌을 추가하면 내 조건을 보낼 수 있어요.';
 
   @override
-  String get boardViewersChoose => '보는 사람을 골라 주세요. 아직 이 매물을 볼 일촌이 없어요.';
+  String get boardViewersChoose => '받을 일촌 선택';
 
   @override
   String boardViewersCount(int count) {
-    return '이 매물을 볼 일촌 $count명';
+    return '받을 일촌 $count명';
   }
 
   @override
@@ -399,7 +408,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardWithdraw => '내리기';
 
   @override
-  String get boardWithdrawBody => '내 조건을 받은 일촌의 게시판에서도 사라져요';
+  String get boardWithdrawBody => '내 조건을 받은 일촌의 조건 목록에서도 사라져요.';
 
   @override
   String get boardWithdrawFailed => '조건을 내리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';
@@ -411,10 +420,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardWithdrawn => '조건을 내렸어요';
 
   @override
-  String get connectAlreadyBody => '상대가 아직 내 QR을 찍지 않았다면 보여 주세요';
+  String get boardZeroContactsBody => '직접 만나 QR을 찍어 일촌을 추가하면 서로 조건을 주고받고 거래할 수 있어요.';
 
   @override
-  String get connectAlreadyTitle => '이미 추가되어 있어요';
+  String get boardZeroContactsTitle => '아직 추가한 일촌이 없어요';
+
+  @override
+  String get connectAlreadyBody => '상대가 아직 내 QR을 찍지 않았다면 내 QR을 보여 주세요.';
+
+  @override
+  String get connectAlreadyTitle => '이미 일촌이에요';
 
   @override
   String get connectCamBusy => '다른 앱이 카메라를 쓰고 있어요.\n아래에 코드를 붙여넣어 주세요.';
@@ -465,19 +480,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connectCopyFailed => '복사하지 못했어요';
 
   @override
-  String get connectDoneBody => '이제 서로 올린 거래 조건을 주고받고 대화방에서 거래할 수 있어요';
+  String get connectDoneBody => '이제 서로 조건을 주고받고 대화방에서 거래할 수 있어요.';
 
   @override
-  String get connectDoneTitle => '연결됐어요';
+  String get connectDoneTitle => '일촌을 추가했어요';
 
   @override
   String get connectErrExpired => '코드가 만료됐어요.\n상대의 새 QR을 다시 찍어 주세요.';
 
   @override
-  String get connectErrInvalid => '일촌 QR이 아니에요.\n상대의 일촌 화면에 뜬 QR을 찍어 주세요.';
+  String get connectErrInvalid => '일촌 추가용 QR이 아니에요.\n상대의 일촌 추가 화면에 뜬 QR을 찍어 주세요.';
 
   @override
-  String get connectErrNetwork => '연결하지 못했어요.\n인터넷 연결을 확인하고 다시 시도해 주세요.';
+  String get connectErrNetwork => '인터넷 연결을 확인하고 다시 시도해 주세요.';
 
   @override
   String get connectErrPeerNewer => '상대 앱이 더 새 버전이에요.\n앱을 새로 고친 뒤 다시 시도해 주세요.';
@@ -486,31 +501,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connectErrSelf => '내 QR이에요.\n상대의 QR을 찍어 주세요.';
 
   @override
-  String get connectErrTimeout => '시간이 지나 연결이 끊겼어요.\n서로 QR을 다시 찍어 주세요.';
+  String get connectErrTimeout => '시간이 지났어요.\n서로의 새 QR을 찍어 주세요.';
 
   @override
   String get connectErrUnknown => '문제가 생겼어요.\n다시 시도해 주세요.';
 
   @override
-  String get connectFailedTitle => '연결하지 못했어요';
+  String get connectFailedTitle => '일촌을 추가하지 못했어요';
 
   @override
   String get connectGoMine => '내 QR 보여 주기';
 
   @override
-  String get connectLead => '직접 만난 자리에서 서로의 QR을 한 번씩 찍어야 연결돼요';
+  String get connectJumpPaste => '코드 직접 입력하기';
 
   @override
-  String get connectLinking => '연결하는 중이에요';
+  String get connectLead => '직접 만나 서로의 QR을 찍어 주세요.';
 
   @override
-  String get connectLinkingBody => '상대가 아직 내 QR을 찍지 않았다면 지금 보여 주세요.\n화면은 닫지 말아 주세요.';
+  String get connectLinking => '일촌을 추가하고 있어요';
+
+  @override
+  String get connectLinkingBody => '상대가 아직 내 QR을 찍지 않았다면 지금 보여 주세요.\n추가가 끝날 때까지 기다려 주세요.';
 
   @override
   String get connectMineHint => '상대에게 이 화면을 보여 주세요';
 
   @override
-  String get connectNameHelper => '이 이름은 내 휴대폰에만 저장돼요.\n상대는 볼 수 없어요.';
+  String get connectMyQrImageLabel => '일촌 추가용 내 QR 코드';
+
+  @override
+  String get connectNameHelper => '나만 보는 이름이에요.\n일촌 목록을 복구하면 이름도 함께 돌아와요.';
 
   @override
   String get connectNameLabel => '이 사람을 뭐라고 부를까요?';
@@ -519,25 +540,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connectNamePlaceholder => '예: 강남 밋업 민수';
 
   @override
+  String get connectNameSaveFailed => '일촌은 추가됐지만 이름을 저장하지 못했어요.\n일촌 정보에서 다시 입력해 주세요.';
+
+  @override
   String get connectNoCamera => '카메라가 안 될 때';
 
   @override
-  String get connectPaste => '코드 붙여넣기';
+  String get connectPaste => '코드 직접 입력하기';
 
   @override
   String get connectPasteEmpty => '붙여넣을 코드가 없어요';
 
   @override
-  String get connectPasteHelper => '상대가 복사해 준 코드를 붙여넣어도 돼요';
+  String get connectPasteHelper => '상대가 복사한 코드를 붙여넣어 주세요.';
 
   @override
-  String get connectPasteLabel => '카메라가 없나요?';
+  String get connectPasteLabel => '상대 코드';
 
   @override
   String get connectPastePlaceholder => 'ilchon:…';
 
   @override
-  String get connectPasteSubmit => '이 코드로 연결';
+  String get connectPasteSubmit => '일촌 추가';
 
   @override
   String get connectPreparing => '준비하는 중이에요';
@@ -557,7 +581,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connectSaveFailed => '이름을 저장하지 못했어요';
 
   @override
-  String get connectScanDone => '상대 QR을 찍었어요.\n이제 내 QR을 보여 주세요.';
+  String get connectScanDone => '상대 QR을 확인했어요.\n이제 내 QR을 보여 주세요.';
 
   @override
   String get connectScanHint => '상대 화면의 QR을 네모 안에 맞춰 주세요';
@@ -566,7 +590,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connectScanPlaceholder => '휴대폰에서는 카메라가 여기서 열려요.\n이 화면에서는 아래에 상대 코드를 붙여넣어 주세요.';
 
   @override
-  String get connectScannedHint => '상대가 내 QR을 찍으면 연결돼요';
+  String get connectScannedHint => '상대가 내 QR을 찍으면 일촌 목록에 추가돼요.';
+
+  @override
+  String get connectShareOfferHelp => '켜면 방금 추가한 일촌에게 현재 내 조건을 바로 보내요. 나중에 ‘받는 일촌’에서도 바꿀 수 있어요.';
+
+  @override
+  String get connectShareOfferTitle => '지금 올린 내 조건도 보내기';
 
   @override
   String get connectSkip => '나중에 할게요';
@@ -593,7 +623,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connectTabScan => '상대 QR 찍기';
 
   @override
-  String get connectTitle => '연결하기';
+  String get connectTitle => '일촌 추가';
 
   @override
   String get connectViewLabel => '화면 선택';
@@ -602,11 +632,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connectWaitingPeer => '상대 확인만 남았어요';
 
   @override
-  String get connectWaitingPeerBody =>
-      '이 화면을 닫아도, 상대 앱이 확인하면 자동으로 연결되고 일촌 목록에 나타나요.\n상대 쪽에서 연결하지 못했다면 서로 QR을 다시 찍어 주세요.';
+  String get connectWaitingPeerBody => '이 화면을 닫아도, 상대가 확인하면 일촌 목록에 추가돼요.\n추가되지 않으면 서로의 새 QR을 찍어 주세요.';
+
+  @override
+  String get contactsActiveTradesTitle => '진행 중인 대화방';
 
   @override
   String get contactsAddName => '이름을 붙여 주세요';
+
+  @override
+  String get contactsAudienceFailed => '조건 공유 설정을 바꾸지 못했어요';
 
   @override
   String get contactsBadgeReopening => '다시 여는 중';
@@ -624,7 +659,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get contactsChannelReopening => '연결을 다시 여는 중이에요.\n보낸 메시지는 잠시 뒤 이어서 가요.';
 
   @override
-  String get contactsConnect => '연결하기';
+  String get contactsConnect => '일촌 추가';
 
   @override
   String contactsCount(int n) {
@@ -635,13 +670,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get contactsDelete => '일촌 삭제';
 
   @override
-  String get contactsDeleteBody => '상대에게는 알리지 않아요. 다시 연결하려면 직접 만나 QR을 서로 찍어야 해요.\n정말 삭제하시겠어요?';
+  String get contactsDeleteAction => '일촌 삭제';
+
+  @override
+  String get contactsDeleteBody =>
+      '상대에게 알리지 않고 앞으로 내 조건을 보내지 않아요. 이미 받은 조건은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.';
 
   @override
   String get contactsDeleteConfirm => '삭제';
 
   @override
-  String get contactsDeleteFailed => '삭제하지 못했어요';
+  String get contactsDeleteFailed => '일촌을 삭제하지 못했어요';
+
+  @override
+  String get contactsDeleteSuccess => '일촌을 삭제했어요';
 
   @override
   String get contactsDeleteTitle => '일촌 삭제';
@@ -650,13 +692,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get contactsDeleted => '삭제했어요';
 
   @override
-  String get contactsEmptyBody => '일촌은 직접 만나서만 만들 수 있어요.\n서로의 QR을 한 번씩 찍으면 연결돼요.';
+  String get contactsEmptyBody => '직접 만나 서로의 QR을 찍어 일촌을 추가해요.';
 
   @override
-  String get contactsEmptyTitle => '아직 연결한 사람이 없어요';
+  String get contactsEmptyTitle => '아직 일촌이 없어요';
 
   @override
-  String get contactsIntro => '직접 만나 서로 QR을 찍은 사람만 여기에 있어요';
+  String get contactsIntro => '직접 만나 추가한 일촌을 볼 수 있어요.';
 
   @override
   String contactsKeyLabel(String key) {
@@ -664,7 +706,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get contactsNameHelper => '이 이름은 내 휴대폰에만 저장돼요.\n상대는 볼 수 없어요.';
+  String get contactsNameHelper => '나만 보는 이름이에요.\n일촌 목록을 복구하면 이름도 함께 돌아와요.';
 
   @override
   String get contactsNameLabel => '이름';
@@ -747,7 +789,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String contactsSince(String date) {
-    return '$date부터 연결';
+    return '$date에 추가';
   }
 
   @override
@@ -757,7 +799,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get contactsUnnamed => '이름 없음';
 
   @override
-  String get homeActionConnect => '일촌 연결';
+  String get contactsUnreadBadge => '새 메시지';
+
+  @override
+  String get homeActionConnect => '일촌 추가';
 
   @override
   String get homeActionSettings => '앱 설정';
@@ -779,6 +824,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get installCopyLink => '링크 복사';
+
+  @override
+  String get installCopyUrlFallback => '복사하지 못했어요. 주소창에서 현재 주소를 직접 복사해 주세요.';
 
   @override
   String get installGateBody => 'ilchon은 휴대폰에서 쓰는 앱이에요.\n휴대폰 카메라로 QR을 찍어서 열어 주세요.';
@@ -826,7 +874,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get installLinkCopied => '링크를 복사했어요';
 
   @override
-  String get installLinkCopyFailed => '복사하지 못했어요. 화면의 주소를 직접 입력해 주세요.';
+  String get installLinkCopyFailed => '복사하지 못했어요. 주소창에서 현재 주소를 직접 복사해 주세요.';
+
+  @override
+  String get installManualStepsPrimary => '브라우저 메뉴에서 ‘홈 화면에 추가’를 눌러 설치해 주세요.';
 
   @override
   String get lockAppName => 'ilchon';
@@ -844,13 +895,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lockChoosePasskey => '얼굴 인식이나 지문으로 잠그기';
 
   @override
-  String get lockChoosePasskeyHelp => '이 휴대폰의 패스키로 잠가요.\n패스키를 지우면 초기화하고 12단어로 복구해야 해요.';
+  String get lockChoosePasskeyHelp => '이 기기의 패스키로 잠가요.\n패스키를 지우면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해야 해요.';
 
   @override
   String get lockChoosePin => '6자리 PIN으로 잠그기';
 
   @override
-  String get lockChoosePinHelp => '이 휴대폰에서는 얼굴 인식이나 지문 잠금을 쓸 수 없어요.\nPIN을 잊으면 초기화하고 12단어로 복구해야 해요.';
+  String get lockChoosePinHelp => '이 기기에서는 얼굴 인식이나 지문 잠금을 쓸 수 없어요.\nPIN을 잊으면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해야 해요.';
 
   @override
   String get lockChooseTitle => '키를 어떻게 잠글까요?';
@@ -868,7 +919,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lockErrCancelled => '취소했어요.\n다시 시도해 주세요.';
 
   @override
-  String get lockErrCorrupt => '저장된 키가 손상됐어요.\n초기화한 뒤 12단어로 복구해 주세요.';
+  String get lockErrCorrupt => '저장된 키가 손상됐어요.\n이 기기의 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.';
 
   @override
   String get lockErrGeneric => '문제가 생겼어요.\n다시 시도해 주세요.';
@@ -903,13 +954,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lockErrPrf => '이 휴대폰은 얼굴 인식이나 지문 잠금을 지원하지 않아요.\n6자리 PIN으로 잠가 주세요.';
 
   @override
-  String get lockErrPrfUnlock => '이 휴대폰에서 패스키를 읽지 못했어요.\n패스키를 쓸 수 없다면 초기화한 뒤 12단어로 복구해 주세요.';
+  String get lockErrPrfUnlock => '이 기기에서 패스키를 읽지 못했어요.\n패스키를 쓸 수 없다면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.';
 
   @override
   String get lockErrReauth => '확인한 지 오래됐어요.\n창을 닫고 다시 열어 주세요.';
 
   @override
-  String get lockErrResetFailed => '초기화를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.';
+  String get lockErrResetFailed => '앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.';
 
   @override
   String get lockErrStorageDamaged => '이 휴대폰의 저장 데이터를 읽을 수 없어요';
@@ -936,7 +987,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lockNext => '다음';
 
   @override
-  String get lockPasskeyMissingHint => '패스키를 지웠다면 초기화한 뒤 12단어로 복구해 주세요';
+  String get lockPasskeyMissingHint => '패스키를 지웠다면 이 기기의 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.';
 
   @override
   String get lockPathNew => '새로 시작하기';
@@ -948,7 +999,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lockPathRestore => '12단어로 복구';
 
   @override
-  String get lockPathRestoreHelp => '키와 일촌 목록을 복구해요.\n지난 대화와 올린 조건은 돌아오지 않아요.';
+  String get lockPathRestoreHelp => '키와 백업한 일촌을 복구해요.\n대화와 조건은 돌아오지 않아요.';
 
   @override
   String get lockPin => 'PIN 6자리';
@@ -966,19 +1017,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lockReauthPinBody => '계속하려면 PIN을 입력해 주세요';
 
   @override
-  String get lockResetBody => '이 휴대폰의 키와 일촌, 대화가 모두 삭제돼요.\n12단어가 있으면 키와 일촌 목록은 복구할 수 있지만, 지난 대화는 돌아오지 않아요.';
+  String get lockResetBody =>
+      '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.';
 
   @override
-  String get lockResetConfirm => '모두 삭제';
+  String get lockResetConfirm => '앱 데이터 삭제';
 
   @override
-  String get lockResetFailed => '초기화하지 못했어요';
+  String get lockResetFailed => '앱 데이터를 삭제하지 못했어요';
 
   @override
-  String get lockResetLink => '이 휴대폰 초기화';
+  String get lockResetLink => '이 기기의 일촌 앱 데이터 삭제';
 
   @override
-  String get lockResetTitle => '이 휴대폰을 초기화할까요?';
+  String get lockResetTitle => '이 기기의 일촌 앱 데이터를 삭제할까요?';
 
   @override
   String get lockRestoreContinue => '이대로 계속';
@@ -1067,7 +1119,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lockWordsTitle => '12단어를 적어 두세요';
 
   @override
-  String get pinForgotLink => '비밀번호가 기억나지 않나요?';
+  String get pinForgotLink => 'PIN을 잊으셨나요?';
 
   @override
   String get pinKeypadClear => '전체 지우기';
@@ -1185,13 +1237,25 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get roomDoneCheckBuyer => '입금 보낸 내역과 비트코인을 받은 지갑 내역을 다시 확인해 주세요.';
+
+  @override
+  String get roomDoneCheckSeller => '계좌 입금 금액·입금자명과 비트코인 전송 완료 여부를 확인해 주세요.';
+
+  @override
   String get roomDoneCompleted => '두 사람 모두 완료로 표시했어요.\n거래가 끝났어요.';
 
   @override
   String get roomDoneConfirm => '완료로 표시';
 
   @override
+  String get roomDoneConfirmShort => '완료로 표시';
+
+  @override
   String get roomDoneConsequence => '내 남은 금액 차감';
+
+  @override
+  String get roomDoneDeductMine => '확인하면 내 조건의 남은 금액에서 차감돼요.';
 
   @override
   String get roomDoneErrPositive => '0보다 큰 금액을 입력해 주세요';
@@ -1210,10 +1274,18 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get roomDoneNotice1 => '이 앱은 돈을 옮기지 않아요.\n원화·달러·엔화는 계좌이체로, 비트코인은 각자의 라이트닝 지갑으로 직접 주고받아요.';
+  String roomDoneMismatchStatus(String mine, String peer) {
+    return '금액이 서로 달라요 (내 입력 $mine / 상대 입력 $peer). 대화로 맞춰 주세요.';
+  }
 
   @override
-  String get roomDoneNotice1Onchain => '이 앱은 돈을 옮기지 않아요.\n원화·달러·엔화는 계좌이체로, 비트코인은 각자의 비트코인 지갑으로 직접 주고받아요.';
+  String get roomDoneMyConfirmedLabel => '내가 확인할 거래 금액';
+
+  @override
+  String get roomDoneNotice1 => '이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.';
+
+  @override
+  String get roomDoneNotice1Onchain => '이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.';
 
   @override
   String roomDoneNotice2(String name) {
@@ -1222,6 +1294,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get roomDoneOk => '거래 완료로 표시했어요';
+
+  @override
+  String roomDonePeerMarkedLabel(String amount) {
+    return '상대가 표시한 금액: $amount';
+  }
 
   @override
   String get roomDoneSellerFirst => '비트코인을 보낸 뒤에 눌러 주세요.\n누르면 지금 받을 곳이 비활성화돼요.';
@@ -1233,7 +1310,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomDoneWaiting => '내가 완료로 표시했어요.\n상대가 표시하면 거래가 끝나요.';
 
   @override
-  String get roomEmptyBody => '거래 금액과 가격을 정한 뒤, 비트코인을 받을 사람이 라이트닝 인보이스를 보내 주세요.';
+  String roomDoneWaitingStatus(String amount) {
+    return '내가 $amount 완료로 표시했어요 · 상대 확인을 기다리고 있어요';
+  }
+
+  @override
+  String get roomDraftHint => '미리 채워진 첫 인사예요. 바로 보내거나 고쳐서 보낼 수 있어요.';
+
+  @override
+  String get roomEmptyBody => '대화를 시작해 보세요.\n거래 금액과 결제 방식을 정해 주세요.';
+
+  @override
+  String get roomEmptyEither => '대화를 시작해 보세요.\n조건에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.';
+
+  @override
+  String get roomEmptyOnchain => '대화를 시작해 보세요.\n상대 온체인 주소를 받거나 내 주소를 보낼 수 있어요.';
 
   @override
   String get roomEmptyTitle => '아직 대화가 없어요';
@@ -1350,7 +1441,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomInvShowQr => 'QR 보기';
 
   @override
-  String get roomInvWalletNotFound => '지갑 앱을 찾지 못했어요';
+  String get roomInvWalletNotFound => '지갑 앱이 열렸는지 확인할 수 없어요.\n다시 시도하기 전에 지갑에서 송금 내역을 확인해 주세요.';
 
   @override
   String get roomInvoiceExpiredBuy => '보낸 인보이스가 만료됐어요.\n아직 결제되지 않았다면 지갑에서 새로 만들어 보내 주세요.';
@@ -1362,7 +1453,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomInvoiceReceived => '입금을 확인했다면 채팅의 인보이스 카드에서 금액과 만료를 확인하고 [지갑에서 열기]를 눌러 주세요.';
 
   @override
-  String get roomInvoiceShared => '인보이스 메시지를 보냈어요.\n결제 여부는 지갑에서 확인해 주세요.';
+  String get roomInvoiceShared => '지갑에서 만든 라이트닝 인보이스나 받을 온체인 주소를 붙여넣어 주세요.';
 
   @override
   String get roomInvoiceWait => '상대에게 인보이스를 요청해 주세요.\n받으면 복사해 지갑에 붙여넣어 주세요.';
@@ -1410,6 +1501,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomNextSteps => '다음 할 일';
 
   @override
+  String get roomNoBasisHint => '먼저 거래 기준 조건을 고르거나 채팅으로 금액과 방식을 합의해 주세요.';
+
+  @override
   String get roomNoRate => '시세가 없어요.\n거래할 sats와 가격을 채팅에서 직접 정해 주세요.';
 
   @override
@@ -1417,6 +1511,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get roomOnchainLabel => '온체인 주소';
+
+  @override
+  String get roomOpeningLoading => '대화방을 여는 중이에요';
 
   @override
   String get roomPartialDone => '완료 금액을 차감했어요.\n남은 금액은 새로 조건을 맞춰 거래해 주세요.';
@@ -1453,6 +1550,24 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get roomReceiveEmbeddedAmount => '붙여넣은 요청에 담긴 금액으로 보낼게요.';
+
+  @override
+  String get roomReceiveMethodMismatchLightning => '이 거래 조건은 라이트닝만 받아요. 라이트닝 인보이스를 붙여넣어 주세요.';
+
+  @override
+  String get roomReceiveMethodMismatchOnchain => '이 거래 조건은 온체인만 받아요. 온체인 주소를 붙여넣어 주세요.';
+
+  @override
+  String get roomReceivePromptBoth => '지갑에서 만든 라이트닝 인보이스나 받을 온체인 주소를 붙여넣어 주세요.';
+
+  @override
+  String get roomReceivePromptLightning => '지갑에서 만든 라이트닝 인보이스를 붙여넣어 주세요.';
+
+  @override
+  String get roomReceivePromptOnchain => '지갑에서 만든 받을 온체인 주소를 붙여넣어 주세요.';
+
+  @override
   String roomReopenAt(String time) {
     return '연결을 다시 여는 중이에요.\n$time쯤 다시 이어져요.';
   }
@@ -1464,10 +1579,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomReopenSoon => '연결을 다시 여는 중이에요.\n잠시 뒤 다시 이어져요.';
 
   @override
-  String get roomReqAddressHint => 'bc1… 주소 또는 라이트닝 인보이스';
+  String get roomReqAddressHint => '라이트닝 인보이스 또는 온체인 주소';
 
   @override
-  String get roomReqAddressLabel => '받을 주소';
+  String get roomReqAddressLabel => '비트코인 받을 곳';
 
   @override
   String get roomReqAmountLabel => '받을 금액';
@@ -1491,7 +1606,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomReqErrAddrUnsupported => '이 종류의 주소는 아직 쓸 수 없어요.\n지갑에서 다른 주소를 받아 주세요.';
 
   @override
-  String get roomReqErrBadAddress => '비트코인 메인넷 주소가 아니에요';
+  String get roomReqErrBadAddress => '비트코인 메인넷 온체인 주소를 확인해 주세요.';
 
   @override
   String get roomReqErrBadLnAddress => '라이트닝 주소 형식이 아니에요';
@@ -1508,10 +1623,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomReqErrRefused => '지갑 서비스가 인보이스를 만들어 주지 않았어요';
 
   @override
-  String get roomReqErrReused => '이 방에서 이미 보낸 주소예요.\n지갑에서 새 주소를 받아 주세요.';
+  String get roomReqErrReused => '이 대화방에서 이미 보낸 주소예요.\n지갑에서 새 주소를 받아 주세요.';
 
   @override
-  String get roomReqErrRoom => '지금은 이 거래방으로 보낼 수 없어요.\n잠시 뒤 다시 눌러 주세요.';
+  String get roomReqErrRoom => '지금은 이 대화방으로 보낼 수 없어요.\n잠시 뒤 다시 시도해 주세요.';
 
   @override
   String get roomReqErrUnreachable => '지갑 서비스에 연결하지 못했어요';
@@ -1578,6 +1693,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get roomSatsUnit => 'sats';
+
+  @override
+  String get roomSelectOfferMine => '내 조건으로 진행';
+
+  @override
+  String get roomSelectOfferTheirs => '일촌 조건으로 진행';
 
   @override
   String get roomSell => '판매';
@@ -1735,10 +1856,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomUSD => '달러';
 
   @override
+  String get roomUnavailableBody => '이 일촌의 대화방을 열 수 없어요. 일촌 목록으로 돌아가 다시 확인해 주세요.';
+
+  @override
   String get roomUnnamed => '이름 없는 일촌';
 
   @override
   String get roomVerifyName => '입금자명이 상대 본인인지 꼭 확인해 주세요';
+
+  @override
+  String get roomWalletOpenUncertain => '지갑 앱이 열렸는지 확인할 수 없어요.\n지갑에서 먼저 송금 내역을 확인한 뒤 다시 시도하거나 주소를 복사해 주세요.';
+
+  @override
+  String get roomWalletRetryOpen => '다시 열기';
 
   @override
   String get roomWriteAccount => '계좌 메시지 쓰기';
@@ -1757,6 +1887,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsCopyFailed => '복사하지 못했어요';
+
+  @override
+  String get settingsHideKey => '공개키 숨기기';
 
   @override
   String get settingsLanguage => '언어';
@@ -1784,7 +1917,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsLnConfirmBody =>
-      '앱이 이 지갑 서비스에 직접 요청해 주소를 확인하고, 거래방에서 인보이스를 받을 때도 여기에 요청해요. 그 서비스는 내 IP 주소와 요청 시각, 금액을 봐요.\n라이트닝 주소는 일촌에게 보내지 않아요.';
+      '앱이 이 지갑 서비스에 직접 요청해 주소를 확인하고, 대화방에서 인보이스를 받을 때도 여기에 요청해요. 그 서비스는 내 IP 주소와 요청 시각, 금액을 봐요.\n라이트닝 주소는 일촌에게 보내지 않아요.';
 
   @override
   String get settingsLnConfirmOk => '확인하고 저장';
@@ -1805,7 +1938,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsLnErrUnreachable => '지갑 서비스에 연결하지 못했어요';
 
   @override
-  String get settingsLnHelper => '지갑 앱에 있는 이름@도메인 주소예요.\n넣어 두면 거래방에서 인보이스를 앱이 받아와요.';
+  String get settingsLnHelper => '지갑 앱에 있는 이름@도메인 주소예요.\n넣어 두면 대화방에서 인보이스를 앱이 받아와요.';
 
   @override
   String get settingsLnNone => '넣지 않음';
@@ -2010,7 +2143,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRelaysEmpty => '중계 서버 정보가 아직 없어요';
 
   @override
-  String get settingsRelockHelp => '앱을 이 시간보다 오래 떠나 있으면 다시 잠겨요.\n잠금을 풀면 보던 화면으로 돌아와요.';
+  String get settingsRelockHelp => '앱을 떠난 뒤 설정한 시간이 지나면 다시 잠겨요.\n잠금을 풀고 최근 보던 흐름으로 돌아갈 수 있어요.';
 
   @override
   String settingsRelockMin(int n) {
@@ -2024,34 +2157,38 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRelockTitle => '자동 잠금';
 
   @override
-  String get settingsReset => '이 휴대폰 초기화';
+  String get settingsReset => '이 기기의 일촌 앱 데이터 삭제';
 
   @override
-  String get settingsResetBody => '키와 일촌, 대화가 모두 삭제돼요.\n12단어가 있으면 키와 일촌 목록은 복구할 수 있지만, 지난 대화는 돌아오지 않아요.';
+  String get settingsResetBody =>
+      '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.';
 
   @override
-  String get settingsResetConfirm => '모두 삭제';
+  String get settingsResetConfirm => '앱 데이터 삭제';
 
   @override
-  String get settingsResetFailed => '초기화하지 못했어요';
+  String get settingsResetFailed => '앱 데이터를 삭제하지 못했어요';
 
   @override
-  String get settingsResetFailedTabs => '초기화를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.';
+  String get settingsResetFailedTabs => '앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.';
 
   @override
-  String get settingsResetHelp => '이 휴대폰의 키, 일촌, 대화, 내 조건을 모두 삭제해요';
+  String get settingsResetHelp => '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.';
 
   @override
-  String get settingsResetTitle => '이 휴대폰을 초기화할까요?';
+  String get settingsResetTitle => '이 기기의 일촌 앱 데이터를 삭제할까요?';
 
   @override
-  String get settingsSecAbout => '알아둘 점';
+  String get settingsRevealKey => '공개키 보기';
+
+  @override
+  String get settingsSecAbout => '앱 정보';
 
   @override
   String get settingsSecAdvanced => '고급';
 
   @override
-  String get settingsSecDanger => '초기화';
+  String get settingsSecDanger => '앱 데이터 삭제';
 
   @override
   String get settingsSecDisplay => '화면';
@@ -2088,7 +2225,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSupportBody =>
-      '문제가 생기면 기록을 복사해 만든 사람에게 보내 주세요.\n앱이 스스로 보내지 않고, 기록에는 거래와 일촌 내용 없이 앱 버전과 오류 같은 기술 정보만 담겨요.';
+      '문제가 생기면 기록을 복사해 전달해 주세요.\n앱이 스스로 보내지 않고, 기록에는 거래와 일촌 내용 없이 앱 상태와 연결 상태 같은 기술 정보만 담겨요.';
 
   @override
   String get settingsSupportCopy => '문의 기록 복사';
@@ -2123,6 +2260,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsWordsSheetWarn => '이 12단어를 본 사람은 누구나 내 행세를 할 수 있어요.\n사진을 찍거나 메신저에 붙여 넣지 마세요.';
 
   @override
+  String get setupLeaveDiscardRestoreBody => '처음으로 돌아가면 복구한 내용을 다시 입력해야 해요.';
+
+  @override
+  String get setupLeaveDiscardTitle => '지금 돌아가면 입력 내용이 사라져요';
+
+  @override
+  String get setupLeaveDiscardWordsBody => '처음으로 돌아가면 방금 확인한 12단어는 더 이상 사용할 수 없어요.';
+
+  @override
   String get setupRestoreContinue => '이대로 이어가기';
 
   @override
@@ -2135,13 +2281,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setupRestoreDamagedTitle => '백업을 읽을 수 없어요';
 
   @override
-  String get setupRestoreFoundBody => 'PIN을 정하면 예전 일촌이 돌아와요.\n돌아온 일촌은 내 거래 조건이 가지 않도록 꺼진 채로 시작해요.';
+  String get setupRestoreFoundBody => 'PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 조건 공유가 꺼져 있어요.';
 
   @override
   String get setupRestoreFoundTitle => '백업을 찾았어요';
 
   @override
-  String get setupRestoreNetworkBody => '중계 서버에 닿지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n확인 없이 이어가면 일촌은 돌아오지 않아요.';
+  String get setupRestoreNetworkBody => '백업을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n확인 없이 이어가면 일촌은 돌아오지 않아요.';
 
   @override
   String get setupRestoreNetworkTitle => '백업을 확인하지 못했어요';
@@ -2153,7 +2299,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setupRestoreNewerTitle => '백업이 더 새 버전이에요';
 
   @override
-  String get setupRestoreNothingBody => '이 12단어로 만든 백업이 중계 서버에 없어요.\n이대로 이어가면 같은 키로 새로 시작하고, 일촌은 다시 직접 만나야 해요.';
+  String get setupRestoreNothingBody =>
+      '이 12단어로 만든 백업을 찾지 못했어요.\n계속하면 같은 키로 시작해요. 직접 만났을 때 ‘일촌 추가’에서 서로의 QR을 다시 찍어 주세요.';
 
   @override
   String get setupRestoreNothingTitle => '찾은 백업이 없어요';
@@ -2166,6 +2313,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get setupRestoreSearchingBody => '중계 서버에서 이 12단어로 만든 백업이 있는지 확인해요.\n화면을 닫지 말고 잠시만 기다려 주세요.';
+
+  @override
+  String get setupWalletSeparateNote => '일촌에서 안전하게 대화할 내 키를 만들어요. 비트코인 송금·보관에는 별도 지갑 앱이 필요해요.';
 
   @override
   String get shellBanner => '초기 버전 · 실제 거래는 본인 책임';
@@ -2228,13 +2378,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shellIntroTitle => '일촌끼리만 거래해요';
 
   @override
-  String get shellOfflineBanner => '인터넷에 연결되어 있지 않아요. 연결되면 메시지를 보내고 받아요.';
+  String get shellOfflineBanner => '오프라인이에요. 연결이 돌아온 뒤 실패한 메시지는 다시 보내 주세요.';
 
   @override
   String get shellReload => '새로고침';
 
   @override
-  String get shellReplacedBody => '이 휴대폰에서 계속 쓰려면 초기화한 뒤 12단어로 다시 복구해 주세요.\n내가 복구한 적이 없다면 12단어가 새었을 수 있어요.';
+  String get shellReplacedBody => '이 기기에서 계속 쓰려면 일촌 앱 데이터를 삭제한 뒤 12단어로 다시 복구해 주세요.\n내가 복구한 적이 없다면 12단어가 새었을 수 있어요.';
 
   @override
   String get shellReplacedRestore => '12단어로 다시 복구';
@@ -2243,16 +2393,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shellReplacedTitle => '다른 휴대폰에서 복구되어 이 휴대폰은 더 쓸 수 없어요';
 
   @override
-  String get shellResetFailedAgain => '이번에도 끝내지 못했어요.\n다른 탭을 모두 닫았는지 확인해 주세요.';
+  String get shellResetFailedAgain => '앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 모두 닫았는지 확인해 주세요.';
 
   @override
-  String get shellResetFailedBody => '이 휴대폰의 데이터 일부가 아직 남아 있어요.\n다른 탭을 닫고 다시 초기화해 주세요.';
+  String get shellResetFailedBody => '이 기기에 일촌 앱 데이터 일부가 남아 있어요.\n다른 탭을 닫고 다시 삭제해 주세요.';
 
   @override
-  String get shellResetFailedTitle => '초기화를 끝내지 못했어요';
+  String get shellResetFailedTitle => '앱 데이터 삭제를 끝내지 못했어요';
 
   @override
-  String get shellResetRetry => '다시 초기화';
+  String get shellResetRetry => '삭제 다시 시도';
 
   @override
   String get shellRetry => '다시 시도';
@@ -2264,7 +2414,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shellSplashSlow => '시간이 오래 걸리고 있어요.\n눌러서 새로고침해 주세요.';
 
   @override
-  String get shellStorageDamagedBody => '이 휴대폰에 저장된 내용이 손상됐어요.\n초기화한 뒤 12단어로 복구해 주세요.';
+  String get shellStorageDamagedBody => '이 기기에 저장된 일촌 앱 데이터가 손상됐어요.\n앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.';
 
   @override
   String get shellStorageDamagedTitle => '저장 데이터를 읽을 수 없어요';
@@ -2276,10 +2426,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shellStorageQuotaTitle => '저장 공간이 부족해요';
 
   @override
-  String get shellStorageReset => '초기화하기';
+  String get shellStorageReset => '앱 데이터 삭제';
 
   @override
-  String get shellStorageResetFailed => '저장 공간을 초기화하지 못했어요.\n다시 초기화해 주세요.';
+  String get shellStorageResetFailed => '앱 데이터를 삭제하지 못했어요.\n다시 시도해 주세요.';
 
   @override
   String get shellStorageUnavailableBody => '앱을 다시 열어 주세요.\n계속되면 사파리나 크롬으로 열어 주세요.';
@@ -2294,7 +2444,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shellStoreNewerTitle => '이 휴대폰의 저장 데이터가 더 새 버전이에요';
 
   @override
-  String get shellTabBoard => '게시판';
+  String get shellTabBoard => '조건 목록';
 
   @override
   String get shellTabContacts => '일촌';

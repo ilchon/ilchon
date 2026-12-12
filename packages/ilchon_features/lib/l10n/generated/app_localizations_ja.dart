@@ -15,6 +15,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get audienceFailed => '変更できませんでした。\nしばらくしてからもう一度お試しください。';
 
   @override
+  String get audienceImmediateNote => '切り替えると、いま出している条件と次に出す条件にすぐ反映されます。';
+
+  @override
   String get audienceIntro => 'オンにした相手にだけ条件が届きます';
 
   @override
@@ -93,16 +96,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardCheckingTitle => 'つながりを確認しています';
 
   @override
+  String get boardChooseViewers => '条件を受け取る相手を選択';
+
+  @override
   String get boardColBuy => '購入';
 
   @override
   String get boardColSell => '売却';
 
   @override
-  String get boardConnect => 'つながる';
+  String get boardConnect => 'つながりを追加';
 
   @override
-  String get boardConnectFirst => 'まず相手とつながる';
+  String get boardConnectFirst => 'つながりを追加';
 
   @override
   String get boardCurJPY => '日本円';
@@ -123,7 +129,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardEmptyBody => '選んだつながりにだけ暗号化して送ります。\n外したい相手は外せます。';
 
   @override
-  String get boardEmptyNoContacts => '直接会ってつながりを作ります。\n条件を登録すると、選んだつながりに届きます。';
+  String get boardEmptyNoContacts => '直接会ってお互いのQRコードを読み取り、つながりを追加します。\n条件を出すと、選んだ相手に届きます。';
 
   @override
   String get boardEmptyTitle => '条件を登録するまで、何も表示されません';
@@ -168,10 +174,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardMyEmpty => '掲載中の条件はありません';
 
   @override
-  String get boardNoContacts => 'まだつながりがいません。\n直接会ってつながった相手にだけ条件を送れます。';
+  String get boardNoContacts => 'まだつながりがありません。\n直接会って追加した相手に条件を送れます。';
 
   @override
-  String get boardNoContactsTitle => 'まず相手とつながりましょう';
+  String get boardNoContactsTitle => 'まだつながりがありません';
+
+  @override
+  String get boardOfferEditNotice => '変更した条件は、選んだ相手にもう一度送られます。';
 
   @override
   String boardOfferMeta(String side, String currency) {
@@ -190,7 +199,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardOnlyOnchain => 'オンチェーンのみ';
 
   @override
-  String get boardOpenRoomHint => 'タップして取引ルームを開く';
+  String get boardOpenRoomHint => 'タップしてチャットを開く';
 
   @override
   String boardOpeningBuy(String amount) {
@@ -302,7 +311,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String boardSendSending(int count) {
-    return '$count件のルームに送信中です';
+    return '$count人に送信中です';
   }
 
   @override
@@ -358,7 +367,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get boardStatusNoContacts => '登録済み・つながりが必要';
+  String get boardStatusNoContacts => '登録済み・共有するにはつながりを追加';
 
   @override
   String get boardStatusNoMatch => '登録済み・一致なし';
@@ -370,7 +379,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardSubmitNew => '条件を登録';
 
   @override
-  String get boardTitle => '条件一覧';
+  String get boardTitle => '取引条件の一覧';
 
   @override
   String get boardTradable => '取引可能';
@@ -379,14 +388,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardUpdated => '条件を変更しました';
 
   @override
-  String get boardViewersAdd => 'つながりを追加してください。まだこの条件を見られるつながりがいません。';
+  String get boardViewersAdd => 'つながりを追加すると、自分の条件を送れます。';
 
   @override
-  String get boardViewersChoose => '届ける相手を選んでください。まだこの条件を見られるつながりがいません。';
+  String get boardViewersChoose => '条件を受け取る相手を選択';
 
   @override
   String boardViewersCount(int count) {
-    return 'この条件を見られるつながり $count人';
+    return '条件を受け取る相手：$count人';
   }
 
   @override
@@ -399,7 +408,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardWithdraw => '取り下げる';
 
   @override
-  String get boardWithdrawBody => '自分の条件を受け取ったつながりの条件一覧からも消えます';
+  String get boardWithdrawBody => '条件を受け取った相手の一覧からも表示が消えます。';
 
   @override
   String get boardWithdrawFailed => '条件を取り下げられませんでした。\nしばらくしてからもう一度お試しください。';
@@ -411,10 +420,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardWithdrawn => '条件を取り下げました';
 
   @override
-  String get connectAlreadyBody => '相手がまだ自分のQRを読み取っていなければ、見せてください';
+  String get boardZeroContactsBody => '直接会ってお互いのQRコードを読み取り、つながりを追加すると、条件をやり取りして取引できます。';
 
   @override
-  String get connectAlreadyTitle => 'すでに追加されています';
+  String get boardZeroContactsTitle => 'まだつながりを追加していません';
+
+  @override
+  String get connectAlreadyBody => '相手がまだ読み取っていない場合は、自分のQRコードを見せてください。';
+
+  @override
+  String get connectAlreadyTitle => 'すでにつながっています';
 
   @override
   String get connectCamBusy => 'ほかのアプリがカメラを使っています。\n下にコードを貼り付けてください。';
@@ -465,19 +480,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectCopyFailed => 'コピーできませんでした';
 
   @override
-  String get connectDoneBody => 'これからはお互いに取引条件を送り合い、専用ルームで取引できます';
+  String get connectDoneBody => 'これでお互いに条件を送り、チャットで取引できます。';
 
   @override
-  String get connectDoneTitle => 'つながりました';
+  String get connectDoneTitle => 'つながりを追加しました';
 
   @override
   String get connectErrExpired => 'コードの有効期限が切れました。\n相手の新しいQRをもう一度読み取ってください。';
 
   @override
-  String get connectErrInvalid => 'ilchonのQRではありません。\n相手のilchon画面に表示されたQRを読み取ってください。';
+  String get connectErrInvalid => 'つながり追加用のQRコードではありません。\n相手の「つながりを追加」画面にあるQRコードを読み取ってください。';
 
   @override
-  String get connectErrNetwork => '接続できませんでした。\nインターネット接続を確認して、もう一度試してください。';
+  String get connectErrNetwork => 'インターネット接続を確認して、もう一度お試しください。';
 
   @override
   String get connectErrPeerNewer => '相手のアプリのほうが新しいです。\nアプリを更新してから、もう一度試してください。';
@@ -486,31 +501,37 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectErrSelf => '自分のQRです。\n相手のQRを読み取ってください。';
 
   @override
-  String get connectErrTimeout => '時間が過ぎて接続が切れました。\nお互いのQRをもう一度読み取ってください。';
+  String get connectErrTimeout => '時間切れです。\nお互いの新しいQRコードを読み取ってください。';
 
   @override
   String get connectErrUnknown => '問題が発生しました。\nもう一度試してください。';
 
   @override
-  String get connectFailedTitle => 'つながりませんでした';
+  String get connectFailedTitle => 'つながりを追加できませんでした';
 
   @override
   String get connectGoMine => '自分のQRを見せる';
 
   @override
-  String get connectLead => '直接会った場で、お互いのQRを1回ずつ読み取るとつながります';
+  String get connectJumpPaste => 'コードを手動で入力';
 
   @override
-  String get connectLinking => 'つないでいます';
+  String get connectLead => '直接会って、お互いのQRコードを読み取ってください。';
 
   @override
-  String get connectLinkingBody => '相手がまだ自分のQRを読み取っていなければ、いま見せてください。\n画面は閉じないでください。';
+  String get connectLinking => 'つながりを追加しています';
+
+  @override
+  String get connectLinkingBody => '相手がまだ読み取っていなければ、自分のQRコードを見せてください。\n追加が終わるまでお待ちください。';
 
   @override
   String get connectMineHint => '相手にこの画面を見せてください';
 
   @override
-  String get connectNameHelper => 'この名前はこの端末にだけ保存されます。\n相手には見えません。';
+  String get connectMyQrImageLabel => 'つながり追加用の自分のQRコード';
+
+  @override
+  String get connectNameHelper => 'この名前は自分にだけ表示されます。\nつながりを復元すると名前も戻ります。';
 
   @override
   String get connectNameLabel => 'この人を何と呼びますか？';
@@ -519,25 +540,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectNamePlaceholder => '例：渋谷ミートアップのケンタ';
 
   @override
+  String get connectNameSaveFailed => 'つながりは追加されましたが、名前を保存できませんでした。\nつながりの詳細画面でもう一度入力してください。';
+
+  @override
   String get connectNoCamera => 'カメラが使えないとき';
 
   @override
-  String get connectPaste => 'コードを貼り付け';
+  String get connectPaste => 'コードを手動で入力';
 
   @override
   String get connectPasteEmpty => '貼り付けるコードがありません';
 
   @override
-  String get connectPasteHelper => '相手がコピーしてくれたコードを貼り付けてもかまいません';
+  String get connectPasteHelper => '相手がコピーしたコードを貼り付けてください。';
 
   @override
-  String get connectPasteLabel => 'カメラがありませんか？';
+  String get connectPasteLabel => '相手のコード';
 
   @override
   String get connectPastePlaceholder => 'ilchon:…';
 
   @override
-  String get connectPasteSubmit => 'このコードでつながる';
+  String get connectPasteSubmit => 'つながりを追加';
 
   @override
   String get connectPreparing => '準備しています';
@@ -557,7 +581,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectSaveFailed => '名前を保存できませんでした';
 
   @override
-  String get connectScanDone => '相手のQRを読み取りました。\n次は自分のQRを見せてください。';
+  String get connectScanDone => '相手のQRコードを確認しました。\n次は自分のQRコードを見せてください。';
 
   @override
   String get connectScanHint => '相手の画面のQRを枠の中に合わせてください';
@@ -566,7 +590,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectScanPlaceholder => 'スマホではここでカメラが開きます。\nこの画面では、下に相手のコードを貼り付けてください。';
 
   @override
-  String get connectScannedHint => '相手が自分のQRを読み取ると、つながります';
+  String get connectScannedHint => '相手が自分のQRコードを読み取ると、一覧に追加されます。';
+
+  @override
+  String get connectShareOfferHelp => 'オンにすると、追加した相手に現在の条件がすぐ届きます。あとから条件の共有先を変更できます。';
+
+  @override
+  String get connectShareOfferTitle => '現在の取引条件も送る';
 
   @override
   String get connectSkip => 'あとで';
@@ -593,7 +623,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectTabScan => '相手のQRを読む';
 
   @override
-  String get connectTitle => 'つながる';
+  String get connectTitle => 'つながりを追加';
 
   @override
   String get connectViewLabel => '画面の切り替え';
@@ -602,11 +632,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectWaitingPeer => 'あとは相手の確認だけです';
 
   @override
-  String get connectWaitingPeerBody =>
-      'この画面を閉じても、相手のアプリが確認すると自動的につながり、つながり一覧に表示されます。\n相手側でつながらなかった場合は、お互いのQRをもう一度読み取ってください。';
+  String get connectWaitingPeerBody => 'この画面を閉じても、相手が確認すると一覧に追加されます。\n追加されなければ、お互いの新しいQRコードを読み取ってください。';
+
+  @override
+  String get contactsActiveTradesTitle => '進行中のチャット';
 
   @override
   String get contactsAddName => '名前を付けてください';
+
+  @override
+  String get contactsAudienceFailed => '取引条件の共有設定を変更できませんでした';
 
   @override
   String get contactsBadgeReopening => '再接続中';
@@ -624,7 +659,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contactsChannelReopening => '接続を再び開いています。\nメッセージはしばらくしてから送られます。';
 
   @override
-  String get contactsConnect => 'つながる';
+  String get contactsConnect => 'つながりを追加';
 
   @override
   String contactsCount(int n) {
@@ -635,13 +670,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contactsDelete => 'つながりを削除';
 
   @override
-  String get contactsDeleteBody => '相手には通知せず、相手からは何も登録していない人のように見えるだけです。\nもう一度つながるには、直接会ってQRを読み取る必要があります。';
+  String get contactsDeleteAction => 'つながりを削除';
+
+  @override
+  String get contactsDeleteBody =>
+      '相手には通知されず、今後あなたの条件は届きません。すでに受け取った条件は相手に残る場合があります。\n再度追加するには、直接会ってお互いのQRコードを読み取る必要があります。';
 
   @override
   String get contactsDeleteConfirm => '削除';
 
   @override
-  String get contactsDeleteFailed => '削除できませんでした';
+  String get contactsDeleteFailed => 'つながりを削除できませんでした';
+
+  @override
+  String get contactsDeleteSuccess => 'つながりを削除しました';
 
   @override
   String get contactsDeleteTitle => 'このつながりを削除しますか？';
@@ -650,13 +692,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contactsDeleted => '削除しました';
 
   @override
-  String get contactsEmptyBody => 'つながり（取引できる相手）は、直接会ってしか作れません。\nお互いのQRを1回ずつ読み取ると、つながります。';
+  String get contactsEmptyBody => '直接会ってお互いのQRコードを読み取り、つながりを追加します。';
 
   @override
-  String get contactsEmptyTitle => 'まだつながった人がいません';
+  String get contactsEmptyTitle => 'まだつながりがありません';
 
   @override
-  String get contactsIntro => '直接会ってお互いのQRを読み取った人だけが、ここに表示されます';
+  String get contactsIntro => '直接会って追加した相手を確認できます。';
 
   @override
   String contactsKeyLabel(String key) {
@@ -664,7 +706,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get contactsNameHelper => 'この名前はこの端末にだけ保存されます。\n相手には見えません。';
+  String get contactsNameHelper => 'この名前は自分にだけ表示されます。\nつながりを復元すると名前も戻ります。';
 
   @override
   String get contactsNameLabel => '名前';
@@ -747,7 +789,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String contactsSince(String date) {
-    return '$dateからつながっています';
+    return '$dateに追加';
   }
 
   @override
@@ -757,7 +799,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contactsUnnamed => '名前なし';
 
   @override
-  String get homeActionConnect => 'つながる';
+  String get contactsUnreadBadge => '新しいメッセージ';
+
+  @override
+  String get homeActionConnect => 'つながりを追加';
 
   @override
   String get homeActionSettings => 'アプリ設定';
@@ -779,6 +824,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get installCopyLink => 'リンクをコピー';
+
+  @override
+  String get installCopyUrlFallback => 'リンクをコピーできませんでした。アドレスバーから現在のURLをコピーしてください。';
 
   @override
   String get installGateBody => 'ilchonはスマートフォンで使うアプリです。\nスマートフォンのカメラでQRを読み取って開いてください。';
@@ -826,7 +874,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get installLinkCopied => 'リンクをコピーしました';
 
   @override
-  String get installLinkCopyFailed => 'コピーできませんでした。画面のアドレスを直接入力してください。';
+  String get installLinkCopyFailed => 'リンクをコピーできませんでした。アドレスバーから現在のURLをコピーしてください。';
+
+  @override
+  String get installManualStepsPrimary => 'ブラウザのメニューから「ホーム画面に追加」を選んでインストールしてください。';
 
   @override
   String get lockAppName => 'ilchon';
@@ -844,13 +895,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lockChoosePasskey => '顔認証か指紋でロック';
 
   @override
-  String get lockChoosePasskeyHelp => 'この端末のパスキーでロックします。\nパスキーを削除した場合は、初期化してから12個の単語で復元する必要があります。';
+  String get lockChoosePasskeyHelp => 'この端末のパスキーでロックします。\nパスキーを削除した場合は、この端末のイルチョンのデータを削除し、12個の単語で復元してください。';
 
   @override
   String get lockChoosePin => '6桁のPINでロック';
 
   @override
-  String get lockChoosePinHelp => 'このスマートフォンでは、顔認証や指紋認証のロックを使えません。\nPINを忘れた場合は、初期化してから12個の単語で復元する必要があります。';
+  String get lockChoosePinHelp => 'この端末では顔認証や指紋認証でロックを解除できません。\nPINを忘れた場合は、この端末のイルチョンのデータを削除し、12個の単語で復元してください。';
 
   @override
   String get lockChooseTitle => '鍵をどうロックしますか？';
@@ -868,7 +919,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lockErrCancelled => 'キャンセルしました。\nもう一度試してください。';
 
   @override
-  String get lockErrCorrupt => '保存された鍵が壊れています。\n初期化してから、12個の単語で復元してください。';
+  String get lockErrCorrupt => '保存された鍵が破損しています。\nこの端末のイルチョンのデータを削除し、12個の単語で復元してください。';
 
   @override
   String get lockErrGeneric => '問題が発生しました。\nもう一度試してください。';
@@ -903,13 +954,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lockErrPrf => 'この端末は顔認証や指紋認証のロックに対応していません。\n6桁のPINでロックしてください。';
 
   @override
-  String get lockErrPrfUnlock => 'この端末でパスキーを読み取れませんでした。\nパスキーを使えない場合は、初期化してから12個の単語で復元してください。';
+  String get lockErrPrfUnlock => 'この端末でパスキーを読み取れませんでした。\n使えない場合は、この端末のイルチョンのデータを削除し、12個の単語で復元してください。';
 
   @override
   String get lockErrReauth => '確認してから時間が経ちました。\n画面を閉じて、もう一度開いてください。';
 
   @override
-  String get lockErrResetFailed => '初期化を完了できませんでした。\nほかのタブを閉じて、もう一度試してください。';
+  String get lockErrResetFailed => 'アプリデータの削除が完了しませんでした。\nほかのタブを閉じて、もう一度お試しください。';
 
   @override
   String get lockErrStorageDamaged => 'このスマートフォンの保存データを読み込めません';
@@ -936,7 +987,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lockNext => '次へ';
 
   @override
-  String get lockPasskeyMissingHint => 'パスキーを削除した場合は、初期化してから12個の単語で復元してください';
+  String get lockPasskeyMissingHint => 'パスキーを削除した場合は、この端末のイルチョンのデータを削除し、12個の単語で復元してください。';
 
   @override
   String get lockPathNew => '新しく始める';
@@ -948,7 +999,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lockPathRestore => '12個の単語で復元';
 
   @override
-  String get lockPathRestoreHelp => '鍵とつながりの一覧を復元します。\n過去のチャットと登録した条件は戻りません。';
+  String get lockPathRestoreHelp => '鍵とバックアップしたつながりを復元します。\nチャットと出した条件は復元されません。';
 
   @override
   String get lockPin => '6桁のPIN';
@@ -966,19 +1017,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lockReauthPinBody => '続けるにはPINを入力してください';
 
   @override
-  String get lockResetBody => 'この端末の鍵とつながり、チャットがすべて削除されます。\n12個の単語があれば鍵とつながりの一覧は復元できますが、過去のチャットは戻りません。';
+  String get lockResetBody =>
+      'この端末のイルチョンから鍵、つながり、チャット、出した条件を削除します。\n12個の単語を用意してください。鍵とバックアップ済みのつながりは復元できますが、チャットと出した条件は復元できません。';
 
   @override
-  String get lockResetConfirm => 'すべて削除';
+  String get lockResetConfirm => 'アプリデータを削除';
 
   @override
-  String get lockResetFailed => '初期化できませんでした';
+  String get lockResetFailed => 'アプリデータを削除できませんでした';
 
   @override
-  String get lockResetLink => 'この端末を初期化';
+  String get lockResetLink => 'この端末のイルチョンのデータを削除';
 
   @override
-  String get lockResetTitle => 'この端末を初期化しますか？';
+  String get lockResetTitle => 'この端末のイルチョンのデータを削除しますか？';
 
   @override
   String get lockRestoreContinue => 'このまま続ける';
@@ -1185,13 +1237,25 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get roomDoneCheckBuyer => '銀行振込の履歴と、ウォレットでビットコインを受け取った履歴を確認してください。';
+
+  @override
+  String get roomDoneCheckSeller => '振込の入金額と振込人名義、ビットコインの送金が完了したかを確認してください。';
+
+  @override
   String get roomDoneCompleted => '二人とも完了にしました。\n取引は終わりました。';
 
   @override
   String get roomDoneConfirm => '完了にする';
 
   @override
+  String get roomDoneConfirmShort => '完了として記録';
+
+  @override
   String get roomDoneConsequence => '自分の残額から差引';
+
+  @override
+  String get roomDoneDeductMine => '確認すると、自分の取引条件の残額から差し引かれます。';
 
   @override
   String get roomDoneErrPositive => '0より大きい金額を入力してください';
@@ -1210,10 +1274,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get roomDoneNotice1 => 'このアプリはお金を動かしません。\n韓国ウォン・米ドル・日本円は銀行振込で、ビットコインはそれぞれのライトニングウォレットで直接やり取りします。';
+  String roomDoneMismatchStatus(String mine, String peer) {
+    return '金額が一致していません（自分：$mine／相手：$peer）。チャットで金額を確認してください。';
+  }
 
   @override
-  String get roomDoneNotice1Onchain => 'このアプリはお金を動かしません。\n韓国ウォン・米ドル・日本円は銀行振込で、ビットコインはそれぞれのビットコインウォレットで直接やり取りします。';
+  String get roomDoneMyConfirmedLabel => '自分が確認する取引金額';
+
+  @override
+  String get roomDoneNotice1 => 'このアプリでは送金しません。\n法定通貨は銀行振込で、ビットコインは各自のウォレットでやり取りします。';
+
+  @override
+  String get roomDoneNotice1Onchain => 'このアプリでは送金しません。\n法定通貨は銀行振込で、ビットコインは各自のウォレットでやり取りします。';
 
   @override
   String roomDoneNotice2(String name) {
@@ -1222,6 +1294,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roomDoneOk => '取引完了にしました';
+
+  @override
+  String roomDonePeerMarkedLabel(String amount) {
+    return '相手が記録した金額：$amount';
+  }
 
   @override
   String get roomDoneSellerFirst => 'ビットコインを送ってからタップしてください。\nタップすると、いまの受取先は無効になります。';
@@ -1233,7 +1310,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomDoneWaiting => '自分は完了にしました。\n相手も完了にすると取引が終わります。';
 
   @override
-  String get roomEmptyBody => '取引の金額と価格を決めたら、ビットコインを受け取る人がライトニングインボイスを送ってください。';
+  String roomDoneWaitingStatus(String amount) {
+    return '$amountを完了として記録しました。相手の確認を待っています。';
+  }
+
+  @override
+  String get roomDraftHint => '最初のメッセージの下書きです。そのまま送信することも、編集してから送信することもできます。';
+
+  @override
+  String get roomEmptyBody => 'チャットを始めましょう。\n取引金額と支払い方法を決めてください。';
+
+  @override
+  String get roomEmptyEither => 'チャットを始めましょう。\n取引条件に合ったライトニングインボイスやオンチェーンアドレスをやり取りできます。';
+
+  @override
+  String get roomEmptyOnchain => 'チャットを始めましょう。\n相手のオンチェーンアドレスを受け取ったり、自分のアドレスを送ったりできます。';
 
   @override
   String get roomEmptyTitle => 'まだメッセージがありません';
@@ -1352,7 +1443,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomInvShowQr => 'QRを表示';
 
   @override
-  String get roomInvWalletNotFound => 'Couldn\'t find a wallet app';
+  String get roomInvWalletNotFound => 'ウォレットアプリが開いたか確認できませんでした。\n再試行する前に、ウォレットで送金履歴を確認してください。';
 
   @override
   String get roomInvoiceExpiredBuy => '送ったインボイスの有効期限が切れました。\nまだ支払われていなければ、ウォレットで新しく作って送ってください。';
@@ -1364,7 +1455,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomInvoiceReceived => '入金を確認したら、チャットのインボイスカードで金額と有効期限を確認し、「ウォレットで開く」をタップしてください。';
 
   @override
-  String get roomInvoiceShared => 'インボイスのメッセージを送りました。\n支払われたかどうかはウォレットで確認してください。';
+  String get roomInvoiceShared => 'ウォレットで作成したライトニングインボイス、または受け取り用のオンチェーンアドレスを貼り付けてください。';
 
   @override
   String get roomInvoiceWait => '相手にインボイスを依頼してください。\n届いたらコピーして、ウォレットに貼り付けてください。';
@@ -1412,6 +1503,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomNextSteps => '次にすること';
 
   @override
+  String get roomNoBasisHint => '先に取引条件を選ぶか、チャットで金額と支払い方法を決めてください。';
+
+  @override
   String get roomNoRate => '相場がありません。\n取引するsatsと価格をチャットで直接決めてください。';
 
   @override
@@ -1419,6 +1513,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roomOnchainLabel => 'オンチェーンアドレス';
+
+  @override
+  String get roomOpeningLoading => 'チャットを開いています';
 
   @override
   String get roomPartialDone => '完了した金額を差し引きました。\n残りの金額は、改めて条件を合わせて取引してください。';
@@ -1455,6 +1552,24 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get roomReceiveEmbeddedAmount => '貼り付けた支払いリクエストに含まれる金額で、リクエストを送ります。';
+
+  @override
+  String get roomReceiveMethodMismatchLightning => 'この取引条件ではライトニングのみ利用できます。ライトニングインボイスを貼り付けてください。';
+
+  @override
+  String get roomReceiveMethodMismatchOnchain => 'この取引条件ではオンチェーンのみ利用できます。オンチェーンアドレスを貼り付けてください。';
+
+  @override
+  String get roomReceivePromptBoth => 'ウォレットで作成したライトニングインボイス、または受け取り用のオンチェーンアドレスを貼り付けてください。';
+
+  @override
+  String get roomReceivePromptLightning => 'ウォレットで作成したライトニングインボイスを貼り付けてください。';
+
+  @override
+  String get roomReceivePromptOnchain => 'ウォレットで作成した受け取り用のオンチェーンアドレスを貼り付けてください。';
+
+  @override
   String roomReopenAt(String time) {
     return '接続を開き直しています。\n$timeごろ再びつながります。';
   }
@@ -1466,10 +1581,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomReopenSoon => '接続を開き直しています。\nまもなく再びつながります。';
 
   @override
-  String get roomReqAddressHint => 'bc1…のアドレスまたはライトニングインボイス';
+  String get roomReqAddressHint => 'ライトニングインボイスまたはオンチェーンアドレス';
 
   @override
-  String get roomReqAddressLabel => '受取アドレス';
+  String get roomReqAddressLabel => 'ビットコインの受取先';
 
   @override
   String get roomReqAmountLabel => '受け取る金額';
@@ -1493,7 +1608,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomReqErrAddrUnsupported => 'この種類のアドレスはまだ使えません。\nウォレットで別のアドレスを受け取ってください。';
 
   @override
-  String get roomReqErrBadAddress => 'ビットコインのメインネットのアドレスではありません';
+  String get roomReqErrBadAddress => 'ビットコインのメインネット用オンチェーンアドレスか確認してください。';
 
   @override
   String get roomReqErrBadLnAddress => 'ライトニングアドレスの形式ではありません';
@@ -1510,10 +1625,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomReqErrRefused => 'ウォレットサービスがインボイスを作成しませんでした';
 
   @override
-  String get roomReqErrReused => 'このルームですでに送ったアドレスです。\nウォレットで新しいアドレスを受け取ってください。';
+  String get roomReqErrReused => 'このチャットですでに送ったアドレスです。\nウォレットで新しいアドレスを用意してください。';
 
   @override
-  String get roomReqErrRoom => '今はこの取引ルームに送れません。\n少し待ってからもう一度押してください。';
+  String get roomReqErrRoom => '現在、このチャットには送信できません。\nしばらくしてからもう一度お試しください。';
 
   @override
   String get roomReqErrUnreachable => 'ウォレットサービスに接続できませんでした';
@@ -1580,6 +1695,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roomSatsUnit => 'sats';
+
+  @override
+  String get roomSelectOfferMine => '自分の条件で進める';
+
+  @override
+  String get roomSelectOfferTheirs => '相手の条件で進める';
 
   @override
   String get roomSell => '売却';
@@ -1737,10 +1858,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomUSD => '米ドル';
 
   @override
+  String get roomUnavailableBody => 'この相手とのチャットを開けませんでした。つながりの一覧に戻って、もう一度確認してください。';
+
+  @override
   String get roomUnnamed => '名前のないつながり';
 
   @override
   String get roomVerifyName => '振込名義が相手本人の名前か、必ず確認してください';
+
+  @override
+  String get roomWalletOpenUncertain => 'ウォレットアプリが開いたか確認できませんでした。\n先にウォレットで送金履歴を確認してから、もう一度開くか、アドレスをコピーしてください。';
+
+  @override
+  String get roomWalletRetryOpen => 'もう一度開く';
 
   @override
   String get roomWriteAccount => '振込先のメッセージを書く';
@@ -1759,6 +1889,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsCopyFailed => 'コピーできませんでした';
+
+  @override
+  String get settingsHideKey => '公開鍵を隠す';
 
   @override
   String get settingsLanguage => '言語';
@@ -1786,7 +1919,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsLnConfirmBody =>
-      'アプリがこのウォレットサービスに直接問い合わせてアドレスを確認し、取引ルームでインボイスを受け取るときも、ここに問い合わせます。そのサービスには、あなたのIPアドレス、問い合わせた時刻、金額が見えます。\nライトニングアドレスはつながりには送りません。';
+      'アプリはこのウォレットサービスに直接問い合わせてアドレスを確認し、チャットでインボイスを受け取るときにも利用します。サービスにはIPアドレス、リクエスト時刻、金額が伝わります。\nライトニングアドレスは相手に送信されません。';
 
   @override
   String get settingsLnConfirmOk => '確認して保存';
@@ -1807,7 +1940,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLnErrUnreachable => 'ウォレットサービスに接続できませんでした';
 
   @override
-  String get settingsLnHelper => 'ウォレットアプリにある 名前@ドメイン 形式のアドレスです。\n入れておくと、取引ルームでアプリがインボイスを取得します。';
+  String get settingsLnHelper => 'ウォレットアプリの「名前@ドメイン」形式のアドレスです。\n設定すると、チャットでアプリがインボイスを取得できます。';
 
   @override
   String get settingsLnNone => '未設定';
@@ -2012,7 +2145,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRelaysEmpty => 'リレーの情報はまだありません';
 
   @override
-  String get settingsRelockHelp => 'アプリをこの時間より長く離れると、再びロックされます。\nロックを解除すると、見ていた画面に戻ります。';
+  String get settingsRelockHelp => 'アプリを離れて設定した時間が経つと、再びロックされます。\nロックを解除すると、直前の操作に戻れます。';
 
   @override
   String settingsRelockMin(int n) {
@@ -2026,34 +2159,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRelockTitle => '自動ロック';
 
   @override
-  String get settingsReset => 'この端末を初期化';
+  String get settingsReset => 'この端末のイルチョンのデータを削除';
 
   @override
-  String get settingsResetBody => '鍵とつながり、チャットがすべて削除されます。\n12個の単語があれば鍵とつながりの一覧は復元できますが、過去のチャットは戻りません。';
+  String get settingsResetBody =>
+      'この端末のイルチョンから鍵、つながり、チャット、出した条件を削除します。\n12個の単語を用意してください。鍵とバックアップ済みのつながりは復元できますが、チャットと出した条件は復元できません。';
 
   @override
-  String get settingsResetConfirm => 'すべて削除';
+  String get settingsResetConfirm => 'アプリデータを削除';
 
   @override
-  String get settingsResetFailed => '初期化できませんでした';
+  String get settingsResetFailed => 'アプリデータを削除できませんでした';
 
   @override
-  String get settingsResetFailedTabs => '初期化を完了できませんでした。\nほかのタブを閉じて、もう一度試してください。';
+  String get settingsResetFailedTabs => 'アプリデータの削除が完了しませんでした。\nほかのタブを閉じて、もう一度お試しください。';
 
   @override
-  String get settingsResetHelp => 'この端末の鍵、つながり、チャット、自分の条件をすべて削除します';
+  String get settingsResetHelp => 'この端末のイルチョンから鍵、つながり、チャット、出した条件を削除します。';
 
   @override
-  String get settingsResetTitle => 'この端末を初期化しますか？';
+  String get settingsResetTitle => 'この端末のイルチョンのデータを削除しますか？';
 
   @override
-  String get settingsSecAbout => '知っておきたいこと';
+  String get settingsRevealKey => '公開鍵を表示';
+
+  @override
+  String get settingsSecAbout => 'アプリ情報';
 
   @override
   String get settingsSecAdvanced => '詳細設定';
 
   @override
-  String get settingsSecDanger => '初期化';
+  String get settingsSecDanger => 'アプリデータの削除';
 
   @override
   String get settingsSecDisplay => '表示';
@@ -2090,7 +2227,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsSupportBody =>
-      '問題が起きたら、記録をコピーして開発者に送ってください。\nアプリが自動で送ることはなく、記録にはアプリのバージョンやエラーなどの技術情報だけが入り、取引やつながりに関する内容は入りません。';
+      '問題が起きた場合は、ログをコピーして共有してください。\nアプリが自動送信することはありません。ログにはアプリや接続の状態などの技術情報だけが入り、取引やつながりの情報は含まれません。';
 
   @override
   String get settingsSupportCopy => 'サポート用の記録をコピー';
@@ -2125,6 +2262,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsWordsSheetWarn => 'この12個の単語を見た人は誰でも、あなたになりすますことができます。\n写真を撮ったり、メッセンジャーに貼り付けたりしないでください。';
 
   @override
+  String get setupLeaveDiscardRestoreBody => '最初に戻ると、復元に必要な情報をもう一度入力する必要があります。';
+
+  @override
+  String get setupLeaveDiscardTitle => '戻ると入力内容が消えます';
+
+  @override
+  String get setupLeaveDiscardWordsBody => '最初に戻ると、先ほど確認した12個の単語はこの設定では使えなくなります。';
+
+  @override
   String get setupRestoreContinue => 'このまま進む';
 
   @override
@@ -2137,13 +2283,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupRestoreDamagedTitle => 'バックアップを読み込めませんでした';
 
   @override
-  String get setupRestoreFoundBody => 'PINを決めると、以前つながった人が戻ってきます。\n戻ってきた人には、まだ条件が届かないようオフの状態で始まります。';
+  String get setupRestoreFoundBody => 'PINを設定すると、バックアップ済みのつながりが戻ります。\n復元した相手への条件の共有はオフで始まります。';
 
   @override
   String get setupRestoreFoundTitle => 'バックアップが見つかりました';
 
   @override
-  String get setupRestoreNetworkBody => 'リレーサーバーに接続できませんでした。接続を確認して、もう一度お試しください。\n確認せずに進むと、つながった人は戻ってきません。';
+  String get setupRestoreNetworkBody => 'バックアップを確認できませんでした。インターネット接続を確認して、もう一度お試しください。\n確認せずに続けると、つながりは復元されません。';
 
   @override
   String get setupRestoreNetworkTitle => 'バックアップを確認できませんでした';
@@ -2155,7 +2301,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupRestoreNewerTitle => 'バックアップが新しいバージョンです';
 
   @override
-  String get setupRestoreNothingBody => 'この12語で作ったバックアップはリレーサーバーにありません。\nこのまま進むと同じ鍵で新しく始まり、つながった人とは改めて直接会う必要があります。';
+  String get setupRestoreNothingBody =>
+      'この12個の単語に対応するバックアップが見つかりませんでした。\n続けると同じ鍵で始められます。直接会ったときに「つながりを追加」を開き、お互いのQRコードをもう一度読み取ってください。';
 
   @override
   String get setupRestoreNothingTitle => 'バックアップが見つかりません';
@@ -2168,6 +2315,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get setupRestoreSearchingBody => 'この12語で作ったバックアップがあるか、リレーサーバーで確認しています。\n画面を閉じずにお待ちください。';
+
+  @override
+  String get setupWalletSeparateNote => 'イルチョンで安全にチャットするための鍵を作ります。ビットコインの送金や保管には別のウォレットアプリが必要です。';
 
   @override
   String get shellBanner => 'ベータ版・取引は自己責任で';
@@ -2230,13 +2380,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shellIntroTitle => 'つながり同士だけで取引します';
 
   @override
-  String get shellOfflineBanner => 'オフラインです。接続するとメッセージが送受信されます。';
+  String get shellOfflineBanner => 'オフラインです。接続が戻ったら、送信できなかったメッセージをもう一度送ってください。';
 
   @override
   String get shellReload => '再読み込み';
 
   @override
-  String get shellReplacedBody => 'この端末で使い続けるには、初期化してから12個の単語でもう一度復元してください。\n自分で復元していない場合は、12個の単語が漏れたおそれがあります。';
+  String get shellReplacedBody => 'この端末で使い続けるには、イルチョンのデータを削除し、12個の単語で復元してください。\n自分で復元していない場合は、12個の単語が漏れた可能性があります。';
 
   @override
   String get shellReplacedRestore => '12個の単語で再復元';
@@ -2245,16 +2395,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shellReplacedTitle => '別の端末で復元されたため、この端末はもう使えません';
 
   @override
-  String get shellResetFailedAgain => '今回も完了できませんでした。\nほかのタブをすべて閉じたか確認してください。';
+  String get shellResetFailedAgain => 'アプリデータの削除が完了しませんでした。\nほかのタブをすべて閉じたか確認してください。';
 
   @override
-  String get shellResetFailedBody => 'この端末のデータの一部がまだ残っています。\nほかのタブを閉じて、もう一度初期化してください。';
+  String get shellResetFailedBody => 'この端末にイルチョンのデータが一部残っています。\nほかのタブを閉じて、もう一度削除してください。';
 
   @override
-  String get shellResetFailedTitle => '初期化を完了できませんでした';
+  String get shellResetFailedTitle => 'アプリデータの削除が完了しませんでした';
 
   @override
-  String get shellResetRetry => 'もう一度初期化';
+  String get shellResetRetry => '削除を再試行';
 
   @override
   String get shellRetry => 'もう一度試す';
@@ -2266,7 +2416,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shellSplashSlow => '時間がかかっています。\nタップして再読み込みしてください。';
 
   @override
-  String get shellStorageDamagedBody => 'このスマートフォンに保存された内容が壊れています。\n初期化してから、12個の単語で復元してください。';
+  String get shellStorageDamagedBody => 'この端末に保存されたイルチョンのデータが破損しています。\nアプリデータを削除し、12個の単語で復元してください。';
 
   @override
   String get shellStorageDamagedTitle => '保存データを読み込めません';
@@ -2278,10 +2428,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shellStorageQuotaTitle => 'ストレージの空き容量が足りません';
 
   @override
-  String get shellStorageReset => '初期化する';
+  String get shellStorageReset => 'アプリデータを削除';
 
   @override
-  String get shellStorageResetFailed => 'Couldn\'t reset the storage.\nTry resetting again.';
+  String get shellStorageResetFailed => 'アプリデータを削除できませんでした。\nもう一度お試しください。';
 
   @override
   String get shellStorageUnavailableBody => 'アプリを開き直してください。\n続く場合は、SafariかChromeで開いてください。';
@@ -2296,7 +2446,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shellStoreNewerTitle => 'この端末の保存データはより新しいバージョンのものです';
 
   @override
-  String get shellTabBoard => '条件一覧';
+  String get shellTabBoard => '取引条件の一覧';
 
   @override
   String get shellTabContacts => 'つながり';
