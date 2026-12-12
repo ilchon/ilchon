@@ -29,12 +29,11 @@ async function withBoardPage(content: string, exercise: (profile: Profile) => Pr
 test('board navigation waits for the tab during a semantics rebuild', async () => {
   await withBoardPage(`
     <div role="group">
-      <button id="board" hidden>게시판</button>
-      <h2 id="received" hidden>일촌이 올린 조건</h2>
+      <button id="board" aria-current="false" hidden>조건</button>
     </div>
     <script>
-      document.getElementById('board').onclick = () => {
-        document.getElementById('received').hidden = false;
+      document.getElementById('board').onclick = (event) => {
+        event.currentTarget.setAttribute('aria-current', 'true');
       };
     </script>`, async profile => {
     await profile.page.evaluate(() => {
@@ -47,10 +46,9 @@ test('board navigation waits for the tab during a semantics rebuild', async () =
 test('board navigation closes both layers before opening the tab', async () => {
   await withBoardPage(`
     <div role="group">
-      <button id="first">닫기</button>
-      <button id="second" hidden>닫기</button>
-      <button id="board" hidden>게시판</button>
-      <h2 id="received" hidden>일촌이 올린 조건</h2>
+      <button id="first" flt-semantics-identifier="nav-close">닫기</button>
+      <button id="second" flt-semantics-identifier="nav-close" hidden>닫기</button>
+      <button id="board" aria-current="false" hidden>조건</button>
       <output id="closed">0</output>
     </div>
     <script>
@@ -63,8 +61,8 @@ test('board navigation closes both layers before opening the tab', async () => {
           document.getElementById(to).hidden = false;
         };
       }
-      document.getElementById('board').onclick = () => {
-        document.getElementById('received').hidden = false;
+      document.getElementById('board').onclick = (event) => {
+        event.currentTarget.setAttribute('aria-current', 'true');
       };
     </script>`, async profile => {
     await profile.board();

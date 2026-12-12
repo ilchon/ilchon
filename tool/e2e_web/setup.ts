@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { launch, readSession } from './runtime.mjs';
+import { assertReleaseBuilds, launch, readSession } from './runtime.mjs';
 import { launchOptions } from './launch.mjs';
 
 export default async function setup() {
@@ -8,6 +8,9 @@ export default async function setup() {
     const response = await fetch(`${session.baseURL}/__e2e/session`);
     const live = await response.json();
     if (!response.ok || live.runId !== session.runId) throw new Error('Session is unavailable or belongs to another run');
+    if (live.core === 'real' && process.env.E2E_MDK_CONFORMANCE !== '1') {
+      await assertReleaseBuilds(Object.values(live.versions));
+    }
     return;
   }
   const run = await launch(launchOptions());

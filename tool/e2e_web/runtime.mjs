@@ -59,11 +59,22 @@ function storedEvents(url) {
   });
 }
 
+export async function assertReleaseBuilds(roots) {
+  for (const root of roots) {
+    try {
+      await stat(path.join(root, '.mdk-conformance-build.json'));
+    } catch (error) {
+      if (error.code === 'ENOENT') continue;
+      throw error;
+    }
+    throw new Error(`G2 conformance build at ${root} cannot run release scenarios. Select a deployment build or let the release runner build it.`);
+  }
+}
+
 export async function launch(options = {}) {
   const runId = options.runId ?? `${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}`;
   if (!/^[a-zA-Z0-9_-]+$/.test(runId)) throw new Error('Invalid E2E_RUN_ID');
   const evidenceDir = path.resolve(options.evidenceRoot ?? process.env.E2E_EVIDENCE_ROOT ?? path.join(homedir(), 'e2e-evidence'), runId);
-  await mkdir(evidenceDir, { recursive: true });
   const core = options.core ?? 'demo';
   if (!['demo', 'real'].includes(core)) throw new Error('E2E_CORE must be demo or real');
   const buildKind = core === 'real' ? 'deploy' : options.buildKind ?? 'test';
@@ -72,6 +83,10 @@ export async function launch(options = {}) {
   if (options.buildChannelReset && (core !== 'real' || options.channelResetRoot)) {
     throw new Error('E2E_BUILD_CHANNEL_RESET requires real mode and no E2E_WEB_ROOT_CHANNEL_RESET');
   }
+  if (core === 'real' && !options.mdkConformance) {
+    await assertReleaseBuilds([options.webRoot, options.webRootV2, options.channelResetRoot].filter(Boolean));
+  }
+  await mkdir(evidenceDir, { recursive: true });
   const relay = await startRelays();
   const ports = relay.ports;
   const relays = ['R1', 'R2', 'R3'].map(name => `ws://127.0.0.1:${ports[name]}`);
