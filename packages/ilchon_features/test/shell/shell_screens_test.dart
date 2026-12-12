@@ -165,7 +165,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(resets, 0);
 
-      await tester.tap(find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)));
+      await tester.tap(
+        find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)),
+      );
       await tester.pumpAndSettle();
       expect(resets, 1);
     });
@@ -190,7 +192,9 @@ void main() {
 
       await tester.tap(find.text(_l10n.shellStorageReset));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)));
+      await tester.tap(
+        find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(_l10n.shellStorageDamagedTitle), findsOneWidget);
@@ -200,7 +204,9 @@ void main() {
 
       await tester.tap(find.text(_l10n.shellResetRetry));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)));
+      await tester.tap(
+        find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(_l10n.shellStorageResetFailed), findsNothing);
