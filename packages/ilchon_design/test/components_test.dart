@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_design/ilchon_design.dart';
@@ -6,6 +8,11 @@ import 'package:material_ui/material_ui.dart';
 Widget host(Widget child) => MaterialApp(
   theme: IlchonTheme.themeData(),
   home: Scaffold(body: Center(child: child)),
+);
+
+Widget themed(Widget child, {Brightness brightness = Brightness.light}) => MaterialApp(
+  theme: IlchonTheme.themeData(brightness: brightness),
+  home: Scaffold(body: child),
 );
 
 void main() {
@@ -338,6 +345,277 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('연결되면 다시 해 주세요'), findsOneWidget);
       expect(find.text('복사했어요'), findsNothing);
+    });
+  });
+
+  group('IlchonPinPad', () {
+    Widget pad({
+      String pin = '',
+      ValueChanged<String>? onDigit,
+      VoidCallback? onDelete,
+      VoidCallback? onClear,
+      bool enabled = true,
+      bool busy = false,
+      String? errorText,
+    }) => IlchonPinPad(
+      title: 'PIN을 입력해 주세요',
+      pin: pin,
+      onDigit: onDigit ?? (_) {},
+      onDelete: onDelete ?? () {},
+      onClear: onClear,
+      enabled: enabled,
+      busy: busy,
+      errorText: errorText,
+    );
+
+    testWidgets('shows six boxes, every digit key and no platform text field', (tester) async {
+      await tester.pumpWidget(themed(pad(pin: '12')));
+
+      for (var box = 0; box < 6; box++) {
+        expect(find.byKey(ValueKey('ilchon-pin-box-$box')), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('ilchon-pin-box-6')), findsNothing);
+      for (var digit = 0; digit <= 9; digit++) {
+        expect(find.text('$digit'), findsOneWidget, reason: 'digit $digit');
+      }
+      expect(find.descendant(of: find.byType(IlchonPinPad), matching: find.byType(EditableText)), findsNothing);
+      expect(find.descendant(of: find.byType(IlchonPinPad), matching: find.byType(TextField)), findsNothing);
+    });
+
+    testWidgets('digit, delete and clear keys call their callbacks', (tester) async {
+      final handle = tester.ensureSemantics();
+      final digits = <String>[];
+      var deletes = 0;
+      var clears = 0;
+      await tester.pumpWidget(
+        themed(pad(pin: '1', onDigit: digits.add, onDelete: () => deletes++, onClear: () => clears++)),
+      );
+
+      await tester.tap(find.text('7'));
+      await tester.tap(find.text('0'));
+      expect(digits, ['7', '0']);
+      await tester.tap(find.bySemanticsLabel('지우기'));
+      expect(deletes, 1);
+      await tester.tap(find.text('전체 지우기'));
+      expect(clears, 1);
+      handle.dispose();
+    });
+
+    testWidgets('physical digit and Backspace keys reach the callbacks', (tester) async {
+      final digits = <String>[];
+      var deletes = 0;
+      await tester.pumpWidget(themed(pad(pin: '1', onDigit: digits.add, onDelete: () => deletes++)));
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit5);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      expect(digits, ['5']);
+      expect(deletes, 1);
+    });
+
+    testWidgets('busy and disabled pads ignore taps and keys', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (enabled, busy) in [(false, false), (true, true)]) {
+        final digits = <String>[];
+        var deletes = 0;
+        await tester.pumpWidget(
+          themed(pad(pin: '12', enabled: enabled, busy: busy, onDigit: digits.add, onDelete: () => deletes++)),
+        );
+        await tester.pump();
+
+        await tester.tap(find.text('3'), warnIfMissed: false);
+        await tester.tap(find.bySemanticsLabel('지우기'), warnIfMissed: false);
+        await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        expect(digits, isEmpty, reason: 'enabled=$enabled busy=$busy');
+        expect(deletes, 0, reason: 'enabled=$enabled busy=$busy');
+      }
+      handle.dispose();
+    });
+
+    testWidgets('the error slot keeps the keypad in place', (tester) async {
+      await tester.pumpWidget(themed(pad()));
+      final before = tester.getTopLeft(find.text('1'));
+      await tester.pumpWidget(themed(pad(errorText: 'PIN이 맞지 않아요')));
+      expect(find.text('PIN이 맞지 않아요'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('1')), before);
+    });
+
+    testWidgets('renders without overflow in dark theme and on a small phone', (tester) async {
+      addTearDown(tester.view.reset);
+      for (final size in [const Size(800, 600), const Size(320, 480)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        await tester.pumpWidget(
+          themed(
+            pad(pin: '123', errorText: '다시 입력해 주세요', onClear: () {}),
+            brightness: Brightness.dark,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$size');
+        expect(find.descendant(of: find.byType(IlchonPinPad), matching: find.byType(EditableText)), findsNothing);
+      }
+    });
+  });
+
+  group('light and dark themes', () {
+    testWidgets('segmented control slides its selection and keeps segment semantics', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final brightness in Brightness.values) {
+        var selected = 'buy';
+        await tester.pumpWidget(
+          themed(
+            StatefulBuilder(
+              builder: (context, setState) => IlchonSegmentedControl<String>(
+                segments: const [
+                  IlchonSegment(value: 'buy', label: '구매'),
+                  IlchonSegment(value: 'sell', label: '판매'),
+                ],
+                selected: selected,
+                onChanged: (value) => setState(() => selected = value),
+              ),
+            ),
+            brightness: brightness,
+          ),
+        );
+
+        await tester.tap(find.text('판매'));
+        await tester.pumpAndSettle();
+        expect(selected, 'sell', reason: '$brightness');
+        expect(tester.getSemantics(find.bySemanticsLabel('판매')).flagsCollection.isSelected, Tristate.isTrue);
+        expect(tester.takeException(), isNull);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('confirm dialog lays both actions side by side without overflow', (tester) async {
+      for (final brightness in Brightness.values) {
+        await tester.pumpWidget(
+          themed(
+            const IlchonConfirmDialog(
+              title: '삭제할까요?',
+              message: '되돌릴 수 없어요',
+              confirmLabel: '삭제',
+              cancelLabel: '취소',
+              destructive: true,
+            ),
+            brightness: brightness,
+          ),
+        );
+        expect(tester.takeException(), isNull, reason: '$brightness');
+        final cancel = tester.getCenter(find.widgetWithText(OutlinedButton, '취소'));
+        final confirm = tester.getCenter(find.widgetWithText(FilledButton, '삭제'));
+        expect(cancel.dy, confirm.dy);
+        expect(cancel.dx, lessThan(confirm.dx));
+      }
+    });
+  });
+
+  group('Coconut components', () {
+    testWidgets('IlchonShrinkButton handles taps and semantics in both themes', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final brightness in Brightness.values) {
+        var taps = 0;
+        await tester.pumpWidget(
+          themed(
+            Center(
+              child: IlchonShrinkButton(semanticLabel: '항목 선택', onPressed: () => taps++, child: const Text('내용')),
+            ),
+            brightness: brightness,
+          ),
+        );
+        await tester.tap(find.bySemanticsLabel('항목 선택'));
+        await tester.pumpAndSettle();
+        expect(taps, 1, reason: '$brightness');
+        expect(tester.takeException(), isNull);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('IlchonButtonGroup and IlchonGroupRow render dividers and handle taps in both themes', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final brightness in Brightness.values) {
+        var taps = 0;
+        await tester.pumpWidget(
+          themed(
+            Center(
+              child: IlchonButtonGroup(
+                children: [
+                  IlchonGroupRow(
+                    title: '테마',
+                    subtitle: '화면 스타일',
+                    valueText: '라이트',
+                    showChevron: true,
+                    onTap: () => taps++,
+                  ),
+                  const IlchonGroupRow(title: '데이터 삭제', description: '모든 정보를 지워요', destructive: true),
+                ],
+              ),
+            ),
+            brightness: brightness,
+          ),
+        );
+        expect(find.text('테마'), findsOneWidget);
+        expect(find.text('라이트'), findsOneWidget);
+        expect(find.text('데이터 삭제'), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('테마'));
+        await tester.pumpAndSettle();
+        expect(taps, 1, reason: '$brightness');
+        expect(tester.takeException(), isNull);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('IlchonFixedBottomBar lays out subWidget above child in both themes', (tester) async {
+      for (final brightness in Brightness.values) {
+        await tester.pumpWidget(
+          themed(
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: IlchonFixedBottomBar(
+                subWidget: const Text('보조 안내'),
+                child: IlchonButton(label: '다음', onPressed: () {}),
+              ),
+            ),
+            brightness: brightness,
+          ),
+        );
+        expect(find.text('보조 안내'), findsOneWidget);
+        expect(find.text('다음'), findsOneWidget);
+        expect(tester.getCenter(find.text('보조 안내')).dy, lessThan(tester.getCenter(find.text('다음')).dy));
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('IlchonAppBar supports centerTitle, subLabel, onBackAsClose and nav-close semantics', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final brightness in Brightness.values) {
+        var closed = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: IlchonTheme.themeData(brightness: brightness),
+            home: Scaffold(
+              appBar: IlchonAppBar(
+                title: '대화방',
+                subLabel: '연결됨',
+                centerTitle: true,
+                onBackAsClose: true,
+                onBack: () => closed++,
+                backLabel: '닫기',
+              ),
+            ),
+          ),
+        );
+        expect(find.text('대화방'), findsOneWidget);
+        expect(find.text('연결됨'), findsOneWidget);
+        expect(find.bySemanticsIdentifier(IlchonCloseButton.semanticsIdentifier), findsOneWidget);
+        await tester.tap(find.bySemanticsIdentifier(IlchonCloseButton.semanticsIdentifier));
+        await tester.pumpAndSettle();
+        expect(closed, 1, reason: '$brightness');
+        expect(tester.takeException(), isNull);
+      }
+      handle.dispose();
     });
   });
 }

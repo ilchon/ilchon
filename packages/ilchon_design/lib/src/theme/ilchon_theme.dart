@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens/tokens.g.dart';
 
+/// The appearance mode chosen by the user; light is the default.
+enum IlchonThemeMode { light, dark }
+
 /// Resolved text styles for a locale typography set, including tabular numeric variants.
 final class IlchonTextStyles {
   const IlchonTextStyles({

@@ -17,6 +17,9 @@ final class IlchonChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
+    final isDark = colors.brightness == Brightness.dark;
+    final selectedFill = isDark ? colors.primary : colors.segmentedSelected;
+    final selectedText = isDark ? colors.onPrimary : colors.segmentedSelectedText;
     return Semantics(
       button: true,
       selected: selected,
@@ -29,18 +32,21 @@ final class IlchonChip extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: IlchonSize.controlMd),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: selected ? colors.primarySoft : colors.bg,
+                color: selected ? selectedFill : colors.surfaceMuted,
                 borderRadius: BorderRadius.circular(IlchonRadius.pill),
-                border: Border.all(
-                  color: selected ? colors.text : colors.borderStrong,
-                  width: selected ? IlchonStroke.strong : IlchonStroke.regular,
-                ),
+                border: Border.all(color: selected ? selectedFill : colors.border, width: IlchonStroke.regular),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space8),
                 child: Center(
                   widthFactor: 1,
-                  child: Text(label, style: theme.text.body2.copyWith(color: colors.text)),
+                  child: Text(
+                    label,
+                    style: theme.text.body2.copyWith(
+                      color: selected ? selectedText : colors.text,
+                      fontWeight: selected ? theme.typography.weightBold : null,
+                    ),
+                  ),
                 ),
               ),
             ),

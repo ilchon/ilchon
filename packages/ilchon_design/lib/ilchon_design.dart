@@ -2,12 +2,16 @@ library;
 
 export 'src/components/ilchon_app_bar.dart';
 export 'src/components/ilchon_button.dart';
+export 'src/components/ilchon_button_group.dart';
 export 'src/components/ilchon_card.dart';
 export 'src/components/ilchon_chip.dart';
 export 'src/components/ilchon_dialog.dart';
+export 'src/components/ilchon_fixed_bottom_bar.dart';
 export 'src/components/ilchon_icon.dart';
 export 'src/components/ilchon_list_row.dart';
+export 'src/components/ilchon_pin_pad.dart';
 export 'src/components/ilchon_segmented_control.dart';
+export 'src/components/ilchon_shrink_button.dart';
 export 'src/components/ilchon_spinner.dart';
 export 'src/components/ilchon_tab_bar.dart';
 export 'src/components/ilchon_text_field.dart';

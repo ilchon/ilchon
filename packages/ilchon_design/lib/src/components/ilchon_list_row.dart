@@ -32,18 +32,24 @@ final class IlchonListRow extends StatelessWidget {
     final subtitle = this.subtitle;
     final leading = this.leading;
     final trailing = this.trailing;
+    final overlay = WidgetStateProperty.resolveWith<Color?>(
+      (states) => states.contains(WidgetState.pressed) ? theme.colors.pressedOverlay : null,
+    );
     final details = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: theme.text.body1.copyWith(color: theme.colors.text)),
+        Text(
+          title,
+          style: theme.text.body1.copyWith(color: theme.colors.text, fontWeight: theme.typography.weightBold),
+        ),
         if (subtitle != null) Text(subtitle, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
       ],
     );
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: IlchonSize.row),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.page, vertical: IlchonSpace.space8),
+        padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space20, vertical: IlchonSpace.space16),
         child: Row(
           children: [
             if (leading != null) ...[leading, const SizedBox(width: IlchonSpace.space12)],
@@ -60,7 +66,7 @@ final class IlchonListRow extends StatelessWidget {
     );
     if (!separateTrailingSemantics) {
       return MergeSemantics(
-        child: InkWell(onTap: onTap, child: content),
+        child: InkWell(onTap: onTap, overlayColor: overlay, child: content),
       );
     }
 
@@ -70,6 +76,7 @@ final class IlchonListRow extends StatelessWidget {
           child: MergeSemantics(
             child: InkWell(
               onTap: onTap,
+              overlayColor: overlay,
               child: Semantics(label: subtitle == null ? title : '$title\n$subtitle'),
             ),
           ),

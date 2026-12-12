@@ -35,6 +35,7 @@ final class IlchonTextField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.textInputAction,
+    this.clearLabel = '지우기',
   });
 
   final String label;
@@ -52,8 +53,33 @@ final class IlchonTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final TextInputAction? textInputAction;
 
+  /// Accessible name of the clear button shown in plain text fields that have a [controller] and content.
+  final String clearLabel;
+
   @override
   Widget build(BuildContext context) {
+    final controller = this.controller;
+    if (controller == null) return _field(context, null);
+    final clearable = enabled && kind == IlchonTextFieldKind.text;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) => _field(
+        context,
+        !clearable || value.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: clearLabel,
+                icon: Icon(Icons.cancel, size: IlchonSpace.space20, color: IlchonTheme.of(context).colors.textFaint),
+                onPressed: () {
+                  controller.clear();
+                  onChanged?.call('');
+                },
+              ),
+      ),
+    );
+  }
+
+  Widget _field(BuildContext context, Widget? suffixIcon) {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final isPin = kind == IlchonTextFieldKind.pin;
@@ -96,7 +122,8 @@ final class IlchonTextField extends StatelessWidget {
         hintText: hintText,
         errorText: errorText,
         filled: true,
-        fillColor: enabled ? colors.bg : colors.disabledBg,
+        fillColor: enabled ? colors.inputSurface : colors.disabledBg,
+        suffixIcon: suffixIcon,
         constraints: const BoxConstraints(minHeight: IlchonSize.input),
         contentPadding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
         labelStyle: theme.text.body2.copyWith(color: colors.textDim),

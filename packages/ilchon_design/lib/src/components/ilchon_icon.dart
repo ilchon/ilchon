@@ -14,7 +14,27 @@ enum IlchonIconKind {
   warning(Icons.warning_amber_rounded),
   eye(Icons.visibility_outlined),
   eyeOff(Icons.visibility_off_outlined),
-  lock(Icons.lock_outline);
+  lock(Icons.lock_outline),
+  settings(Icons.settings_outlined),
+  add(Icons.add),
+  qr(Icons.qr_code_2),
+  scan(Icons.qr_code_scanner),
+  chevronRight(Icons.chevron_right),
+  unlock(Icons.lock_open_outlined),
+  key(Icons.key_outlined),
+  theme(Icons.palette_outlined),
+  sun(Icons.light_mode_outlined),
+  moon(Icons.dark_mode_outlined),
+  backspace(Icons.backspace_outlined),
+  send(Icons.arrow_upward),
+  lightning(Icons.bolt),
+  wallet(Icons.account_balance_wallet_outlined),
+  person(Icons.person_outline),
+  personAdd(Icons.person_add_outlined),
+  swap(Icons.swap_horiz),
+  chat(Icons.chat_bubble_outline),
+  refresh(Icons.refresh),
+  delete(Icons.delete_outline);
 
   const IlchonIconKind(this.data);
 
