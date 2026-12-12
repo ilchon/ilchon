@@ -73,8 +73,16 @@ final class IlchonGroupRow extends StatelessWidget {
   final bool showChevron;
   final bool destructive;
   final VoidCallback? onTap;
+
+  /// Accessible name of a tappable row; defaults to [title], [valueText] and [subtitle] read together.
   final String? semanticLabel;
   final EdgeInsetsGeometry? padding;
+
+  String get _defaultSemanticLabel => [
+    title,
+    if (valueText case final valueText? when valueText.isNotEmpty) valueText,
+    if (subtitle case final subtitle? when subtitle.isNotEmpty) subtitle,
+  ].join(', ');
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +136,7 @@ final class IlchonGroupRow extends StatelessWidget {
         : IlchonShrinkButton(
             onPressed: onTap,
             borderRadius: IlchonRadius.md,
-            semanticLabel: semanticLabel ?? title,
+            semanticLabel: semanticLabel ?? _defaultSemanticLabel,
             child: content,
           );
   }

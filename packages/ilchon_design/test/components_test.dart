@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_design/ilchon_design.dart';
@@ -120,6 +121,169 @@ void main() {
     testWidgets('is at least the input height from tokens', (tester) async {
       await tester.pumpWidget(host(const IlchonTextField(label: 'PIN')));
       expect(tester.getSize(find.byType(TextField)).height, greaterThanOrEqualTo(IlchonSize.input));
+    });
+
+    testWidgets('text kind stays one line with a done action by default', (tester) async {
+      await tester.pumpWidget(host(const IlchonTextField(label: '이름')));
+
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.maxLines, 1);
+      expect(editable.keyboardType, TextInputType.text);
+      expect(editable.textInputAction, TextInputAction.done);
+    });
+
+    testWidgets('text kind honors the requested lines and opens a multi-line keyboard', (tester) async {
+      final controller = TextEditingController();
+      await tester.pumpWidget(host(IlchonTextField(label: '메시지', minLines: 1, maxLines: 4, controller: controller)));
+
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.minLines, 1);
+      expect(editable.maxLines, 4);
+      expect(editable.keyboardType, TextInputType.multiline);
+      expect(editable.textInputAction, TextInputAction.newline);
+      await tester.enterText(find.byType(TextField), 'first\nsecond');
+      expect(controller.text, 'first\nsecond');
+    });
+
+    testWidgets('text kind keeps an explicit input action on a multi-line field', (tester) async {
+      await tester.pumpWidget(
+        host(const IlchonTextField(label: '메시지', maxLines: 4, textInputAction: TextInputAction.send)),
+      );
+      expect(tester.widget<EditableText>(find.byType(EditableText)).textInputAction, TextInputAction.send);
+    });
+
+    testWidgets('number kind asks for a digit keyboard, stays visible and can be cleared', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController(text: '50000');
+      await tester.pumpWidget(
+        host(IlchonTextField(label: '금액', kind: IlchonTextFieldKind.number, controller: controller, clearLabel: '지우기')),
+      );
+
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.keyboardType, TextInputType.number);
+      expect(editable.obscureText, isFalse);
+      expect(editable.maxLines, 1);
+      await tester.tap(find.byTooltip('지우기'));
+      await tester.pump();
+      expect(controller.text, isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('decimal kind asks for a signed decimal keyboard and stays visible', (tester) async {
+      final controller = TextEditingController(text: '-1.5');
+      await tester.pumpWidget(
+        host(IlchonTextField(label: '프리미엄', kind: IlchonTextFieldKind.decimal, controller: controller)),
+      );
+
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.keyboardType, const TextInputType.numberWithOptions(decimal: true, signed: true));
+      expect(editable.obscureText, isFalse);
+      expect(find.byTooltip('지우기'), findsOneWidget);
+    });
+
+    testWidgets('pin and words kinds show no clear button', (tester) async {
+      for (final kind in [IlchonTextFieldKind.pin, IlchonTextFieldKind.words]) {
+        await tester.pumpWidget(
+          host(IlchonTextField(label: '입력', kind: kind, controller: TextEditingController(text: '1'))),
+        );
+        expect(find.byTooltip('지우기'), findsNothing, reason: '$kind');
+      }
+    });
+  });
+
+  group('IlchonGroupRow semantics', () {
+    testWidgets('reads the title together with the value and subtitle', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IlchonGroupRow(title: '받는 일촌', valueText: '3명', onTap: () {}),
+              IlchonGroupRow(title: '테마', valueText: '어두운 테마', subtitle: '화면 스타일', onTap: () {}),
+              IlchonGroupRow(title: '언어', valueText: '', onTap: () {}),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.bySemanticsLabel('받는 일촌, 3명'), findsOneWidget);
+      expect(find.bySemanticsLabel('테마, 어두운 테마, 화면 스타일'), findsOneWidget);
+      expect(find.bySemanticsLabel('언어'), findsOneWidget);
+      expect(find.text('받는 일촌'), findsOneWidget);
+      expect(find.text('3명'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('an explicit semanticLabel wins', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(IlchonGroupRow(title: '테마', valueText: '라이트', semanticLabel: '테마 바꾸기', onTap: () {})),
+      );
+      expect(find.bySemanticsLabel('테마 바꾸기'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  group('reduced motion', () {
+    Widget segmented({required bool disableAnimations}) => host(
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: disableAnimations),
+          child: IlchonSegmentedControl<String>(
+            segments: const [
+              IlchonSegment(value: 'light', label: '라이트'),
+              IlchonSegment(value: 'dark', label: '다크'),
+            ],
+            selected: 'light',
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('the segmented thumb moves instantly when animations are turned off', (tester) async {
+      await tester.pumpWidget(segmented(disableAnimations: true));
+      expect(tester.widget<AnimatedAlign>(find.byType(AnimatedAlign)).duration, Duration.zero);
+
+      await tester.pumpWidget(segmented(disableAnimations: false));
+      expect(tester.widget<AnimatedAlign>(find.byType(AnimatedAlign)).duration, IlchonMotion.durationBase);
+    });
+  });
+
+  group('IlchonApp.router locale', () {
+    const supported = [Locale('ko'), Locale('en'), Locale('ja')];
+
+    Future<Locale?> resolvedLocale(WidgetTester tester, {Locale? locale}) async {
+      final delegate = _LocaleProbeDelegate();
+      await tester.pumpWidget(
+        IlchonApp.router(
+          routerDelegate: delegate,
+          routeInformationParser: const _UriParser(),
+          localizationsDelegates: const [],
+          supportedLocales: supported,
+          locale: locale,
+        ),
+      );
+      return delegate.locale;
+    }
+
+    testWidgets('follows a supported device language when no locale is given', (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('ja', 'JP')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      expect(await resolvedLocale(tester), const Locale('ja'));
+    });
+
+    testWidgets('falls back to Korean for an unsupported device language', (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('fr', 'FR')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      expect(await resolvedLocale(tester), const Locale('ko'));
+    });
+
+    testWidgets('an explicit locale overrides the device language', (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('ja', 'JP')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      expect(await resolvedLocale(tester, locale: const Locale('en')), const Locale('en'));
     });
   });
 
@@ -559,7 +723,7 @@ void main() {
         expect(find.text('테마'), findsOneWidget);
         expect(find.text('라이트'), findsOneWidget);
         expect(find.text('데이터 삭제'), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel('테마'));
+        await tester.tap(find.bySemanticsLabel('테마, 라이트, 화면 스타일'));
         await tester.pumpAndSettle();
         expect(taps, 1, reason: '$brightness');
         expect(tester.takeException(), isNull);
@@ -669,4 +833,29 @@ void main() {
       handle.dispose();
     });
   });
+}
+
+final class _LocaleProbeDelegate extends RouterDelegate<Object> with ChangeNotifier {
+  Locale? locale;
+
+  @override
+  Widget build(BuildContext context) => Builder(
+    builder: (context) {
+      locale = Localizations.localeOf(context);
+      return const SizedBox.shrink();
+    },
+  );
+
+  @override
+  Future<bool> popRoute() => SynchronousFuture(false);
+
+  @override
+  Future<void> setNewRoutePath(Object configuration) => SynchronousFuture(null);
+}
+
+final class _UriParser extends RouteInformationParser<Object> {
+  const _UriParser();
+
+  @override
+  Future<Object> parseRouteInformation(RouteInformation routeInformation) => SynchronousFuture(routeInformation.uri);
 }

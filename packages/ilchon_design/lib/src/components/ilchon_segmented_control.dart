@@ -28,6 +28,7 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
     final count = segments.length;
     final selectedIndex = segments.indexWhere((segment) => segment.value == selected);
     final thumbX = count <= 1 || selectedIndex < 0 ? 0.0 : -1 + 2 * selectedIndex / (count - 1);
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : IlchonMotion.durationBase;
     return DecoratedBox(
       decoration: BoxDecoration(color: colors.segmentedBg, borderRadius: BorderRadius.circular(IlchonRadius.md)),
       child: Padding(
@@ -38,7 +39,7 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
               Positioned.fill(
                 child: AnimatedAlign(
                   alignment: Alignment(thumbX, 0),
-                  duration: IlchonMotion.durationBase,
+                  duration: duration,
                   curve: IlchonMotion.easingOut,
                   child: FractionallySizedBox(
                     widthFactor: 1 / count,
@@ -68,7 +69,7 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
                             height: IlchonSize.controlMd - IlchonSpace.space4,
                             child: Center(
                               child: AnimatedDefaultTextStyle(
-                                duration: IlchonMotion.durationBase,
+                                duration: duration,
                                 curve: IlchonMotion.easingOut,
                                 style: theme.text.body2.copyWith(
                                   color: segment.value == selected
