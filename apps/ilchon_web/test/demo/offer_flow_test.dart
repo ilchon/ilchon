@@ -55,8 +55,8 @@ void main() {
   // These tests read the Korean copy; the test device is en-US by default.
   setUp(() {
     final dispatcher = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
-    dispatcher.localeTestValue = const Locale('ko');
-    addTearDown(dispatcher.clearLocaleTestValue);
+    dispatcher.localesTestValue = const [Locale('ko')];
+    addTearDown(dispatcher.clearLocalesTestValue);
   });
   testWidgets('the board opens my posted offer, and changing the amount shows the new amount on the board', (
     tester,

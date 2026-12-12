@@ -6,8 +6,8 @@ void main() {
   // These tests read the Korean copy; the test device is en-US by default.
   setUp(() {
     final dispatcher = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
-    dispatcher.localeTestValue = const Locale('ko');
-    addTearDown(dispatcher.clearLocaleTestValue);
+    dispatcher.localesTestValue = const [Locale('ko')];
+    addTearDown(dispatcher.clearLocalesTestValue);
   });
   testWidgets('single-tab-blocked shows the existing notice and retries through reload', (tester) async {
     var reloads = 0;
