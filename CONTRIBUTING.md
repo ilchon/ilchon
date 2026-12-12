@@ -76,6 +76,8 @@ feat(room): show the trade amount on the room card
 
 ## Checks before opening a pull request
 
+Use the [test guide](TESTING.md) to find the smallest check for your change, run the full checks, and report what a reviewer can reproduce.
+
 - `pnpm check:dart` and `pnpm check:flutter` pass. Both are also steps of `pnpm check`.
 - The checks `check` and `pr-format` must pass before a pull request can be merged. The `check` job runs `pnpm install --frozen-lockfile`, `pnpm check` and `pnpm build`, using the Node version in `.node-version`.
 - `pnpm e2e`, `pnpm e2e:link-late` and `pnpm e2e:ui` use real relays and are not in CI. Run them by hand when a change touches relays or screens.
