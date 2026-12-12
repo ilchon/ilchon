@@ -18,7 +18,7 @@ ContactRenaming? contactRenamingOf(IlchonCore core) {
 /// What a core offers when a contact can be deleted on this device.
 abstract interface class ContactDeleting {
   /// Removes [peer] and stops sharing future offers with them. Returns whether it succeeded.
-  Future<bool> deleteContact(PeerId peer);
+  Future<bool> remove(PeerId peer);
 }
 
 /// The deleting capability [core] offers, or null.
