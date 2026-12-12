@@ -731,6 +731,41 @@ void main() {
     expect(d.state.awaitingPop, isFalse);
   });
 
+  for (final tab in [NavTab.board, NavTab.contacts]) {
+    test('opening a room replaces connect in history and returns to $tab', () {
+      final d = started(place: MemoPlace(tab: tab));
+      expect(d.open(LayerKind.connect), const Push('connect'));
+      final afterConnect = d.state;
+
+      // The connect entry can be replaced immediately, even within the push lock.
+      d.send(const TapOpen(LayerKind.room), d.clock + 10);
+      expect(d.command, const Replace('room'));
+      expect(d.state.layers, [LayerKind.room]);
+      expect(d.state.tab, tab);
+      expect(d.state.serial, afterConnect.serial);
+      expect(d.state.ownedEntries, afterConnect.ownedEntries);
+      expect(d.state.lastPushAt, afterConnect.lastPushAt);
+      expect(d.state.awaitingPop, isFalse);
+
+      expect(d.close(LayerKind.room), const Back());
+      expect(d.pop(0, null), const None());
+      expect(d.state.layers, isEmpty);
+      expect(d.state.tab, tab);
+
+      expect(d.pop(1, 'room'), const None());
+      expect(d.state.layers, [LayerKind.room]);
+    });
+  }
+
+  test('opening a room while connect is closing waits for browser history', () {
+    final d = stacked([LayerKind.connect]);
+    expect(d.close(LayerKind.connect), const Back());
+    expect(d.open(LayerKind.room), const None());
+    expect(d.state.layers, [LayerKind.connect]);
+    expect(d.pop(0, null), const None());
+    expect(d.state.layers, isEmpty);
+  });
+
   test('NAV-28 a covering overlay changes nothing: popstates close layers and never push', () {
     // The overlay itself is not an event of the reducer. Its whole effect is that the next steps are plain
     // popstates, so the walk below is what the adapter feeds while it is shown.

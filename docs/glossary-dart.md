@@ -9,12 +9,12 @@ ilchon의 업무 용어, Dart 식별자, 화면 문구를 한곳에서 맞춘다
 
 ## 1. 업무 용어 ↔ Dart 식별자 ↔ 화면 문구
 
-| 업무 용어 | 뜻 | Dart 식별자 | 화면 문구 (한 / 영) |
+| 업무 용어 | 뜻 | Dart 식별자 | 화면 문구 (한 / 영, 일본어 표기는 해당 행에 병기) |
 |---|---|---|---|
 | 일촌 | 직접 만나 서로 QR을 찍은 상대 | `PeerId`, `PeerRelation`, `ActiveContact`, `DeletedPeer`, `Stranger` | 일촌 / contact(s) |
 | 역할 | 두 공개키의 크기로 정해지는 방 만들기 순서 | `PeerRole.lower`·`PeerRole.higher` | 화면에 없음 |
-| 연결하기 | QR을 보여 주고 찍어 일촌이 되는 일 | `ConnectPayload`, `ConnectPhase` | 연결하기 / Connect |
-| 거래방 | 한 일촌과의 대화·거래 공간 | `RoomId`, `ChannelState`, `ChannelBoundBy`, `ReopenWait` | 거래방 / trade room |
+| 일촌 추가 | 직접 만나 서로의 QR을 찍어 일촌이 되는 일 | `ConnectPayload`, `ConnectPhase` | 일촌 추가 / Add contact / つながりを追加 |
+| 거래방 | 한 일촌과의 대화·거래 공간 | `RoomId`, `ChannelState`, `ChannelBoundBy`, `ReopenWait` | 대화방 / chat |
 | 조건(오퍼) | 사거나 파는 금액·통화·수수료·결제 수단 | `MyOffer`, `ContactOffer`(`NoOffer`·`ShownOffer`·`GoneOffer`) | 조건 / offer |
 | 올리기·내리기 | 내 조건을 알리거나 거둠 | `OfferNotice` | 올리기·내리기 / Post·Withdraw |
 | 대상 | 내 조건을 받을 일촌 | `OfferAudienceEntry`, `AudienceState` | 화면에 없음 |
@@ -29,7 +29,7 @@ ilchon의 업무 용어, Dart 식별자, 화면 문구를 한곳에서 맞춘다
 | 중계 서버 | 암호화된 메시지를 전달하는 Nostr 서버 | `NetworkStatus`, `cleanRelayList`, `validateChosenRelayUrl`, `RelayWarning`, `RelayListError`, `AppSettings` | 중계 서버 / relay |
 | 지원 기록 | 문제를 알릴 때 복사하는 기록 | `SupportLogBuffer`, `AllowedSupportEvent`, `scrubSupportText` | 지원 로그 / support log |
 
-그 밖의 말: 삽니다·팝니다(Buying·Selling), 구매자·판매자(buyer·seller), 게시판(Board), 시세(market price), 수수료(시세 대비 %, fee), 지갑(wallet), 계좌이체(bank transfer).
+그 밖의 말은 삽니다·팝니다(Buying·Selling), 구매자·판매자(buyer·seller), 조건 목록(Offers), 시세(market price), 수수료(시세 대비 %, fee), 지갑(wallet), 계좌이체(bank transfer)다.
 
 ## 2. 아키텍처의 말 가두기 규칙
 
@@ -60,7 +60,7 @@ ilchon의 업무 용어, Dart 식별자, 화면 문구를 한곳에서 맞춘다
 
 ## 3. 상태와 불변식
 
-### 연결하기
+### 일촌 추가
 
 - 단계(`ConnectPhase`): `ConnectIdle` → `ConnectShowing` 또는 `ConnectScanned` → `ConnectLinking` → `ConnectDone` | `ConnectFailed` | `ConnectAlreadyLinked`.
 - QR의 코드는 한 번만 쓴다. 화면에 30초 보이고 120초까지 받아들인다.

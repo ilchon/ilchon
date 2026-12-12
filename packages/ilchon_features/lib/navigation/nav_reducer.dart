@@ -359,6 +359,14 @@ Map<int, List<LayerKind>> _withRemembered(Map<int, List<LayerKind>> existing, in
   if (s.layers.isNotEmpty && s.layers.last == e.kind) return (s, const None());
 
   final spec = specOfKind(e.kind);
+  if (s.layers.isNotEmpty && s.layers.last == spec.replaces) {
+    final layers = List<LayerKind>.unmodifiable([...s.layers.take(s.layers.length - 1), e.kind]);
+    final next = s._withInternal(
+      layers: layers,
+      rememberedStacks: _withRemembered(s._rememberedStacks, s.serial, layers),
+    );
+    return (next, Replace(spec.token));
+  }
   if (!_canOpenFrom(s, spec)) return (s, const None());
 
   // Setup screens share one history entry so completing setup leaves nothing to step back into.

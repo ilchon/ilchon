@@ -4,6 +4,10 @@
   "@audienceFailed": {
     "description": "조건 목록, 조건 올리기"
   },
+  "audienceImmediateNote": "스위치를 바꾸면 현재 올린 조건과 다음 조건에 바로 적용돼요.",
+  "@audienceImmediateNote": {
+    "description": "받는 일촌을 변경하는 시점 안내"
+  },
   "audienceIntro": "켜 둔 일촌에게만 내 조건 알림이 가요",
   "@audienceIntro": {
     "description": "조건 목록, 조건 올리기"
@@ -108,6 +112,10 @@
   "@boardCheckingTitle": {
     "description": "조건 목록, 조건 올리기"
   },
+  "boardChooseViewers": "받을 일촌 선택",
+  "@boardChooseViewers": {
+    "description": "조건을 받을 일촌 선택 버튼"
+  },
   "boardColBuy": "구매",
   "@boardColBuy": {
     "description": "조건 목록, 조건 올리기"
@@ -116,11 +124,11 @@
   "@boardColSell": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardConnect": "연결하기",
+  "boardConnect": "일촌 추가",
   "@boardConnect": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardConnectFirst": "먼저 일촌 연결하기",
+  "boardConnectFirst": "일촌 추가",
   "@boardConnectFirst": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -148,7 +156,7 @@
   "@boardEmptyBody": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardEmptyNoContacts": "직접 만나 일촌을 연결해요.\n조건을 올리면 고른 일촌에게 내 조건이 전달돼요.",
+  "boardEmptyNoContacts": "직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n조건을 올리면 고른 일촌에게 전달돼요.",
   "@boardEmptyNoContacts": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -208,13 +216,17 @@
   "@boardMyEmpty": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardNoContacts": "아직 일촌이 없어요.\n직접 만나 연결한 일촌에게만 조건을 보낼 수 있어요.",
+  "boardNoContacts": "아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 조건을 보낼 수 있어요.",
   "@boardNoContacts": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardNoContactsTitle": "먼저 일촌을 연결해요",
+  "boardNoContactsTitle": "아직 일촌이 없어요",
   "@boardNoContactsTitle": {
     "description": "조건 목록, 조건 올리기"
+  },
+  "boardOfferEditNotice": "바뀐 조건은 내가 고른 일촌에게 다시 전달돼요.",
+  "@boardOfferEditNotice": {
+    "description": "조건 수정 시 다시 전달되는 범위 안내"
   },
   "boardOfferMeta": "{side} · {currency}",
   "@boardOfferMeta": {
@@ -251,7 +263,7 @@
   "@boardOnlyOnchain": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardOpenRoomHint": "눌러서 거래 방 열기",
+  "boardOpenRoomHint": "눌러서 대화방 열기",
   "@boardOpenRoomHint": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -439,7 +451,7 @@
   "@boardSellerHintOnchain": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardSendSending": "{count}개 방으로 보내는 중이에요",
+  "boardSendSending": "일촌 {count}명에게 보내는 중이에요",
   "@boardSendSending": {
     "description": "조건 목록, 조건 올리기",
     "placeholders": {
@@ -532,7 +544,7 @@
       }
     }
   },
-  "boardStatusNoContacts": "등록됨 · 일촌 연결 필요",
+  "boardStatusNoContacts": "등록됨 · 일촌 추가 필요",
   "@boardStatusNoContacts": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -548,7 +560,7 @@
   "@boardSubmitNew": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardTitle": "게시판",
+  "boardTitle": "조건 목록",
   "@boardTitle": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -560,15 +572,15 @@
   "@boardUpdated": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardViewersAdd": "일촌을 추가해 주세요. 아직 이 매물을 볼 일촌이 없어요.",
+  "boardViewersAdd": "일촌을 추가하면 내 조건을 보낼 수 있어요.",
   "@boardViewersAdd": {
     "description": "매물을 볼 일촌 안내"
   },
-  "boardViewersChoose": "보는 사람을 골라 주세요. 아직 이 매물을 볼 일촌이 없어요.",
+  "boardViewersChoose": "받을 일촌 선택",
   "@boardViewersChoose": {
     "description": "매물을 볼 일촌 안내"
   },
-  "boardViewersCount": "이 매물을 볼 일촌 {count}명",
+  "boardViewersCount": "받을 일촌 {count}명",
   "@boardViewersCount": {
     "description": "매물을 볼 일촌 안내",
     "placeholders": {
@@ -589,7 +601,7 @@
   "@boardWithdraw": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardWithdrawBody": "내 조건을 받은 일촌의 게시판에서도 사라져요",
+  "boardWithdrawBody": "내 조건을 받은 일촌의 조건 목록에서도 사라져요.",
   "@boardWithdrawBody": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -605,11 +617,19 @@
   "@boardWithdrawn": {
     "description": "조건 목록, 조건 올리기"
   },
-  "connectAlreadyBody": "상대가 아직 내 QR을 찍지 않았다면 보여 주세요",
+  "boardZeroContactsBody": "직접 만나 QR을 찍어 일촌을 추가하면 서로 조건을 주고받고 거래할 수 있어요.",
+  "@boardZeroContactsBody": {
+    "description": "조건 목록에서 일촌이 없을 때의 안내"
+  },
+  "boardZeroContactsTitle": "아직 추가한 일촌이 없어요",
+  "@boardZeroContactsTitle": {
+    "description": "조건 목록에서 일촌이 없을 때의 제목"
+  },
+  "connectAlreadyBody": "상대가 아직 내 QR을 찍지 않았다면 내 QR을 보여 주세요.",
   "@connectAlreadyBody": {
     "description": "연결(QR)"
   },
-  "connectAlreadyTitle": "이미 추가되어 있어요",
+  "connectAlreadyTitle": "이미 일촌이에요",
   "@connectAlreadyTitle": {
     "description": "연결(QR)"
   },
@@ -677,11 +697,11 @@
   "@connectCopyFailed": {
     "description": "연결(QR)"
   },
-  "connectDoneBody": "이제 서로 올린 거래 조건을 주고받고 대화방에서 거래할 수 있어요",
+  "connectDoneBody": "이제 서로 조건을 주고받고 대화방에서 거래할 수 있어요.",
   "@connectDoneBody": {
     "description": "연결(QR)"
   },
-  "connectDoneTitle": "연결됐어요",
+  "connectDoneTitle": "일촌을 추가했어요",
   "@connectDoneTitle": {
     "description": "연결(QR)"
   },
@@ -689,11 +709,11 @@
   "@connectErrExpired": {
     "description": "연결(QR)"
   },
-  "connectErrInvalid": "일촌 QR이 아니에요.\n상대의 일촌 화면에 뜬 QR을 찍어 주세요.",
+  "connectErrInvalid": "일촌 추가용 QR이 아니에요.\n상대의 일촌 추가 화면에 뜬 QR을 찍어 주세요.",
   "@connectErrInvalid": {
     "description": "연결(QR)"
   },
-  "connectErrNetwork": "연결하지 못했어요.\n인터넷 연결을 확인하고 다시 시도해 주세요.",
+  "connectErrNetwork": "인터넷 연결을 확인하고 다시 시도해 주세요.",
   "@connectErrNetwork": {
     "description": "연결(QR)"
   },
@@ -705,7 +725,7 @@
   "@connectErrSelf": {
     "description": "연결(QR)"
   },
-  "connectErrTimeout": "시간이 지나 연결이 끊겼어요.\n서로 QR을 다시 찍어 주세요.",
+  "connectErrTimeout": "시간이 지났어요.\n서로의 새 QR을 찍어 주세요.",
   "@connectErrTimeout": {
     "description": "연결(QR)"
   },
@@ -713,7 +733,7 @@
   "@connectErrUnknown": {
     "description": "연결(QR)"
   },
-  "connectFailedTitle": "연결하지 못했어요",
+  "connectFailedTitle": "일촌을 추가하지 못했어요",
   "@connectFailedTitle": {
     "description": "연결(QR)"
   },
@@ -721,15 +741,19 @@
   "@connectGoMine": {
     "description": "연결(QR)"
   },
-  "connectLead": "직접 만난 자리에서 서로의 QR을 한 번씩 찍어야 연결돼요",
+  "connectJumpPaste": "코드 직접 입력하기",
+  "@connectJumpPaste": {
+    "description": "상대 코드 입력란으로 이동하는 버튼"
+  },
+  "connectLead": "직접 만나 서로의 QR을 찍어 주세요.",
   "@connectLead": {
     "description": "연결(QR)"
   },
-  "connectLinking": "연결하는 중이에요",
+  "connectLinking": "일촌을 추가하고 있어요",
   "@connectLinking": {
     "description": "연결(QR)"
   },
-  "connectLinkingBody": "상대가 아직 내 QR을 찍지 않았다면 지금 보여 주세요.\n화면은 닫지 말아 주세요.",
+  "connectLinkingBody": "상대가 아직 내 QR을 찍지 않았다면 지금 보여 주세요.\n추가가 끝날 때까지 기다려 주세요.",
   "@connectLinkingBody": {
     "description": "연결(QR)"
   },
@@ -737,7 +761,11 @@
   "@connectMineHint": {
     "description": "연결(QR)"
   },
-  "connectNameHelper": "이 이름은 내 휴대폰에만 저장돼요.\n상대는 볼 수 없어요.",
+  "connectMyQrImageLabel": "일촌 추가용 내 QR 코드",
+  "@connectMyQrImageLabel": {
+    "description": "일촌 추가 화면에 표시되는 내 QR 이미지의 접근성 이름"
+  },
+  "connectNameHelper": "나만 보는 이름이에요.\n일촌 목록을 복구하면 이름도 함께 돌아와요.",
   "@connectNameHelper": {
     "description": "연결(QR)"
   },
@@ -749,11 +777,15 @@
   "@connectNamePlaceholder": {
     "description": "연결(QR)"
   },
+  "connectNameSaveFailed": "일촌은 추가됐지만 이름을 저장하지 못했어요.\n일촌 정보에서 다시 입력해 주세요.",
+  "@connectNameSaveFailed": {
+    "description": "일촌 추가 성공 뒤 이름 저장 실패 안내"
+  },
   "connectNoCamera": "카메라가 안 될 때",
   "@connectNoCamera": {
     "description": "연결(QR)"
   },
-  "connectPaste": "코드 붙여넣기",
+  "connectPaste": "코드 직접 입력하기",
   "@connectPaste": {
     "description": "연결(QR)"
   },
@@ -761,11 +793,11 @@
   "@connectPasteEmpty": {
     "description": "연결(QR)"
   },
-  "connectPasteHelper": "상대가 복사해 준 코드를 붙여넣어도 돼요",
+  "connectPasteHelper": "상대가 복사한 코드를 붙여넣어 주세요.",
   "@connectPasteHelper": {
     "description": "연결(QR)"
   },
-  "connectPasteLabel": "카메라가 없나요?",
+  "connectPasteLabel": "상대 코드",
   "@connectPasteLabel": {
     "description": "연결(QR)"
   },
@@ -773,7 +805,7 @@
   "@connectPastePlaceholder": {
     "description": "연결(QR)"
   },
-  "connectPasteSubmit": "이 코드로 연결",
+  "connectPasteSubmit": "일촌 추가",
   "@connectPasteSubmit": {
     "description": "연결(QR)"
   },
@@ -802,7 +834,7 @@
   "@connectSaveFailed": {
     "description": "연결(QR)"
   },
-  "connectScanDone": "상대 QR을 찍었어요.\n이제 내 QR을 보여 주세요.",
+  "connectScanDone": "상대 QR을 확인했어요.\n이제 내 QR을 보여 주세요.",
   "@connectScanDone": {
     "description": "연결(QR)"
   },
@@ -814,9 +846,17 @@
   "@connectScanPlaceholder": {
     "description": "연결(QR)"
   },
-  "connectScannedHint": "상대가 내 QR을 찍으면 연결돼요",
+  "connectScannedHint": "상대가 내 QR을 찍으면 일촌 목록에 추가돼요.",
   "@connectScannedHint": {
     "description": "연결(QR)"
+  },
+  "connectShareOfferHelp": "켜면 방금 추가한 일촌에게 현재 내 조건을 바로 보내요. 나중에 ‘받는 일촌’에서도 바꿀 수 있어요.",
+  "@connectShareOfferHelp": {
+    "description": "일촌 추가 시 조건 공유 스위치 설명"
+  },
+  "connectShareOfferTitle": "지금 올린 내 조건도 보내기",
+  "@connectShareOfferTitle": {
+    "description": "일촌을 추가할 때 현재 조건을 함께 보낼지 고르는 스위치"
   },
   "connectSkip": "나중에 할게요",
   "@connectSkip": {
@@ -850,7 +890,7 @@
   "@connectTabScan": {
     "description": "연결(QR)"
   },
-  "connectTitle": "연결하기",
+  "connectTitle": "일촌 추가",
   "@connectTitle": {
     "description": "연결(QR)"
   },
@@ -862,13 +902,21 @@
   "@connectWaitingPeer": {
     "description": "연결(QR)"
   },
-  "connectWaitingPeerBody": "이 화면을 닫아도, 상대 앱이 확인하면 자동으로 연결되고 일촌 목록에 나타나요.\n상대 쪽에서 연결하지 못했다면 서로 QR을 다시 찍어 주세요.",
+  "connectWaitingPeerBody": "이 화면을 닫아도, 상대가 확인하면 일촌 목록에 추가돼요.\n추가되지 않으면 서로의 새 QR을 찍어 주세요.",
   "@connectWaitingPeerBody": {
     "description": "연결(QR)"
+  },
+  "contactsActiveTradesTitle": "진행 중인 대화방",
+  "@contactsActiveTradesTitle": {
+    "description": "일촌 탭의 진행 중인 대화 목록 제목"
   },
   "contactsAddName": "이름을 붙여 주세요",
   "@contactsAddName": {
     "description": "일촌 목록"
+  },
+  "contactsAudienceFailed": "조건 공유 설정을 바꾸지 못했어요",
+  "@contactsAudienceFailed": {
+    "description": "일촌 상세에서 조건 공유 설정 변경 실패 안내"
   },
   "contactsBadgeReopening": "다시 여는 중",
   "@contactsBadgeReopening": {
@@ -890,7 +938,7 @@
   "@contactsChannelReopening": {
     "description": "일촌 목록"
   },
-  "contactsConnect": "연결하기",
+  "contactsConnect": "일촌 추가",
   "@contactsConnect": {
     "description": "일촌 목록"
   },
@@ -907,7 +955,11 @@
   "@contactsDelete": {
     "description": "일촌 목록"
   },
-  "contactsDeleteBody": "상대에게는 알리지 않아요. 다시 연결하려면 직접 만나 QR을 서로 찍어야 해요.\n정말 삭제하시겠어요?",
+  "contactsDeleteAction": "일촌 삭제",
+  "@contactsDeleteAction": {
+    "description": "일촌 상세의 삭제 버튼"
+  },
+  "contactsDeleteBody": "상대에게 알리지 않고 앞으로 내 조건을 보내지 않아요. 이미 받은 조건은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.",
   "@contactsDeleteBody": {
     "description": "일촌 목록"
   },
@@ -915,9 +967,13 @@
   "@contactsDeleteConfirm": {
     "description": "일촌 목록"
   },
-  "contactsDeleteFailed": "삭제하지 못했어요",
+  "contactsDeleteFailed": "일촌을 삭제하지 못했어요",
   "@contactsDeleteFailed": {
     "description": "일촌 목록"
+  },
+  "contactsDeleteSuccess": "일촌을 삭제했어요",
+  "@contactsDeleteSuccess": {
+    "description": "일촌 삭제 성공 안내"
   },
   "contactsDeleteTitle": "일촌 삭제",
   "@contactsDeleteTitle": {
@@ -927,15 +983,15 @@
   "@contactsDeleted": {
     "description": "일촌 목록"
   },
-  "contactsEmptyBody": "일촌은 직접 만나서만 만들 수 있어요.\n서로의 QR을 한 번씩 찍으면 연결돼요.",
+  "contactsEmptyBody": "직접 만나 서로의 QR을 찍어 일촌을 추가해요.",
   "@contactsEmptyBody": {
     "description": "일촌 목록"
   },
-  "contactsEmptyTitle": "아직 연결한 사람이 없어요",
+  "contactsEmptyTitle": "아직 일촌이 없어요",
   "@contactsEmptyTitle": {
     "description": "일촌 목록"
   },
-  "contactsIntro": "직접 만나 서로 QR을 찍은 사람만 여기에 있어요",
+  "contactsIntro": "직접 만나 추가한 일촌을 볼 수 있어요.",
   "@contactsIntro": {
     "description": "일촌 목록"
   },
@@ -948,7 +1004,7 @@
       }
     }
   },
-  "contactsNameHelper": "이 이름은 내 휴대폰에만 저장돼요.\n상대는 볼 수 없어요.",
+  "contactsNameHelper": "나만 보는 이름이에요.\n일촌 목록을 복구하면 이름도 함께 돌아와요.",
   "@contactsNameHelper": {
     "description": "일촌 목록"
   },
@@ -1056,7 +1112,7 @@
   "@contactsSheetTitle": {
     "description": "일촌 목록"
   },
-  "contactsSince": "{date}부터 연결",
+  "contactsSince": "{date}에 추가",
   "@contactsSince": {
     "description": "일촌 목록",
     "placeholders": {
@@ -1073,7 +1129,11 @@
   "@contactsUnnamed": {
     "description": "일촌 목록"
   },
-  "homeActionConnect": "일촌 연결",
+  "contactsUnreadBadge": "새 메시지",
+  "@contactsUnreadBadge": {
+    "description": "이 기기에서 아직 보지 않은 메시지 표시"
+  },
+  "homeActionConnect": "일촌 추가",
   "@homeActionConnect": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
@@ -1104,6 +1164,10 @@
   "installCopyLink": "링크 복사",
   "@installCopyLink": {
     "description": "설치 안내"
+  },
+  "installCopyUrlFallback": "복사하지 못했어요. 주소창에서 현재 주소를 직접 복사해 주세요.",
+  "@installCopyUrlFallback": {
+    "description": "설치 링크를 복사할 수 없을 때의 대안"
   },
   "installGateBody": "ilchon은 휴대폰에서 쓰는 앱이에요.\n휴대폰 카메라로 QR을 찍어서 열어 주세요.",
   "@installGateBody": {
@@ -1165,9 +1229,13 @@
   "@installLinkCopied": {
     "description": "설치 안내"
   },
-  "installLinkCopyFailed": "복사하지 못했어요. 화면의 주소를 직접 입력해 주세요.",
+  "installLinkCopyFailed": "복사하지 못했어요. 주소창에서 현재 주소를 직접 복사해 주세요.",
   "@installLinkCopyFailed": {
     "description": "설치 안내"
+  },
+  "installManualStepsPrimary": "브라우저 메뉴에서 ‘홈 화면에 추가’를 눌러 설치해 주세요.",
+  "@installManualStepsPrimary": {
+    "description": "브라우저에서 앱을 수동 설치하는 방법"
   },
   "lockAppName": "ilchon",
   "@lockAppName": {
@@ -1189,7 +1257,7 @@
   "@lockChoosePasskey": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockChoosePasskeyHelp": "이 휴대폰의 패스키로 잠가요.\n패스키를 지우면 초기화하고 12단어로 복구해야 해요.",
+  "lockChoosePasskeyHelp": "이 기기의 패스키로 잠가요.\n패스키를 지우면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해야 해요.",
   "@lockChoosePasskeyHelp": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1197,7 +1265,7 @@
   "@lockChoosePin": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockChoosePinHelp": "이 휴대폰에서는 얼굴 인식이나 지문 잠금을 쓸 수 없어요.\nPIN을 잊으면 초기화하고 12단어로 복구해야 해요.",
+  "lockChoosePinHelp": "이 기기에서는 얼굴 인식이나 지문 잠금을 쓸 수 없어요.\nPIN을 잊으면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해야 해요.",
   "@lockChoosePinHelp": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1221,7 +1289,7 @@
   "@lockErrCancelled": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockErrCorrupt": "저장된 키가 손상됐어요.\n초기화한 뒤 12단어로 복구해 주세요.",
+  "lockErrCorrupt": "저장된 키가 손상됐어요.\n이 기기의 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.",
   "@lockErrCorrupt": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1270,7 +1338,7 @@
   "@lockErrPrf": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockErrPrfUnlock": "이 휴대폰에서 패스키를 읽지 못했어요.\n패스키를 쓸 수 없다면 초기화한 뒤 12단어로 복구해 주세요.",
+  "lockErrPrfUnlock": "이 기기에서 패스키를 읽지 못했어요.\n패스키를 쓸 수 없다면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.",
   "@lockErrPrfUnlock": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1278,7 +1346,7 @@
   "@lockErrReauth": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockErrResetFailed": "초기화를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.",
+  "lockErrResetFailed": "앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.",
   "@lockErrResetFailed": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1314,7 +1382,7 @@
   "@lockNext": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockPasskeyMissingHint": "패스키를 지웠다면 초기화한 뒤 12단어로 복구해 주세요",
+  "lockPasskeyMissingHint": "패스키를 지웠다면 이 기기의 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.",
   "@lockPasskeyMissingHint": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1330,7 +1398,7 @@
   "@lockPathRestore": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockPathRestoreHelp": "키와 일촌 목록을 복구해요.\n지난 대화와 올린 조건은 돌아오지 않아요.",
+  "lockPathRestoreHelp": "키와 백업한 일촌을 복구해요.\n대화와 조건은 돌아오지 않아요.",
   "@lockPathRestoreHelp": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1354,23 +1422,23 @@
   "@lockReauthPinBody": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockResetBody": "이 휴대폰의 키와 일촌, 대화가 모두 삭제돼요.\n12단어가 있으면 키와 일촌 목록은 복구할 수 있지만, 지난 대화는 돌아오지 않아요.",
+  "lockResetBody": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.",
   "@lockResetBody": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockResetConfirm": "모두 삭제",
+  "lockResetConfirm": "앱 데이터 삭제",
   "@lockResetConfirm": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockResetFailed": "초기화하지 못했어요",
+  "lockResetFailed": "앱 데이터를 삭제하지 못했어요",
   "@lockResetFailed": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockResetLink": "이 휴대폰 초기화",
+  "lockResetLink": "이 기기의 일촌 앱 데이터 삭제",
   "@lockResetLink": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockResetTitle": "이 휴대폰을 초기화할까요?",
+  "lockResetTitle": "이 기기의 일촌 앱 데이터를 삭제할까요?",
   "@lockResetTitle": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1499,7 +1567,7 @@
   "@lockWordsTitle": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "pinForgotLink": "비밀번호가 기억나지 않나요?",
+  "pinForgotLink": "PIN을 잊으셨나요?",
   "@pinForgotLink": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1668,6 +1736,14 @@
       }
     }
   },
+  "roomDoneCheckBuyer": "입금 보낸 내역과 비트코인을 받은 지갑 내역을 다시 확인해 주세요.",
+  "@roomDoneCheckBuyer": {
+    "description": "구매자가 거래 완료 표시 전에 확인할 내역"
+  },
+  "roomDoneCheckSeller": "계좌 입금 금액·입금자명과 비트코인 전송 완료 여부를 확인해 주세요.",
+  "@roomDoneCheckSeller": {
+    "description": "판매자가 거래 완료 표시 전에 확인할 내역"
+  },
   "roomDoneCompleted": "두 사람 모두 완료로 표시했어요.\n거래가 끝났어요.",
   "@roomDoneCompleted": {
     "description": "거래방"
@@ -1676,9 +1752,17 @@
   "@roomDoneConfirm": {
     "description": "거래방"
   },
+  "roomDoneConfirmShort": "완료로 표시",
+  "@roomDoneConfirmShort": {
+    "description": "금액은 본문에서 따로 보여 주는 거래 완료 버튼"
+  },
   "roomDoneConsequence": "내 남은 금액 차감",
   "@roomDoneConsequence": {
     "description": "거래방"
+  },
+  "roomDoneDeductMine": "확인하면 내 조건의 남은 금액에서 차감돼요.",
+  "@roomDoneDeductMine": {
+    "description": "내 조건으로 진행한 거래의 금액 차감 안내"
   },
   "roomDoneErrPositive": "0보다 큰 금액을 입력해 주세요",
   "@roomDoneErrPositive": {
@@ -1706,11 +1790,27 @@
       }
     }
   },
-  "roomDoneNotice1": "이 앱은 돈을 옮기지 않아요.\n원화·달러·엔화는 계좌이체로, 비트코인은 각자의 라이트닝 지갑으로 직접 주고받아요.",
+  "roomDoneMismatchStatus": "금액이 서로 달라요 (내 입력 {mine} / 상대 입력 {peer}). 대화로 맞춰 주세요.",
+  "@roomDoneMismatchStatus": {
+    "description": "서로 완료로 표시한 금액이 다를 때의 상태",
+    "placeholders": {
+      "mine": {
+        "type": "String"
+      },
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "roomDoneMyConfirmedLabel": "내가 확인할 거래 금액",
+  "@roomDoneMyConfirmedLabel": {
+    "description": "거래 완료를 확인할 금액의 입력란 이름"
+  },
+  "roomDoneNotice1": "이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.",
   "@roomDoneNotice1": {
     "description": "거래방"
   },
-  "roomDoneNotice1Onchain": "이 앱은 돈을 옮기지 않아요.\n원화·달러·엔화는 계좌이체로, 비트코인은 각자의 비트코인 지갑으로 직접 주고받아요.",
+  "roomDoneNotice1Onchain": "이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.",
   "@roomDoneNotice1Onchain": {
     "description": "거래방"
   },
@@ -1727,6 +1827,15 @@
   "@roomDoneOk": {
     "description": "거래방"
   },
+  "roomDonePeerMarkedLabel": "상대가 표시한 금액: {amount}",
+  "@roomDonePeerMarkedLabel": {
+    "description": "상대가 완료로 표시한 거래 금액",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "roomDoneSellerFirst": "비트코인을 보낸 뒤에 눌러 주세요.\n누르면 지금 받을 곳이 비활성화돼요.",
   "@roomDoneSellerFirst": {
     "description": "거래방"
@@ -1739,9 +1848,30 @@
   "@roomDoneWaiting": {
     "description": "거래방"
   },
-  "roomEmptyBody": "거래 금액과 가격을 정한 뒤, 비트코인을 받을 사람이 라이트닝 인보이스를 보내 주세요.",
+  "roomDoneWaitingStatus": "내가 {amount} 완료로 표시했어요 · 상대 확인을 기다리고 있어요",
+  "@roomDoneWaitingStatus": {
+    "description": "내가 완료를 표시한 뒤 상대 확인을 기다리는 상태",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "roomDraftHint": "미리 채워진 첫 인사예요. 바로 보내거나 고쳐서 보낼 수 있어요.",
+  "@roomDraftHint": {
+    "description": "대화 입력창에 미리 채운 초안 설명"
+  },
+  "roomEmptyBody": "대화를 시작해 보세요.\n거래 금액과 결제 방식을 정해 주세요.",
   "@roomEmptyBody": {
     "description": "거래방"
+  },
+  "roomEmptyEither": "대화를 시작해 보세요.\n조건에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.",
+  "@roomEmptyEither": {
+    "description": "결제 방식을 고를 수 있는 거래의 빈 대화방 안내"
+  },
+  "roomEmptyOnchain": "대화를 시작해 보세요.\n상대 온체인 주소를 받거나 내 주소를 보낼 수 있어요.",
+  "@roomEmptyOnchain": {
+    "description": "온체인만 허용하는 거래의 빈 대화방 안내"
   },
   "roomEmptyTitle": "아직 대화가 없어요",
   "@roomEmptyTitle": {
@@ -1916,7 +2046,7 @@
   "@roomInvShowQr": {
     "description": "거래방"
   },
-  "roomInvWalletNotFound": "지갑 앱을 찾지 못했어요",
+  "roomInvWalletNotFound": "지갑 앱이 열렸는지 확인할 수 없어요.\n다시 시도하기 전에 지갑에서 송금 내역을 확인해 주세요.",
   "@roomInvWalletNotFound": {
     "description": "지갑 앱 열기 실패 안내"
   },
@@ -1932,7 +2062,7 @@
   "@roomInvoiceReceived": {
     "description": "거래방"
   },
-  "roomInvoiceShared": "인보이스 메시지를 보냈어요.\n결제 여부는 지갑에서 확인해 주세요.",
+  "roomInvoiceShared": "지갑에서 만든 라이트닝 인보이스나 받을 온체인 주소를 붙여넣어 주세요.",
   "@roomInvoiceShared": {
     "description": "거래방"
   },
@@ -1996,6 +2126,10 @@
   "@roomNextSteps": {
     "description": "거래방"
   },
+  "roomNoBasisHint": "먼저 거래 기준 조건을 고르거나 채팅으로 금액과 방식을 합의해 주세요.",
+  "@roomNoBasisHint": {
+    "description": "거래에 사용할 조건이 정해지지 않은 경우의 안내"
+  },
   "roomNoRate": "시세가 없어요.\n거래할 sats와 가격을 채팅에서 직접 정해 주세요.",
   "@roomNoRate": {
     "description": "거래방"
@@ -2007,6 +2141,10 @@
   "roomOnchainLabel": "온체인 주소",
   "@roomOnchainLabel": {
     "description": "거래방"
+  },
+  "roomOpeningLoading": "대화방을 여는 중이에요",
+  "@roomOpeningLoading": {
+    "description": "대화방을 열 때의 로딩 상태"
   },
   "roomPartialDone": "완료 금액을 차감했어요.\n남은 금액은 새로 조건을 맞춰 거래해 주세요.",
   "@roomPartialDone": {
@@ -2058,6 +2196,30 @@
       }
     }
   },
+  "roomReceiveEmbeddedAmount": "붙여넣은 요청에 담긴 금액으로 보낼게요.",
+  "@roomReceiveEmbeddedAmount": {
+    "description": "받을 곳을 공유할 때 붙여넣은 요청에 담긴 금액을 쓴다는 안내"
+  },
+  "roomReceiveMethodMismatchLightning": "이 거래 조건은 라이트닝만 받아요. 라이트닝 인보이스를 붙여넣어 주세요.",
+  "@roomReceiveMethodMismatchLightning": {
+    "description": "라이트닝만 허용하는 조건에 다른 방식을 입력했을 때의 오류"
+  },
+  "roomReceiveMethodMismatchOnchain": "이 거래 조건은 온체인만 받아요. 온체인 주소를 붙여넣어 주세요.",
+  "@roomReceiveMethodMismatchOnchain": {
+    "description": "온체인만 허용하는 조건에 다른 방식을 입력했을 때의 오류"
+  },
+  "roomReceivePromptBoth": "지갑에서 만든 라이트닝 인보이스나 받을 온체인 주소를 붙여넣어 주세요.",
+  "@roomReceivePromptBoth": {
+    "description": "두 결제 방식을 모두 허용하는 받기 화면의 입력 안내"
+  },
+  "roomReceivePromptLightning": "지갑에서 만든 라이트닝 인보이스를 붙여넣어 주세요.",
+  "@roomReceivePromptLightning": {
+    "description": "라이트닝 받기 화면의 입력 안내"
+  },
+  "roomReceivePromptOnchain": "지갑에서 만든 받을 온체인 주소를 붙여넣어 주세요.",
+  "@roomReceivePromptOnchain": {
+    "description": "온체인 받기 화면의 입력 안내"
+  },
   "roomReopenAt": "연결을 다시 여는 중이에요.\n{time}쯤 다시 이어져요.",
   "@roomReopenAt": {
     "description": "거래방",
@@ -2075,11 +2237,11 @@
   "@roomReopenSoon": {
     "description": "거래방"
   },
-  "roomReqAddressHint": "bc1… 주소 또는 라이트닝 인보이스",
+  "roomReqAddressHint": "라이트닝 인보이스 또는 온체인 주소",
   "@roomReqAddressHint": {
     "description": "거래방"
   },
-  "roomReqAddressLabel": "받을 주소",
+  "roomReqAddressLabel": "비트코인 받을 곳",
   "@roomReqAddressLabel": {
     "description": "거래방"
   },
@@ -2111,7 +2273,7 @@
   "@roomReqErrAddrUnsupported": {
     "description": "거래방"
   },
-  "roomReqErrBadAddress": "비트코인 메인넷 주소가 아니에요",
+  "roomReqErrBadAddress": "비트코인 메인넷 온체인 주소를 확인해 주세요.",
   "@roomReqErrBadAddress": {
     "description": "거래방"
   },
@@ -2139,11 +2301,11 @@
   "@roomReqErrRefused": {
     "description": "거래방"
   },
-  "roomReqErrReused": "이 방에서 이미 보낸 주소예요.\n지갑에서 새 주소를 받아 주세요.",
+  "roomReqErrReused": "이 대화방에서 이미 보낸 주소예요.\n지갑에서 새 주소를 받아 주세요.",
   "@roomReqErrReused": {
     "description": "거래방"
   },
-  "roomReqErrRoom": "지금은 이 거래방으로 보낼 수 없어요.\n잠시 뒤 다시 눌러 주세요.",
+  "roomReqErrRoom": "지금은 이 대화방으로 보낼 수 없어요.\n잠시 뒤 다시 시도해 주세요.",
   "@roomReqErrRoom": {
     "description": "거래방"
   },
@@ -2248,6 +2410,14 @@
   "roomSatsUnit": "sats",
   "@roomSatsUnit": {
     "description": "거래방"
+  },
+  "roomSelectOfferMine": "내 조건으로 진행",
+  "@roomSelectOfferMine": {
+    "description": "내 조건을 거래 기준으로 선택하는 버튼"
+  },
+  "roomSelectOfferTheirs": "일촌 조건으로 진행",
+  "@roomSelectOfferTheirs": {
+    "description": "일촌 조건을 거래 기준으로 선택하는 버튼"
   },
   "roomSell": "판매",
   "@roomSell": {
@@ -2523,6 +2693,10 @@
   "@roomUSD": {
     "description": "거래방"
   },
+  "roomUnavailableBody": "이 일촌의 대화방을 열 수 없어요. 일촌 목록으로 돌아가 다시 확인해 주세요.",
+  "@roomUnavailableBody": {
+    "description": "대화방을 열 수 없을 때의 복귀 안내"
+  },
   "roomUnnamed": "이름 없는 일촌",
   "@roomUnnamed": {
     "description": "거래방"
@@ -2530,6 +2704,14 @@
   "roomVerifyName": "입금자명이 상대 본인인지 꼭 확인해 주세요",
   "@roomVerifyName": {
     "description": "거래방"
+  },
+  "roomWalletOpenUncertain": "지갑 앱이 열렸는지 확인할 수 없어요.\n지갑에서 먼저 송금 내역을 확인한 뒤 다시 시도하거나 주소를 복사해 주세요.",
+  "@roomWalletOpenUncertain": {
+    "description": "지갑 앱 열기 결과를 확인할 수 없을 때의 안내"
+  },
+  "roomWalletRetryOpen": "다시 열기",
+  "@roomWalletRetryOpen": {
+    "description": "지갑 앱을 다시 여는 버튼"
   },
   "roomWriteAccount": "계좌 메시지 쓰기",
   "@roomWriteAccount": {
@@ -2554,6 +2736,10 @@
   "settingsCopyFailed": "복사하지 못했어요",
   "@settingsCopyFailed": {
     "description": "설정"
+  },
+  "settingsHideKey": "공개키 숨기기",
+  "@settingsHideKey": {
+    "description": "공개키를 접는 버튼"
   },
   "settingsLanguage": "언어",
   "@settingsLanguage": {
@@ -2587,7 +2773,7 @@
   "@settingsLnChecking": {
     "description": "설정"
   },
-  "settingsLnConfirmBody": "앱이 이 지갑 서비스에 직접 요청해 주소를 확인하고, 거래방에서 인보이스를 받을 때도 여기에 요청해요. 그 서비스는 내 IP 주소와 요청 시각, 금액을 봐요.\n라이트닝 주소는 일촌에게 보내지 않아요.",
+  "settingsLnConfirmBody": "앱이 이 지갑 서비스에 직접 요청해 주소를 확인하고, 대화방에서 인보이스를 받을 때도 여기에 요청해요. 그 서비스는 내 IP 주소와 요청 시각, 금액을 봐요.\n라이트닝 주소는 일촌에게 보내지 않아요.",
   "@settingsLnConfirmBody": {
     "description": "설정"
   },
@@ -2615,7 +2801,7 @@
   "@settingsLnErrUnreachable": {
     "description": "설정"
   },
-  "settingsLnHelper": "지갑 앱에 있는 이름@도메인 주소예요.\n넣어 두면 거래방에서 인보이스를 앱이 받아와요.",
+  "settingsLnHelper": "지갑 앱에 있는 이름@도메인 주소예요.\n넣어 두면 대화방에서 인보이스를 앱이 받아와요.",
   "@settingsLnHelper": {
     "description": "설정"
   },
@@ -2895,7 +3081,7 @@
   "@settingsRelaysEmpty": {
     "description": "설정"
   },
-  "settingsRelockHelp": "앱을 이 시간보다 오래 떠나 있으면 다시 잠겨요.\n잠금을 풀면 보던 화면으로 돌아와요.",
+  "settingsRelockHelp": "앱을 떠난 뒤 설정한 시간이 지나면 다시 잠겨요.\n잠금을 풀고 최근 보던 흐름으로 돌아갈 수 있어요.",
   "@settingsRelockHelp": {
     "description": "설정"
   },
@@ -2916,35 +3102,39 @@
   "@settingsRelockTitle": {
     "description": "설정"
   },
-  "settingsReset": "이 휴대폰 초기화",
+  "settingsReset": "이 기기의 일촌 앱 데이터 삭제",
   "@settingsReset": {
     "description": "설정"
   },
-  "settingsResetBody": "키와 일촌, 대화가 모두 삭제돼요.\n12단어가 있으면 키와 일촌 목록은 복구할 수 있지만, 지난 대화는 돌아오지 않아요.",
+  "settingsResetBody": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.",
   "@settingsResetBody": {
     "description": "설정"
   },
-  "settingsResetConfirm": "모두 삭제",
+  "settingsResetConfirm": "앱 데이터 삭제",
   "@settingsResetConfirm": {
     "description": "설정"
   },
-  "settingsResetFailed": "초기화하지 못했어요",
+  "settingsResetFailed": "앱 데이터를 삭제하지 못했어요",
   "@settingsResetFailed": {
     "description": "설정"
   },
-  "settingsResetFailedTabs": "초기화를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.",
+  "settingsResetFailedTabs": "앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.",
   "@settingsResetFailedTabs": {
     "description": "설정"
   },
-  "settingsResetHelp": "이 휴대폰의 키, 일촌, 대화, 내 조건을 모두 삭제해요",
+  "settingsResetHelp": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.",
   "@settingsResetHelp": {
     "description": "설정"
   },
-  "settingsResetTitle": "이 휴대폰을 초기화할까요?",
+  "settingsResetTitle": "이 기기의 일촌 앱 데이터를 삭제할까요?",
   "@settingsResetTitle": {
     "description": "설정"
   },
-  "settingsSecAbout": "알아둘 점",
+  "settingsRevealKey": "공개키 보기",
+  "@settingsRevealKey": {
+    "description": "공개키를 펼치는 버튼"
+  },
+  "settingsSecAbout": "앱 정보",
   "@settingsSecAbout": {
     "description": "설정"
   },
@@ -2952,7 +3142,7 @@
   "@settingsSecAdvanced": {
     "description": "설정"
   },
-  "settingsSecDanger": "초기화",
+  "settingsSecDanger": "앱 데이터 삭제",
   "@settingsSecDanger": {
     "description": "설정"
   },
@@ -3000,7 +3190,7 @@
   "@settingsSeeTitle": {
     "description": "설정"
   },
-  "settingsSupportBody": "문제가 생기면 기록을 복사해 만든 사람에게 보내 주세요.\n앱이 스스로 보내지 않고, 기록에는 거래와 일촌 내용 없이 앱 버전과 오류 같은 기술 정보만 담겨요.",
+  "settingsSupportBody": "문제가 생기면 기록을 복사해 전달해 주세요.\n앱이 스스로 보내지 않고, 기록에는 거래와 일촌 내용 없이 앱 상태와 연결 상태 같은 기술 정보만 담겨요.",
   "@settingsSupportBody": {
     "description": "설정"
   },
@@ -3049,6 +3239,18 @@
   "@settingsWordsSheetWarn": {
     "description": "설정"
   },
+  "setupLeaveDiscardRestoreBody": "처음으로 돌아가면 복구한 내용을 다시 입력해야 해요.",
+  "@setupLeaveDiscardRestoreBody": {
+    "description": "복구 설정을 중단하면 복구 정보를 다시 입력해야 한다는 안내"
+  },
+  "setupLeaveDiscardTitle": "지금 돌아가면 입력 내용이 사라져요",
+  "@setupLeaveDiscardTitle": {
+    "description": "설정 중 시작 화면으로 돌아가기 전 확인창 제목"
+  },
+  "setupLeaveDiscardWordsBody": "처음으로 돌아가면 방금 확인한 12단어는 더 이상 사용할 수 없어요.",
+  "@setupLeaveDiscardWordsBody": {
+    "description": "새 키 설정을 중단하면 생성한 12단어가 남지 않는다는 안내"
+  },
   "setupRestoreContinue": "이대로 이어가기",
   "@setupRestoreContinue": {
     "description": "설정(복원)"
@@ -3065,7 +3267,7 @@
   "@setupRestoreDamagedTitle": {
     "description": "Damaged backup notice title"
   },
-  "setupRestoreFoundBody": "PIN을 정하면 예전 일촌이 돌아와요.\n돌아온 일촌은 내 거래 조건이 가지 않도록 꺼진 채로 시작해요.",
+  "setupRestoreFoundBody": "PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 조건 공유가 꺼져 있어요.",
   "@setupRestoreFoundBody": {
     "description": "설정(복원)"
   },
@@ -3073,7 +3275,7 @@
   "@setupRestoreFoundTitle": {
     "description": "설정(복원)"
   },
-  "setupRestoreNetworkBody": "중계 서버에 닿지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n확인 없이 이어가면 일촌은 돌아오지 않아요.",
+  "setupRestoreNetworkBody": "백업을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n확인 없이 이어가면 일촌은 돌아오지 않아요.",
   "@setupRestoreNetworkBody": {
     "description": "설정(복원)"
   },
@@ -3089,7 +3291,7 @@
   "@setupRestoreNewerTitle": {
     "description": "Newer backup notice title"
   },
-  "setupRestoreNothingBody": "이 12단어로 만든 백업이 중계 서버에 없어요.\n이대로 이어가면 같은 키로 새로 시작하고, 일촌은 다시 직접 만나야 해요.",
+  "setupRestoreNothingBody": "이 12단어로 만든 백업을 찾지 못했어요.\n계속하면 같은 키로 시작해요. 직접 만났을 때 ‘일촌 추가’에서 서로의 QR을 다시 찍어 주세요.",
   "@setupRestoreNothingBody": {
     "description": "설정(복원)"
   },
@@ -3108,6 +3310,10 @@
   "setupRestoreSearchingBody": "중계 서버에서 이 12단어로 만든 백업이 있는지 확인해요.\n화면을 닫지 말고 잠시만 기다려 주세요.",
   "@setupRestoreSearchingBody": {
     "description": "설정(복원)"
+  },
+  "setupWalletSeparateNote": "일촌에서 안전하게 대화할 내 키를 만들어요. 비트코인 송금·보관에는 별도 지갑 앱이 필요해요.",
+  "@setupWalletSeparateNote": {
+    "description": "일촌 키와 비트코인 지갑의 용도를 구분하는 안내"
   },
   "shellBanner": "초기 버전 · 실제 거래는 본인 책임",
   "@shellBanner": {
@@ -3189,7 +3395,7 @@
   "@shellIntroTitle": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellOfflineBanner": "인터넷에 연결되어 있지 않아요. 연결되면 메시지를 보내고 받아요.",
+  "shellOfflineBanner": "오프라인이에요. 연결이 돌아온 뒤 실패한 메시지는 다시 보내 주세요.",
   "@shellOfflineBanner": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
@@ -3197,7 +3403,7 @@
   "@shellReload": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellReplacedBody": "이 휴대폰에서 계속 쓰려면 초기화한 뒤 12단어로 다시 복구해 주세요.\n내가 복구한 적이 없다면 12단어가 새었을 수 있어요.",
+  "shellReplacedBody": "이 기기에서 계속 쓰려면 일촌 앱 데이터를 삭제한 뒤 12단어로 다시 복구해 주세요.\n내가 복구한 적이 없다면 12단어가 새었을 수 있어요.",
   "@shellReplacedBody": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
@@ -3209,19 +3415,19 @@
   "@shellReplacedTitle": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellResetFailedAgain": "이번에도 끝내지 못했어요.\n다른 탭을 모두 닫았는지 확인해 주세요.",
+  "shellResetFailedAgain": "앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 모두 닫았는지 확인해 주세요.",
   "@shellResetFailedAgain": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellResetFailedBody": "이 휴대폰의 데이터 일부가 아직 남아 있어요.\n다른 탭을 닫고 다시 초기화해 주세요.",
+  "shellResetFailedBody": "이 기기에 일촌 앱 데이터 일부가 남아 있어요.\n다른 탭을 닫고 다시 삭제해 주세요.",
   "@shellResetFailedBody": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellResetFailedTitle": "초기화를 끝내지 못했어요",
+  "shellResetFailedTitle": "앱 데이터 삭제를 끝내지 못했어요",
   "@shellResetFailedTitle": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellResetRetry": "다시 초기화",
+  "shellResetRetry": "삭제 다시 시도",
   "@shellResetRetry": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
@@ -3237,7 +3443,7 @@
   "@shellSplashSlow": {
     "description": "사전 밖 문구(오류 화면, 불러오는 화면, 거래방 시스템 줄)"
   },
-  "shellStorageDamagedBody": "이 휴대폰에 저장된 내용이 손상됐어요.\n초기화한 뒤 12단어로 복구해 주세요.",
+  "shellStorageDamagedBody": "이 기기에 저장된 일촌 앱 데이터가 손상됐어요.\n앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.",
   "@shellStorageDamagedBody": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
@@ -3253,11 +3459,11 @@
   "@shellStorageQuotaTitle": {
     "description": "Storage quota notice title"
   },
-  "shellStorageReset": "초기화하기",
+  "shellStorageReset": "앱 데이터 삭제",
   "@shellStorageReset": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellStorageResetFailed": "저장 공간을 초기화하지 못했어요.\n다시 초기화해 주세요.",
+  "shellStorageResetFailed": "앱 데이터를 삭제하지 못했어요.\n다시 시도해 주세요.",
   "@shellStorageResetFailed": {
     "description": "손상된 저장 공간을 초기화하지 못했을 때 보여 주는 안내"
   },
@@ -3277,7 +3483,7 @@
   "@shellStoreNewerTitle": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellTabBoard": "게시판",
+  "shellTabBoard": "조건 목록",
   "@shellTabBoard": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },

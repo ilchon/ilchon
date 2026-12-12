@@ -81,6 +81,7 @@ final class LayerSpec {
     required this.parents,
     required this.restoreFrom,
     required this.fallbackParent,
+    this.replaces,
   });
 
   final LayerKind kind;
@@ -89,6 +90,9 @@ final class LayerSpec {
   final List<Parent> parents;
   final RestoreSource restoreFrom;
   final FallbackParent fallbackParent;
+
+  /// The top layer this route may replace in its current history entry.
+  final LayerKind? replaces;
 }
 
 const List<Parent> _allTabs = [TabParent(NavTab.board), TabParent(NavTab.contacts), TabParent(NavTab.settings)];
@@ -104,6 +108,7 @@ const List<LayerSpec> routeTable = [
     parents: [..._allTabs, LayerParent(LayerKind.contactSheet)],
     restoreFrom: RestoreSource.memoPlace,
     fallbackParent: FallbackParent.memoTabOrBoard,
+    replaces: LayerKind.connect,
   ),
   LayerSpec(
     kind: LayerKind.connect,

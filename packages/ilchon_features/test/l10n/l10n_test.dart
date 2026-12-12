@@ -88,7 +88,13 @@ Map<String, ({String text, List<String> expectedSubstrings})> _renderAllParamete
   'roomDoneAsk': (text: l10n.roomDoneAsk('50,000'), expectedSubstrings: const ['50,000']),
   'roomDoneErrTooMuch': (text: l10n.roomDoneErrTooMuch('100,000'), expectedSubstrings: const ['100,000']),
   'roomDoneHelper': (text: l10n.roomDoneHelper('100,000'), expectedSubstrings: const ['100,000']),
+  'roomDoneMismatchStatus': (
+    text: l10n.roomDoneMismatchStatus('50,000', '75,000'),
+    expectedSubstrings: const ['50,000', '75,000'],
+  ),
   'roomDoneNotice2': (text: l10n.roomDoneNotice2('Minsu'), expectedSubstrings: const ['Minsu']),
+  'roomDonePeerMarkedLabel': (text: l10n.roomDonePeerMarkedLabel('50,000'), expectedSubstrings: const ['50,000']),
+  'roomDoneWaitingStatus': (text: l10n.roomDoneWaitingStatus('50,000'), expectedSubstrings: const ['50,000']),
   'roomFee': (text: l10n.roomFee('+2%'), expectedSubstrings: const ['+2%']),
   'roomInvExpiresAt': (text: l10n.roomInvExpiresAt('14:30'), expectedSubstrings: const ['14:30']),
   'roomInvFiat': (text: l10n.roomInvFiat('50,000'), expectedSubstrings: const ['50,000']),
@@ -159,6 +165,14 @@ void main() {
     expect(enMessages.keys.toSet(), koMessages.keys.toSet());
     expect(jaMessages.keys.toSet(), koMessages.keys.toSet());
 
+    final sorted = koMessages.keys.toList()..sort();
+    expect(koArb.keys, [
+      '@@locale',
+      for (final key in sorted) ...[key, '@$key'],
+    ]);
+    expect(enMessages.keys, sorted);
+    expect(jaMessages.keys, sorted);
+
     for (final key in koMessages.keys) {
       final koText = koMessages[key]!;
       final enText = enMessages[key]!;
@@ -193,6 +207,22 @@ void main() {
           final phSpec = phEntry.value as Map<String, dynamic>;
           expect(phSpec['type'], anyOf('String', 'int'), reason: 'unexpected type for $key.${phEntry.key}');
         }
+      }
+    }
+  });
+
+  test('relay terminology stays in settings and existing privacy, restore, and connection notices', () {
+    final relayWord = RegExp('중계|relay', caseSensitive: false);
+    for (final locale in const ['ko', 'en']) {
+      for (final MapEntry(:key, :value) in _messagesOf(_readArb(locale)).entries) {
+        if (key.startsWith('settings') ||
+            key.startsWith('setupRestore') ||
+            key.startsWith('shellConn') ||
+            key == 'contactsNostrPrivacy' ||
+            key == 'shellIntro3') {
+          continue;
+        }
+        expect(value, isNot(matches(relayWord)), reason: '$locale.$key uses relay terminology');
       }
     }
   });

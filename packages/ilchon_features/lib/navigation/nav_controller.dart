@@ -21,7 +21,7 @@ class NavController extends ChangeNotifier {
 
   NavState get state => _state;
 
-  /// A user tap on something that opens [kind].
+  /// Opens [kind] from a user tap, replacing the current layer where the route allows it.
   void open(LayerKind kind) => _dispatch(TapOpen(kind));
 
   /// Any in-app way of closing the top layer [kind].

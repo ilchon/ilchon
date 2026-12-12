@@ -22,6 +22,14 @@ void main() {
     expect(routeTable, isNotEmpty);
   });
 
+  test('opening a room replaces connect while keeping a valid parent', () {
+    expect(routeTable.where((row) => row.replaces != null).map((row) => row.kind), [LayerKind.room]);
+    final room = _row(LayerKind.room);
+    expect(room.replaces, LayerKind.connect);
+    expect(room.parents, containsAll(_row(LayerKind.connect).parents));
+    expect(room.parents, isNot(contains(const LayerParent(LayerKind.connect))));
+  });
+
   test('ROUTE-03 parents and fallbacks are valid and the rows are the agreed ones', () {
     expect(routeTable, isNotEmpty);
     final kindsInTable = routeTable.map((row) => row.kind).toSet();
