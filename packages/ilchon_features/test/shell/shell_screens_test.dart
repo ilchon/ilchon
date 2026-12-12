@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/connect/qr_view.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/l10n/generated/app_localizations.dart';
@@ -29,6 +30,25 @@ void main() {
       expect(find.text(_l10n.installIosWarn), findsOneWidget);
       await tester.tap(find.text(_l10n.installIosContinue));
       expect(skipped, 1);
+    });
+
+    testWidgets('the guidance follows the chosen dark appearance', (tester) async {
+      await _phone(tester);
+      final theme = IlchonThemeController(IlchonAppearance.dark);
+      addTearDown(theme.dispose);
+      await tester.pumpWidget(
+        InstallGuidanceApp(
+          kind: InstallScreenKind.iosAddToHome,
+          link: 'https://x.test/',
+          onContinue: () {},
+          themeController: theme,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final title = find.text(_l10n.installIosTitle);
+      expect(title, findsOneWidget);
+      expect(IlchonTheme.of(tester.element(title)).colors.brightness, Brightness.dark);
     });
 
     testWidgets('Android offers the install button and the manual way', (tester) async {

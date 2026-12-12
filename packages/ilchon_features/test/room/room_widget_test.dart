@@ -145,6 +145,7 @@ Future<ValueNotifier<ReferenceRates>> _host(
   RoomDrafts? drafts,
   ReferenceRates rates = const ReferenceRates({Currency.krw: 100000000}),
   Instant? now,
+  IlchonThemeMode themeMode = IlchonThemeMode.light,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -168,6 +169,7 @@ Future<ValueNotifier<ReferenceRates>> _host(
           routeInformationParser: const IlchonRouteParser(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          themeMode: themeMode,
         ),
       ),
     ),
@@ -782,6 +784,57 @@ void main() {
       await tester.tap(find.text(_l10n.roomDoneConfirm));
       await tester.pumpAndSettle();
       expect(core.done, [1050]);
+    });
+  });
+
+  testWidgets('the back button in the room bar closes the room', (tester) async {
+    final events = <NavEvent>[];
+    await _host(tester, _FakeCore([]), RoomScreen(dispatch: events.add, copy: (_) async => true));
+    expect(find.text('Mina'), findsOneWidget);
+    expect(find.bySemanticsIdentifier(IlchonCloseButton.semanticsIdentifier), findsOneWidget);
+    await tester.tap(find.byTooltip(_l10n.lockBack));
+    expect(events, [const Close(LayerKind.room)]);
+  });
+
+  group('in the dark theme', () {
+    testWidgets('the room draws its bubbles, payment card and actions', (tester) async {
+      final core = _FakeCore(
+        [_chat('1', 'here you go $_oldInvoice'), _chat('2', 'thanks', mine: true)],
+        theirOffer: _offer(),
+        paymentCard: (lineId: '1', part: 0),
+      );
+      await _host(
+        tester,
+        core,
+        RoomScreen(dispatch: (_) {}, copy: (_) async => true, openLink: (_) async => true),
+        themeMode: IlchonThemeMode.dark,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('thanks'), findsOneWidget);
+      expect(find.text(_l10n.roomInvLabel), findsOneWidget);
+      expect(find.text(_l10n.roomSend), findsOneWidget);
+    });
+
+    testWidgets('the receive sheet draws its fields and the previewed card', (tester) async {
+      final core = _FakeCore([], theirOffer: _offer());
+      await _host(tester, core, ReceiveSheet(dispatch: (_) {}), themeMode: IlchonThemeMode.dark);
+      await tester.tap(find.text(_l10n.roomReqPreset(formatMoney(500000, Currency.krw))));
+      await tester.enterText(_field(1), _address);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(_l10n.roomOnchainLabel), findsOneWidget);
+      expect(find.text(_l10n.roomReqSend), findsOneWidget);
+    });
+
+    testWidgets('the done sheet draws its question and both answers', (tester) async {
+      final core = _FakeCore([], theirOffer: _offer());
+      await _host(tester, core, DoneSheet(dispatch: (_) {}), themeMode: IlchonThemeMode.dark);
+      await tester.enterText(find.byType(EditableText), '1000');
+      await tester.tap(find.text(_l10n.roomDoneConfirm));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(_l10n.roomDoneConfirm), findsOneWidget);
+      expect(find.text(_l10n.uiCancel), findsOneWidget);
     });
   });
 

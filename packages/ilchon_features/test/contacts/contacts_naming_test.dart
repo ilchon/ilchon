@@ -118,6 +118,7 @@ Future<void> _host(
   required List<NavEvent> events,
   PeerFocus? focus,
   QrEncode? qr,
+  IlchonThemeMode themeMode = IlchonThemeMode.light,
 }) async {
   tester.view.physicalSize = const Size(390, 1200);
   tester.view.devicePixelRatio = 1;
@@ -132,6 +133,7 @@ Future<void> _host(
       ],
       child: IlchonApp.router(
         routerDelegate: _Delegate(screen(events.add)),
+        themeMode: themeMode,
         routeInformationParser: const IlchonRouteParser(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -150,6 +152,21 @@ ContactView _contact(PeerId peer, String name, {ChannelView channel = ChannelVie
     ContactView(peer: peer, name: name, since: _now, channel: channel, restored: restored);
 
 void main() {
+  testWidgets('contacts renders in dark mode', (tester) async {
+    await _host(
+      tester,
+      core: _FakeCore(),
+      events: [],
+      themeMode: IlchonThemeMode.dark,
+      screen: (dispatch) => ContactsTab(dispatch: dispatch),
+    );
+
+    expect(find.text(_l10n.contactsIntro), findsOneWidget);
+    expect(find.text(_l10n.contactsEmptyTitle), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
   group('contacts search and naming', () {
     testWidgets('the name field filters the list and says when nobody matches', (tester) async {
       final core = _FakeCore();

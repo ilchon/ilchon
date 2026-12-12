@@ -8,6 +8,7 @@ import '../../settings/settings_view_models.dart' show copyToClipboard;
 import '../../setup/setup_frame.dart';
 import '../../setup/setup_view_models.dart' show CopyText;
 import '../single_screen_app.dart';
+import '../theme_controller.dart';
 
 /// Which guidance the person sees before the app opens.
 enum InstallScreenKind {
@@ -38,6 +39,7 @@ final class InstallGuidanceApp extends StatelessWidget {
     this.onInstall,
     this.qrEncode,
     this.copy = copyToClipboard,
+    this.themeController,
   });
 
   final InstallScreenKind kind;
@@ -47,9 +49,13 @@ final class InstallGuidanceApp extends StatelessWidget {
   final QrEncode? qrEncode;
   final CopyText copy;
 
+  /// The appearance the person chose; null draws the light default.
+  final IlchonThemeController? themeController;
+
   @override
   Widget build(BuildContext context) => SingleScreenApp(
     pageKey: 'install-${kind.name}',
+    themeController: themeController,
     child: InstallGuidanceScreen(
       kind: kind,
       link: link,

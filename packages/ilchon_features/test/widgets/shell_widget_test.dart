@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 
@@ -18,6 +19,7 @@ Future<void> _pumpShell(
   SetupHarness h, {
   required bool hasIdentity,
   required List<int> reloads,
+  IlchonThemeController? themeController,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -34,6 +36,7 @@ Future<void> _pumpShell(
       controller: controller,
       history: history,
       reloading: reloadWhenVaultCloses(h.lock, () => reloads.add(reloads.length + 1)),
+      themeController: themeController,
       screens: ScreenTable(
         root: (context, tab) => const Directionality(textDirection: TextDirection.ltr, child: Text(_room)),
         layers: {LayerKind.setupStart: (context) => StartScreen(dispatch: h.dispatch)},
@@ -43,8 +46,14 @@ Future<void> _pumpShell(
   await tester.pumpAndSettle();
 }
 
-Future<void> _type(WidgetTester tester, String text) async {
-  await tester.enterText(find.byType(EditableText).first, text);
+final _keypad = find.byType(IlchonPinPad);
+
+/// Taps [pin] on the unlock keypad; the sixth digit sends it.
+Future<void> _type(WidgetTester tester, String pin) async {
+  for (final digit in pin.split('')) {
+    await tester.tap(find.descendant(of: _keypad, matching: find.text(digit)));
+    await tester.pump();
+  }
   await tester.pumpAndSettle();
 }
 
@@ -56,9 +65,24 @@ void main() {
     final reloads = <int>[];
     await _pumpShell(tester, h, hasIdentity: true, reloads: reloads);
 
-    expect(find.text(_l10n.lockUnlock), findsOneWidget);
+    expect(_keypad, findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
     expect(find.text(_room), findsNothing);
     expect(reloads, isEmpty);
+  });
+
+  testWidgets('the chosen dark appearance draws the unlock screen dark', (tester) async {
+    final h = await SetupHarness.open();
+    await h.lock.create(goodPin, initial: const []);
+    h.lock.lock();
+    final theme = IlchonThemeController(IlchonAppearance.dark);
+    addTearDown(theme.dispose);
+    await _pumpShell(tester, h, hasIdentity: true, reloads: <int>[], themeController: theme);
+
+    expect(IlchonTheme.of(tester.element(_keypad)).colors.brightness, Brightness.dark);
+    theme.setAppearance(IlchonAppearance.light);
+    await tester.pumpAndSettle();
+    expect(IlchonTheme.of(tester.element(_keypad)).colors.brightness, Brightness.light);
   });
 
   testWidgets('the right PIN returns to the router', (tester) async {
@@ -69,12 +93,10 @@ void main() {
     await _pumpShell(tester, h, hasIdentity: true, reloads: reloads);
 
     await _type(tester, goodPin);
-    await tester.tap(find.text(_l10n.lockUnlock));
-    await tester.pumpAndSettle();
 
     expect(h.lock.state, isA<Unlocked>());
     expect(find.text(_room), findsOneWidget);
-    expect(find.text(_l10n.lockUnlock), findsNothing);
+    expect(_keypad, findsNothing);
     expect(reloads, isEmpty);
   });
 
@@ -86,8 +108,6 @@ void main() {
     await _pumpShell(tester, h, hasIdentity: true, reloads: reloads);
 
     await _type(tester, otherPin);
-    await tester.tap(find.text(_l10n.lockUnlock));
-    await tester.pumpAndSettle();
 
     expect(find.text(_l10n.lockErrWrongPin), findsOneWidget);
     expect(reloads, isEmpty);
@@ -116,7 +136,6 @@ void main() {
     await _pumpShell(tester, h, hasIdentity: true, reloads: reloads);
 
     await _type(tester, goodPin);
-    await tester.tap(find.text(_l10n.lockUnlock));
     await tester.pumpWidget(
       SingleScreenApp(
         pageKey: 'crash',
@@ -146,7 +165,7 @@ void main() {
     final reloads = <int>[];
     await _pumpShell(tester, h, hasIdentity: true, reloads: reloads);
 
-    await tester.tap(find.text(_l10n.lockResetLink));
+    await tester.tap(find.text(_l10n.pinForgotLink));
     await tester.pumpAndSettle();
     await tester.tap(find.text(_l10n.lockResetConfirm));
     await tester.pumpAndSettle();

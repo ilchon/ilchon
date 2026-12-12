@@ -43,19 +43,18 @@ final class SetupFrame extends StatelessWidget {
                   ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(IlchonSpace.space20),
+                    padding: const EdgeInsets.all(IlchonSpace.page),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
                   ),
                 ),
                 if (footer.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      IlchonSpace.space20,
-                      IlchonSpace.space8,
-                      IlchonSpace.space20,
-                      IlchonSpace.space20,
+                  IlchonFixedBottomBar(
+                    backgroundColor: colors.bg,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: footer,
                     ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: footer),
                   ),
               ],
             ),
@@ -91,7 +90,8 @@ final class SetupCheckRow extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: IlchonSize.touch),
             child: Row(
               children: [
-                DecoratedBox(
+                AnimatedContainer(
+                  duration: IlchonMotion.durationPress,
                   decoration: BoxDecoration(
                     color: checked ? colors.primary : colors.bg,
                     borderRadius: BorderRadius.circular(IlchonRadius.sm),

@@ -70,21 +70,33 @@ final class _PaymentCardState extends State<PaymentCard> {
       container: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(IlchonRadius.md),
-          border: Border.all(color: expired ? colors.danger : colors.borderStrong, width: IlchonStroke.regular),
+          color: colors.homeSurface,
+          borderRadius: BorderRadius.circular(IlchonRadius.card),
+          border: Border.all(color: expired ? colors.danger : colors.borderSubtle, width: IlchonStroke.regular),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(IlchonSpace.space16),
+          padding: const EdgeInsets.all(IlchonSpace.space20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                onchain ? l10n.roomOnchainLabel : l10n.roomInvLabel,
-                style: theme.text.caption.copyWith(color: colors.textDim),
+              Row(
+                children: [
+                  IlchonIcon(
+                    onchain ? IlchonIconKind.wallet : IlchonIconKind.lightning,
+                    size: IlchonSpace.space16,
+                    color: colors.accent,
+                  ),
+                  const SizedBox(width: IlchonSpace.space4),
+                  Expanded(
+                    child: Text(
+                      onchain ? l10n.roomOnchainLabel : l10n.roomInvLabel,
+                      style: theme.text.caption.copyWith(color: colors.textDim),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: IlchonSpace.space4),
+              const SizedBox(height: IlchonSpace.space8),
               Text(
                 sats == null ? l10n.roomInvAnyAmount : '${formatSats(sats.toDouble())} ${l10n.roomSatsUnit}',
                 style: theme.text.heading3Numeric.copyWith(color: colors.text),
@@ -214,13 +226,13 @@ final class _IssueLine extends StatelessWidget {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     return DecoratedBox(
-      decoration: BoxDecoration(color: colors.dangerSoft, borderRadius: BorderRadius.circular(IlchonRadius.sm)),
+      decoration: BoxDecoration(color: colors.dangerSoft, borderRadius: BorderRadius.circular(IlchonRadius.md)),
       child: Padding(
-        padding: const EdgeInsets.all(IlchonSpace.space8),
+        padding: const EdgeInsets.all(IlchonSpace.space12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IlchonIcon(IlchonIconKind.warning, color: colors.dangerText),
+            IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
             const SizedBox(width: IlchonSpace.space8),
             Expanded(
               child: Text(text, style: theme.text.body3.copyWith(color: colors.dangerText)),

@@ -94,68 +94,93 @@ final class _ReceiveViewState extends State<_ReceiveView> {
     final addrProblem = problem != null && amountProblem == null ? problem : null;
     final sats = model.sats;
     final preset = model.presetText;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(IlchonSpace.space24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(l10n.roomBuyInvoice, style: theme.text.heading4.copyWith(color: colors.text)),
-          ),
-          const SizedBox(height: IlchonSpace.space12),
-          Text(l10n.roomInvoiceShared, style: theme.text.body2.copyWith(color: colors.textDim)),
-          const SizedBox(height: IlchonSpace.space16),
-          Semantics(
-            liveRegion: true,
-            child: IlchonTextField(
-              label: l10n.roomReqAmountLabel,
-              hintText: model.currency.code,
-              controller: _amount,
-              enabled: !model.busy,
-              errorText: amountProblem == null ? null : _problemText(l10n, model, amountProblem),
-              onChanged: model.amountEdited,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              IlchonSpace.space24,
+              IlchonSpace.space24,
+              IlchonSpace.space24,
+              IlchonSpace.space8,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(l10n.roomBuyInvoice, style: theme.text.heading4.copyWith(color: colors.text)),
+                ),
+                const SizedBox(height: IlchonSpace.space12),
+                Text(l10n.roomInvoiceShared, style: theme.text.body2.copyWith(color: colors.textDim)),
+                const SizedBox(height: IlchonSpace.space16),
+                Semantics(
+                  liveRegion: true,
+                  child: IlchonTextField(
+                    label: l10n.roomReqAmountLabel,
+                    hintText: model.currency.code,
+                    controller: _amount,
+                    enabled: !model.busy,
+                    errorText: amountProblem == null ? null : _problemText(l10n, model, amountProblem),
+                    onChanged: model.amountEdited,
+                  ),
+                ),
+                if (preset != null)
+                  IlchonButton(
+                    label: l10n.roomReqPreset(formatMoney(model.basis!.amount.minor, model.currency)),
+                    variant: IlchonButtonVariant.text,
+                    expand: false,
+                    onPressed: model.busy ? null : () => _usePreset(model),
+                  ),
+                if (sats != null) ...[
+                  const SizedBox(height: IlchonSpace.space4),
+                  Text(l10n.roomReqSats(_grouped(sats)), style: theme.text.body3.copyWith(color: colors.textDim)),
+                ],
+                const SizedBox(height: IlchonSpace.space12),
+                Semantics(
+                  liveRegion: true,
+                  child: IlchonTextField(
+                    label: l10n.roomReqAddressLabel,
+                    hintText: l10n.roomReqAddressHint,
+                    kind: IlchonTextFieldKind.words,
+                    controller: _address,
+                    minLines: 2,
+                    maxLines: 4,
+                    enabled: !model.busy,
+                    errorText: addrProblem == null ? null : _problemText(l10n, model, addrProblem),
+                    onChanged: model.edited,
+                  ),
+                ),
+                if (request != null) ...[
+                  const SizedBox(height: IlchonSpace.space12),
+                  PaymentCard(request: request, now: model.now),
+                  if (model.canSend) ...[
+                    const SizedBox(height: IlchonSpace.space8),
+                    Text(l10n.roomPasteCheck, style: theme.text.body3.copyWith(color: colors.textDim)),
+                  ],
+                ],
+              ],
             ),
           ),
-          if (preset != null)
-            IlchonButton(
-              label: l10n.roomReqPreset(formatMoney(model.basis!.amount.minor, model.currency)),
-              variant: IlchonButtonVariant.text,
-              expand: false,
-              onPressed: model.busy ? null : () => _usePreset(model),
-            ),
-          if (sats != null) ...[
-            const SizedBox(height: IlchonSpace.space4),
-            Text(l10n.roomReqSats(_grouped(sats)), style: theme.text.body3.copyWith(color: colors.textDim)),
-          ],
-          const SizedBox(height: IlchonSpace.space12),
-          Semantics(
-            liveRegion: true,
-            child: IlchonTextField(
-              label: l10n.roomReqAddressLabel,
-              hintText: l10n.roomReqAddressHint,
-              kind: IlchonTextFieldKind.words,
-              controller: _address,
-              minLines: 2,
-              maxLines: 4,
-              enabled: !model.busy,
-              errorText: addrProblem == null ? null : _problemText(l10n, model, addrProblem),
-              onChanged: model.edited,
-            ),
+        ),
+        IlchonFixedBottomBar(
+          backgroundColor: colors.sheet,
+          padding: const EdgeInsets.fromLTRB(
+            IlchonSpace.space24,
+            IlchonSpace.space8,
+            IlchonSpace.space24,
+            IlchonSpace.space24,
           ),
-          if (request != null) ...[
-            const SizedBox(height: IlchonSpace.space12),
-            PaymentCard(request: request, now: model.now),
-            if (model.canSend) ...[
-              const SizedBox(height: IlchonSpace.space8),
-              Text(l10n.roomPasteCheck, style: theme.text.body3.copyWith(color: colors.textDim)),
-            ],
-          ],
-          const SizedBox(height: IlchonSpace.space24),
-          IlchonButton(label: l10n.roomReqSend, loading: model.busy, onPressed: model.canSend ? model.send : null),
-        ],
-      ),
+          child: IlchonButton(
+            label: l10n.roomReqSend,
+            loading: model.busy,
+            onPressed: model.canSend ? model.send : null,
+          ),
+        ),
+      ],
     );
   }
 }

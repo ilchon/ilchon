@@ -1,6 +1,8 @@
 library;
 
+import 'package:flutter/widgets.dart';
 import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_design/ilchon_design.dart';
 
 import '../l10n/generated/app_localizations.dart';
 
@@ -39,3 +41,26 @@ Lang langOf(String languageCode) => switch (languageCode) {
   'ja' => Lang.ja,
   _ => Lang.en,
 };
+
+final class BoardPill extends StatelessWidget {
+  const BoardPill({super.key, required this.label, this.emphasized = false});
+
+  final String label;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: emphasized ? colors.primarySoft : colors.surface2,
+        borderRadius: BorderRadius.circular(IlchonRadius.pill),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space8, vertical: IlchonSpace.space4),
+        child: Text(label, style: theme.text.caption.copyWith(color: colors.text)),
+      ),
+    );
+  }
+}

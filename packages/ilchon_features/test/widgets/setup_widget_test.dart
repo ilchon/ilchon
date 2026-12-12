@@ -72,7 +72,9 @@ Future<void> _host(
 }
 
 Future<void> _tapText(WidgetTester tester, String text) async {
-  await tester.tap(find.text(text));
+  final target = find.text(text);
+  await tester.ensureVisible(target);
+  await tester.tap(target);
   await tester.pumpAndSettle();
 }
 
@@ -83,6 +85,16 @@ Future<void> _type(WidgetTester tester, int field, String text) async {
 
 String _typed(WidgetTester tester, int field) =>
     tester.widget<EditableText>(find.byType(EditableText).at(field)).controller.text;
+
+Future<void> _enterPin(WidgetTester tester, String pin) async {
+  final pad = find.byType(IlchonPinPad);
+  for (final digit in pin.split('')) {
+    final key = find.descendant(of: pad, matching: find.text(digit));
+    await tester.ensureVisible(key);
+    await tester.tap(key);
+    await tester.pumpAndSettle();
+  }
+}
 
 void main() {
   group('start and words', () {
@@ -154,26 +166,47 @@ void main() {
       return h;
     }
 
-    testWidgets('PINs that differ show the notice and clear both fields', (tester) async {
+    testWidgets('PIN mismatch returns to the first step with an empty keypad', (tester) async {
       final h = await openLock(tester);
 
-      await _type(tester, 0, goodPin);
-      await _type(tester, 1, otherPin);
-      await _tapText(tester, _l10n.lockLockAction);
+      expect(find.text(_l10n.pinStepProgress(1)), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
 
+      await _enterPin(tester, goodPin);
+      expect(find.text(_l10n.pinStepProgress(2)), findsOneWidget);
+      expect(find.text(_l10n.pinSetupStep2Title), findsOneWidget);
+
+      await _enterPin(tester, otherPin);
       expect(find.text(_l10n.lockErrPinMismatch), findsOneWidget);
-      expect(_typed(tester, 0), isEmpty);
-      expect(_typed(tester, 1), isEmpty);
+      expect(find.text(_l10n.pinStepProgress(1)), findsOneWidget);
+      expect(tester.widget<IlchonPinPad>(find.byType(IlchonPinPad)).pin, isEmpty);
       expect(h.flow.hasWords, isTrue);
       expect(h.events, isEmpty);
+    });
+
+    testWidgets('back from confirmation restarts PIN entry and keeps the words', (tester) async {
+      final h = await openLock(tester);
+      await _enterPin(tester, goodPin);
+      await _enterPin(tester, otherPin.substring(0, 3));
+      await tester.tap(find.byTooltip(_l10n.lockBack));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_l10n.pinStepProgress(1)), findsOneWidget);
+      expect(tester.widget<IlchonPinPad>(find.byType(IlchonPinPad)).pin, isEmpty);
+      expect(h.flow.hasWords, isTrue);
+      expect(h.events, isEmpty);
+
+      await tester.tap(find.byTooltip(_l10n.lockBack));
+      await tester.pumpAndSettle();
+      expect(h.flow.hasWords, isFalse);
+      expect(h.events, [const Close(LayerKind.setupLock)]);
     });
 
     testWidgets('matching PINs make the vault, forget the words and send SetupDone', (tester) async {
       final h = await openLock(tester);
 
-      await _type(tester, 0, goodPin);
-      await _type(tester, 1, goodPin);
-      await _tapText(tester, _l10n.lockLockAction);
+      await _enterPin(tester, goodPin);
+      await _enterPin(tester, goodPin);
 
       expect(h.flow.hasWords, isFalse);
       expect(h.lock.state, isA<Unlocked>());
@@ -193,26 +226,23 @@ void main() {
     testWidgets('a wrong PIN shows the notice and the right one opens the vault', (tester) async {
       final h = await openUnlock(tester);
 
-      await _type(tester, 0, otherPin);
-      await _tapText(tester, _l10n.lockUnlock);
+      expect(find.byType(EditableText), findsNothing);
+      await _enterPin(tester, otherPin);
       expect(find.text(_l10n.lockErrWrongPin), findsOneWidget);
 
-      await _type(tester, 0, goodPin);
-      await _tapText(tester, _l10n.lockUnlock);
+      await _enterPin(tester, goodPin);
       expect(h.lock.state, isA<Unlocked>());
     });
 
     testWidgets('five wrong PINs show the countdown and block tries until it ends', (tester) async {
       final h = await openUnlock(tester);
       for (var i = 0; i < 5; i++) {
-        await _type(tester, 0, otherPin);
-        await _tapText(tester, _l10n.lockUnlock);
+        await _enterPin(tester, otherPin);
       }
       expect(find.text(_l10n.lockErrPinWait('0:30')), findsOneWidget);
       final seen = h.vault.pinsSeen.length;
 
-      await tester.tap(find.text(_l10n.lockUnlock), warnIfMissed: false);
-      await tester.pumpAndSettle();
+      await _enterPin(tester, goodPin);
       expect(h.vault.pinsSeen, hasLength(seen));
 
       await h.clock.advance(const Duration(seconds: 10));
@@ -223,8 +253,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_l10n.lockErrPinWait('0:00')), findsNothing);
       expect(find.text(_l10n.lockErrPinWait('0:20')), findsNothing);
-      await _type(tester, 0, goodPin);
-      await _tapText(tester, _l10n.lockUnlock);
+      await _enterPin(tester, goodPin);
       expect(h.lock.state, isA<Unlocked>());
     });
 
@@ -232,12 +261,12 @@ void main() {
       final h = await openUnlock(tester);
 
       h.vault.failNext(VaultFailure.resetFailed);
-      await _tapText(tester, _l10n.lockResetLink);
+      await _tapText(tester, _l10n.pinForgotLink);
       await _tapText(tester, _l10n.lockResetConfirm);
       expect(find.text(_l10n.lockResetFailed), findsOneWidget);
       expect(h.lock.state, isA<Locked>());
 
-      await _tapText(tester, _l10n.lockResetLink);
+      await _tapText(tester, _l10n.pinForgotLink);
       await _tapText(tester, _l10n.lockResetConfirm);
       expect(h.lock.state, isA<NoVault>());
     });

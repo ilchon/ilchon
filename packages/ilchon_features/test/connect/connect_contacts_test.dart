@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/connect/connect_screen.dart';
+import 'package:ilchon_features/connect/qr_view.dart';
 import 'package:ilchon_features/contacts/contact_sheet.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
 import 'package:ilchon_features/ilchon_features.dart';
@@ -142,6 +143,7 @@ Future<void> _host(
   required List<NavEvent> events,
   PeerFocus? focus,
   QrEncode? qr,
+  IlchonThemeMode themeMode = IlchonThemeMode.light,
 }) => _hostApp(
   tester,
   core: core,
@@ -149,6 +151,7 @@ Future<void> _host(
   qr: qr,
   app: IlchonApp.router(
     routerDelegate: _Delegate(screen(events.add)),
+    themeMode: themeMode,
     routeInformationParser: const IlchonRouteParser(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -343,7 +346,15 @@ void main() {
         history: history,
         screens: ScreenTable(
           root: (_, _) => const SizedBox.shrink(),
-          layers: {LayerKind.connect: (_) => ConnectScreen(dispatch: (_) {}, camera: camera)},
+          ownAppBarLayers: const {LayerKind.connect},
+          layers: {
+            LayerKind.connect: (_) => ConnectScreen(
+              dispatch: (event) {
+                if (event is Close) navigation.close(event.kind);
+              },
+              camera: camera,
+            ),
+          },
         ),
       );
       await _hostApp(
@@ -359,7 +370,12 @@ void main() {
       );
       core.connectStream.push(ConnectShowing(payload: 'ilchon:mine', expiresAt: Instant(_now.epochMs + 30000)));
 
-      Future<void> closeButton() => tester.tap(find.bySemanticsIdentifier('nav-close'));
+      Future<void> closeButton() async {
+        final close = find.bySemanticsIdentifier('nav-close');
+        expect(close, findsOneWidget);
+        await tester.tap(close);
+      }
+
       Future<void> browserBack() async => history.back();
 
       for (final leave in [closeButton, browserBack]) {
@@ -429,6 +445,37 @@ void main() {
   });
 
   group('connect screen', () {
+    testWidgets('renders the QR card in dark mode', (tester) async {
+      final core = _FakeCore();
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        themeMode: IlchonThemeMode.dark,
+        qr: (_) => const [
+          [true, false],
+          [false, true],
+        ],
+        screen: (dispatch) => ConnectScreen(dispatch: dispatch),
+      );
+      core.connectStream.push(ConnectShowing(payload: 'ilchon:mine', expiresAt: Instant(_now.epochMs + 30000)));
+      await tester.pump();
+
+      final qr = find.byType(QrView);
+      expect(qr, findsOneWidget);
+      expect(
+        find.descendant(
+          of: qr,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is ColoredBox && widget.color == IlchonColors.homeSurface,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
     testWidgets('starts on open, cancels on close, shows my code and its countdown', (tester) async {
       final core = _FakeCore();
       await _host(
@@ -497,6 +544,7 @@ void main() {
 
       for (final reason in ConnectFailure.values) {
         core.connectStream.push(ConnectFailed(reason));
+        await tester.pump();
         await tester.pump();
         expect(find.text(_l10n.connectFailedTitle), findsOneWidget);
         expect(find.text(_l10n.connectRetry), findsOneWidget);

@@ -39,6 +39,11 @@ ContactView _contact(PeerId peer, String name, {bool restored = false}) =>
     ContactView(peer: peer, name: name, since: const Instant(1700000000000), restored: restored);
 
 final class _FakeCore implements IlchonCore {
+  final relays = _Stream<int>(2);
+
+  @override
+  ViewStream<int> get openRelays => relays;
+
   final _relockDelay = _Stream(RelockDelay.fiveMinutes);
 
   @override
@@ -236,17 +241,23 @@ void main() {
     expect(find.text(_l10n.boardSendSent), findsOneWidget);
   });
 
-  testWidgets('the tab bar selects a tab', (tester) async {
+  testWidgets('the home hub selects contacts and opens settings', (tester) async {
+    final handle = tester.ensureSemantics();
     final events = <NavEvent>[];
     await _host(tester, _FakeCore(), RootTabs(tab: NavTab.board, dispatch: events.add, child: const SizedBox.expand()));
-    await tester.tap(find.text(_l10n.shellTabSettings));
-    expect(events.single, isA<TabSelect>().having((e) => e.tab, 'tab', NavTab.settings));
+    await tester.tap(find.text(_l10n.homeTabContacts));
+    expect(events.single, isA<TabSelect>().having((e) => e.tab, 'tab', NavTab.contacts));
+    await tester.tap(find.bySemanticsLabel(_l10n.homeActionSettings));
+    expect(events.last, isA<TapOpen>().having((e) => e.kind, 'kind', LayerKind.settings));
+    handle.dispose();
   });
 
-  testWidgets('the tab bar exposes each tab label as a button name', (tester) async {
+  testWidgets('the home hub names its actions and offers tab', (tester) async {
     final handle = tester.ensureSemantics();
     await _host(tester, _FakeCore(), RootTabs(tab: NavTab.board, dispatch: (_) {}, child: const SizedBox.expand()));
-    expect(find.bySemanticsLabel(_l10n.shellTabSettings), findsWidgets);
+    expect(find.bySemanticsLabel(_l10n.homeActionConnect), findsWidgets);
+    expect(find.bySemanticsLabel(_l10n.homeActionSettings), findsWidgets);
+    expect(find.text(_l10n.homeTabOffers), findsOneWidget);
     handle.dispose();
   });
 

@@ -12,9 +12,21 @@ final class QrView extends StatelessWidget {
   final int quietModules;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: CustomPaint(painter: _QrPainter(modules, quietModules)),
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(IlchonRadius.card),
+      child: ColoredBox(
+        color: IlchonColors.homeSurface,
+        child: Padding(
+          padding: const EdgeInsets.all(IlchonSpace.space8),
+          child: SizedBox.square(
+            dimension: size,
+            child: CustomPaint(painter: _QrPainter(modules, quietModules)),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -26,12 +38,12 @@ final class _QrPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = IlchonColors.bg);
+    canvas.drawRect(Offset.zero & size, Paint()..color = IlchonColors.homeSurface);
     final n = modules.length;
     if (n == 0) return;
     final cell = size.width / (n + 2 * quiet);
     final paint = Paint()
-      ..color = IlchonColors.text
+      ..color = IlchonColors.onPrimary
       ..isAntiAlias = false;
     for (var y = 0; y < n; y++) {
       for (var x = 0; x < modules[y].length; x++) {

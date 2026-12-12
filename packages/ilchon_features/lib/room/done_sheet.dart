@@ -84,70 +84,96 @@ final class _DoneViewState extends State<_DoneView> {
     final theirs = model.theirMark;
     final asking = _asking;
     final peerName = model.view?.peer.name ?? '';
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(IlchonSpace.space24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(l10n.roomDoneTitle, style: theme.text.heading4.copyWith(color: colors.text)),
-          ),
-          const SizedBox(height: IlchonSpace.space12),
-          Text(l10n.roomDoneNotice1, style: theme.text.body2.copyWith(color: colors.textDim)),
-          const SizedBox(height: IlchonSpace.space8),
-          Text(
-            l10n.roomDoneNotice2(peerName.isEmpty ? l10n.roomUnnamed : peerName),
-            style: theme.text.body2.copyWith(color: colors.textDim),
-          ),
-          const SizedBox(height: IlchonSpace.space16),
-          Semantics(
-            liveRegion: true,
-            child: IlchonTextField(
-              label: l10n.roomDoneAmountLabel,
-              hintText: model.currency.code,
-              controller: _controller,
-              enabled: !model.busy && asking == null,
-              errorText: _problemText(l10n, model),
-              onChanged: (_) => model.clearProblem(),
-              onSubmitted: (_) => _ask(model),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              IlchonSpace.space24,
+              IlchonSpace.space24,
+              IlchonSpace.space24,
+              IlchonSpace.space8,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(l10n.roomDoneTitle, style: theme.text.heading4.copyWith(color: colors.text)),
+                ),
+                const SizedBox(height: IlchonSpace.space12),
+                Text(l10n.roomDoneNotice1, style: theme.text.body2.copyWith(color: colors.textDim)),
+                const SizedBox(height: IlchonSpace.space8),
+                Text(
+                  l10n.roomDoneNotice2(peerName.isEmpty ? l10n.roomUnnamed : peerName),
+                  style: theme.text.body2.copyWith(color: colors.textDim),
+                ),
+                const SizedBox(height: IlchonSpace.space16),
+                Semantics(
+                  liveRegion: true,
+                  child: IlchonTextField(
+                    label: l10n.roomDoneAmountLabel,
+                    hintText: model.currency.code,
+                    controller: _controller,
+                    enabled: !model.busy && asking == null,
+                    errorText: _problemText(l10n, model),
+                    onChanged: (_) => model.clearProblem(),
+                    onSubmitted: (_) => _ask(model),
+                  ),
+                ),
+                if (remaining != null) ...[
+                  const SizedBox(height: IlchonSpace.space8),
+                  Text(
+                    l10n.roomDoneHelper(formatMoney(remaining.minor, model.currency)),
+                    style: theme.text.body3.copyWith(color: colors.textDim),
+                  ),
+                ],
+              ],
             ),
           ),
-          if (remaining != null) ...[
-            const SizedBox(height: IlchonSpace.space8),
-            Text(
-              l10n.roomDoneHelper(formatMoney(remaining.minor, model.currency)),
-              style: theme.text.body3.copyWith(color: colors.textDim),
-            ),
-          ],
-          const SizedBox(height: IlchonSpace.space24),
-          if (asking == null)
-            IlchonButton(
-              label: theirs == null
-                  ? l10n.roomDoneConfirm
-                  : l10n.roomDoneApply(formatMoney(theirs.amount.minor, theirs.currency)),
-              onPressed: () => _ask(model),
-            )
-          else ...[
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                l10n.roomDoneAsk(formatMoney(asking.minor, model.currency)),
-                style: theme.text.body1.copyWith(color: colors.text),
-              ),
-            ),
-            const SizedBox(height: IlchonSpace.space16),
-            IlchonButton(label: l10n.roomDoneConfirm, loading: model.busy, onPressed: () => _confirm(model)),
-            const SizedBox(height: IlchonSpace.space8),
-            IlchonButton(
-              label: l10n.uiCancel,
-              variant: IlchonButtonVariant.secondary,
-              onPressed: model.busy ? null : () => setState(() => _asking = null),
-            ),
-          ],
-        ],
-      ),
+        ),
+        IlchonFixedBottomBar(
+          backgroundColor: colors.sheet,
+          padding: const EdgeInsets.fromLTRB(
+            IlchonSpace.space24,
+            IlchonSpace.space8,
+            IlchonSpace.space24,
+            IlchonSpace.space24,
+          ),
+          subWidget: asking == null
+              ? null
+              : Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.roomDoneAsk(formatMoney(asking.minor, model.currency)),
+                    style: theme.text.body1.copyWith(color: colors.text),
+                  ),
+                ),
+          child: asking == null
+              ? IlchonButton(
+                  label: theirs == null
+                      ? l10n.roomDoneConfirm
+                      : l10n.roomDoneApply(formatMoney(theirs.amount.minor, theirs.currency)),
+                  onPressed: () => _ask(model),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    IlchonButton(label: l10n.roomDoneConfirm, loading: model.busy, onPressed: () => _confirm(model)),
+                    const SizedBox(height: IlchonSpace.space8),
+                    IlchonButton(
+                      label: l10n.uiCancel,
+                      variant: IlchonButtonVariant.secondary,
+                      onPressed: model.busy ? null : () => setState(() => _asking = null),
+                    ),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }

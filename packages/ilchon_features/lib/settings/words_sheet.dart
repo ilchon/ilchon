@@ -21,25 +21,29 @@ final class WordsSheet extends StatefulWidget {
 }
 
 final class _WordsSheetState extends State<WordsSheet> {
-  final _pin = TextEditingController();
-
-  @override
-  void dispose() {
-    _pin.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (context) => WordsViewModel(core: context.read<IlchonCore>(), dispatch: widget.dispatch),
-    child: _WordsView(pin: _pin),
+    child: const _WordsView(),
   );
 }
 
-final class _WordsView extends StatelessWidget {
-  const _WordsView({required this.pin});
+final class _WordsView extends StatefulWidget {
+  const _WordsView();
 
-  final TextEditingController pin;
+  @override
+  State<_WordsView> createState() => _WordsViewState();
+}
+
+final class _WordsViewState extends State<_WordsView> {
+  static const _pinLength = 6;
+  String _pin = '';
+
+  @override
+  void dispose() {
+    _pin = '';
+    super.dispose();
+  }
 
   String? _error(AppLocalizations l10n, WordsViewModel model) => switch (model.problem) {
     null => null,
@@ -48,11 +52,16 @@ final class _WordsView extends StatelessWidget {
     WordsProblem.generic => l10n.lockErrGeneric,
   };
 
-  /// The PIN leaves the field as soon as it is sent, so a wrong try never leaves digits on screen.
-  Future<void> _submit(WordsViewModel model) async {
-    final value = pin.text;
-    pin.clear();
-    await model.submit(value);
+  /// The PIN leaves the keypad as soon as it is sent, so a wrong try never leaves digits on screen.
+  Future<void> _onDigit(WordsViewModel model, String digit) async {
+    if (_pin.length >= _pinLength) return;
+    final entered = _pin + digit;
+    if (entered.length < _pinLength) {
+      setState(() => _pin = entered);
+      return;
+    }
+    setState(() => _pin = '');
+    await model.submit(entered);
   }
 
   @override
@@ -65,45 +74,38 @@ final class _WordsView extends StatelessWidget {
       padding: const EdgeInsets.all(IlchonSpace.space24),
       child: ViewStreamBuilder<List<String>?>(
         stream: core.secretWords,
-        builder: (context, words) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(l10n.settingsWordsSheetTitle, style: theme.text.heading4.copyWith(color: theme.colors.text)),
-            ),
-            const SizedBox(height: IlchonSpace.space12),
-            if (words == null) ..._pinPart(context, l10n, model, theme) else ..._wordsPart(context, l10n, model, words),
-          ],
-        ),
+        builder: (context, words) => words == null
+            ? IlchonPinPad(
+                title: l10n.settingsWordsSheetTitle,
+                subtitle: l10n.lockUnlockPinBody,
+                pin: _pin,
+                length: _pinLength,
+                busy: model.busy,
+                errorText: _error(l10n, model),
+                deleteLabel: l10n.pinKeypadDelete,
+                clearLabel: l10n.pinKeypadClear,
+                onDigit: (digit) => _onDigit(model, digit),
+                onDelete: () => setState(() => _pin = _pin.isEmpty ? '' : _pin.substring(0, _pin.length - 1)),
+                onClear: () => setState(() => _pin = ''),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.settingsWordsSheetTitle,
+                      style: theme.text.heading4.copyWith(color: theme.colors.text),
+                    ),
+                  ),
+                  const SizedBox(height: IlchonSpace.space12),
+                  ..._wordsPart(context, l10n, model, words),
+                ],
+              ),
       ),
     );
   }
-
-  List<Widget> _pinPart(BuildContext context, AppLocalizations l10n, WordsViewModel model, IlchonTheme theme) => [
-    Text(l10n.lockUnlockPinBody, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
-    const SizedBox(height: IlchonSpace.space16),
-    Semantics(
-      liveRegion: true,
-      child: IlchonTextField(
-        label: l10n.lockPin,
-        kind: IlchonTextFieldKind.pin,
-        controller: pin,
-        maxLength: 6,
-        autofocus: true,
-        enabled: !model.busy,
-        errorText: _error(l10n, model),
-        onSubmitted: (_) => _submit(model),
-      ),
-    ),
-    const SizedBox(height: IlchonSpace.space24),
-    IlchonButton(
-      label: l10n.settingsSecretWords,
-      loading: model.busy,
-      onPressed: model.busy ? null : () => _submit(model),
-    ),
-  ];
 
   List<Widget> _wordsPart(BuildContext context, AppLocalizations l10n, WordsViewModel model, List<String> words) {
     final theme = IlchonTheme.of(context);

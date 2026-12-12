@@ -8,6 +8,7 @@ import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_features/settings/reset_dialog.dart';
 import 'package:ilchon_features/settings/settings_tab.dart';
+import 'package:ilchon_features/settings/theme_sheet.dart';
 import 'package:ilchon_features/settings/words_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -112,21 +113,31 @@ final class _Delegate extends RouterDelegate<Object> with ChangeNotifier {
   Future<bool> popRoute() async => false;
 }
 
-Future<void> _host(WidgetTester tester, _FakeCore core, Widget child) async {
+Future<void> _host(WidgetTester tester, _FakeCore core, Widget child, {IlchonThemeController? theme}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final app = IlchonApp.router(
+    routerDelegate: _Delegate(child),
+    routeInformationParser: const IlchonRouteParser(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+  );
   await tester.pumpWidget(
     Provider<IlchonCore>.value(
       value: core,
-      child: IlchonApp.router(
-        routerDelegate: _Delegate(child),
-        routeInformationParser: const IlchonRouteParser(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-      ),
+      child: theme == null ? app : ChangeNotifierProvider<IlchonThemeController>.value(value: theme, child: app),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Taps [pin] on the keypad one digit at a time; the sixth digit sends it.
+Future<void> _typePin(WidgetTester tester, String pin) async {
+  for (final digit in pin.split('')) {
+    await tester.tap(find.descendant(of: find.byType(IlchonPinPad), matching: find.text(digit)));
+    await tester.pump();
+  }
   await tester.pumpAndSettle();
 }
 
@@ -134,25 +145,22 @@ void main() {
   testWidgets('a wrong PIN shows its message and no words', (tester) async {
     final core = _FakeCore();
     await _host(tester, core, WordsSheet(dispatch: (_) {}));
-    await tester.enterText(find.byType(EditableText), '111111');
-    await tester.tap(find.text(_l10n.settingsSecretWords));
-    await tester.pumpAndSettle();
+    expect(find.byType(EditableText), findsNothing);
+    await _typePin(tester, '111111');
     expect(find.text(_l10n.lockErrWrongPin), findsOneWidget);
     expect(find.text('word1'), findsNothing);
 
     core.openFailure = IlchonFailure.pinWait;
-    await tester.tap(find.text(_l10n.settingsSecretWords));
-    await tester.pumpAndSettle();
+    await _typePin(tester, '111111');
     expect(find.text(_l10n.settingsWordsPinWait), findsOneWidget);
   });
 
   testWidgets('the right PIN shows 12 numbered words and leaving closes the view', (tester) async {
     final core = _FakeCore()..openFailure = null;
     await _host(tester, core, WordsSheet(dispatch: (_) {}));
-    await tester.enterText(find.byType(EditableText), '482915');
-    await tester.tap(find.text(_l10n.settingsSecretWords));
-    await tester.pumpAndSettle();
+    await _typePin(tester, '482915');
     expect(find.text('word12'), findsOneWidget);
+    expect(find.byType(IlchonPinPad), findsNothing);
     expect(find.text('12'), findsOneWidget);
     expect(find.text(_l10n.settingsWordsSheetWarn), findsOneWidget);
 
@@ -193,8 +201,51 @@ void main() {
     expect(find.text(_l10n.shellBanner), findsOneWidget);
     await tester.tap(find.text(_l10n.settingsSecretWords));
     await tester.scrollUntilVisible(find.text(_l10n.settingsReset), 300);
+    await tester.ensureVisible(find.text(_l10n.settingsReset));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(_l10n.settingsReset));
     expect(events, [const TapOpen(LayerKind.wordsSheet), const TapOpen(LayerKind.confirmDialog)]);
+  });
+
+  testWidgets('app settings has a back button and opens the theme picker', (tester) async {
+    final core = _FakeCore();
+    final events = <NavEvent>[];
+    var backs = 0;
+    await _host(tester, core, SettingsTab(dispatch: events.add, copy: (_) async => true, onBack: () => backs++));
+    expect(find.text(_l10n.settingsAppTitle), findsOneWidget);
+    expect(find.text(_l10n.settingsThemeLight), findsOneWidget);
+
+    await tester.tap(find.byTooltip(_l10n.lockBack));
+    expect(backs, 1);
+    await tester.tap(find.text(_l10n.settingsTheme));
+    expect(events, [const TapOpen(LayerKind.themeSheet)]);
+  });
+
+  testWidgets('app settings names the chosen dark theme', (tester) async {
+    final theme = IlchonThemeController(IlchonAppearance.dark);
+    addTearDown(theme.dispose);
+    await _host(
+      tester,
+      _FakeCore(),
+      SettingsTab(dispatch: (_) {}, copy: (_) async => true),
+      theme: theme,
+    );
+    expect(find.text(_l10n.settingsThemeDark), findsOneWidget);
+  });
+
+  testWidgets('the theme picker saves the dark choice and closes', (tester) async {
+    final saved = <IlchonAppearance>[];
+    final theme = IlchonThemeController(IlchonAppearance.light, saved.add);
+    addTearDown(theme.dispose);
+    final events = <NavEvent>[];
+    await _host(tester, _FakeCore(), ThemeSheet(dispatch: events.add), theme: theme);
+    expect(find.text(_l10n.settingsThemeTitle), findsOneWidget);
+
+    await tester.tap(find.text(_l10n.settingsThemeDark));
+    await tester.pumpAndSettle();
+    expect(theme.appearance, IlchonAppearance.dark);
+    expect(saved, [IlchonAppearance.dark]);
+    expect(events, [const Close(LayerKind.themeSheet)]);
   });
 
   testWidgets('auto-lock shows the saved time and saves a new choice', (tester) async {

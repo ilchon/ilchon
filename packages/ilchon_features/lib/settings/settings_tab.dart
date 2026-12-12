@@ -6,19 +6,25 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../navigation/nav_reducer.dart';
+import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show CopyOutcome, CopyText, NavDispatch;
 import 'settings_view_models.dart';
+import 'theme_sheet.dart';
 import 'view_stream_builder.dart';
 
 /// The app version shown under about; set with `--dart-define=ILCHON_VERSION=...`.
 const String _appVersion = String.fromEnvironment('ILCHON_VERSION', defaultValue: 'dev');
 
-/// My key, the words, support, about and reset.
+/// App settings: theme, my key, the words, the lock, support, about and reset.
 final class SettingsTab extends StatelessWidget {
-  const SettingsTab({super.key, required this.dispatch, this.copy = copyToClipboard});
+  const SettingsTab({super.key, required this.dispatch, this.copy = copyToClipboard, this.onBack});
 
   final NavDispatch dispatch;
   final CopyText copy;
+
+  /// Shows a top bar with a back button that calls this; without it the screen shows a plain title.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -31,13 +37,16 @@ final class SettingsTab extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (context) =>
           SettingsViewModel(core: context.read<IlchonCore>(), dispatch: dispatch, copy: copy, lock: lock),
-      child: const _SettingsView(),
+      child: _SettingsView(dispatch: dispatch, onBack: onBack),
     );
   }
 }
 
 final class _SettingsView extends StatelessWidget {
-  const _SettingsView();
+  const _SettingsView({required this.dispatch, required this.onBack});
+
+  final NavDispatch dispatch;
+  final VoidCallback? onBack;
 
   Future<void> _toast(BuildContext context, Future<CopyOutcome> work) async {
     final l10n = AppLocalizations.of(context)!;
@@ -58,6 +67,8 @@ final class _SettingsView extends StatelessWidget {
     final model = context.read<SettingsViewModel>();
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
+    final isDark = isDarkAppearance(context);
+    final back = onBack;
     final limits = [
       l10n.settingsLimit1,
       l10n.settingsLimit2,
@@ -65,124 +76,200 @@ final class _SettingsView extends StatelessWidget {
       l10n.settingsLimit4,
       l10n.settingsLimit5,
     ];
+    Widget icon(IlchonIconKind kind) => IlchonIcon(kind, size: IlchonSpace.space20, color: colors.textDim);
     return ColoredBox(
-      color: colors.bg,
+      color: colors.homeBg,
       child: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: IlchonSpace.space20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Pad(
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.settingsTitle, style: theme.text.heading2.copyWith(color: colors.text)),
+                if (back != null)
+                  IlchonAppBar(
+                    title: l10n.settingsAppTitle,
+                    onBack: back,
+                    backLabel: l10n.lockBack,
+                    backgroundColor: colors.homeBg,
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      IlchonSpace.page,
+                      IlchonSpace.space20,
+                      IlchonSpace.page,
+                      IlchonSpace.space4,
+                    ),
+                    child: Semantics(
+                      header: true,
+                      child: Text(l10n.settingsAppTitle, style: theme.text.heading2.copyWith(color: colors.text)),
+                    ),
                   ),
-                ),
-                const SizedBox(height: IlchonSpace.space12),
-                _Pad(
-                  child: IlchonCard(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
-                        const SizedBox(width: IlchonSpace.space8),
-                        Expanded(
-                          child: Text(l10n.shellBanner, style: theme.text.body2.copyWith(color: colors.text)),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      IlchonSpace.page,
+                      IlchonSpace.space12,
+                      IlchonSpace.page,
+                      IlchonSpace.space32,
+                    ),
+                    children: [
+                      IlchonCard(
+                        color: colors.surfaceMuted,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
+                            const SizedBox(width: IlchonSpace.space8),
+                            Expanded(
+                              child: Text(l10n.shellBanner, style: theme.text.body2.copyWith(color: colors.text)),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      _Section(l10n.settingsSecDisplay),
+                      IlchonButtonGroup(
+                        children: [
+                          IlchonGroupRow(
+                            title: l10n.settingsTheme,
+                            leading: icon(IlchonIconKind.theme),
+                            valueText: isDark ? l10n.settingsThemeDark : l10n.settingsThemeLight,
+                            showChevron: true,
+                            onTap: () => dispatch(const TapOpen(LayerKind.themeSheet)),
+                          ),
+                        ],
+                      ),
+                      _Section(l10n.settingsSecKey),
+                      IlchonButtonGroup(
+                        children: [
+                          ViewStreamBuilder<MeView?>(
+                            stream: model.core.me,
+                            builder: (context, me) => IlchonGroupRow(
+                              title: l10n.settingsNpub,
+                              subtitle: me?.npub,
+                              leading: icon(IlchonIconKind.key),
+                              trailing: icon(IlchonIconKind.copy),
+                              onTap: me == null ? null : () => _toast(context, model.copyNpub(me.npub)),
+                            ),
+                          ),
+                          ViewStreamBuilder<int>(
+                            stream: model.core.openRelays,
+                            builder: (context, count) => IlchonGroupRow(
+                              title: l10n.settingsRelayCount,
+                              subtitle: count > 0
+                                  ? l10n.settingsRelayStatusConnected
+                                  : l10n.settingsRelayStatusConnecting,
+                              trailing: Text('$count', style: theme.text.body1Numeric.copyWith(color: colors.text)),
+                            ),
+                          ),
+                        ],
+                      ),
+                      _Section(l10n.settingsSecProtect),
+                      IlchonButtonGroup(
+                        children: [
+                          IlchonGroupRow(
+                            title: l10n.settingsSecretWords,
+                            leading: icon(IlchonIconKind.eye),
+                            showChevron: true,
+                            onTap: model.openWords,
+                          ),
+                          if (model.canLock)
+                            IlchonGroupRow(
+                              title: l10n.settingsLockNow,
+                              leading: icon(IlchonIconKind.lock),
+                              showChevron: true,
+                              onTap: model.lockNow,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: IlchonSpace.space12),
+                      IlchonCard(
+                        color: colors.homeSurface,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                l10n.settingsRelockTitle,
+                                style: theme.text.body1.copyWith(color: colors.text),
+                              ),
+                            ),
+                            const SizedBox(height: IlchonSpace.space12),
+                            ViewStreamBuilder<RelockDelay>(
+                              stream: model.core.watchRelockDelay(),
+                              builder: (context, delay) => IlchonSegmentedControl<RelockDelay>(
+                                segments: [
+                                  for (final choice in RelockDelay.values)
+                                    IlchonSegment(value: choice, label: l10n.settingsRelockMin(choice.minutes)),
+                                ],
+                                selected: delay,
+                                onChanged: (choice) => _saveRelock(context, choice),
+                              ),
+                            ),
+                            const SizedBox(height: IlchonSpace.space8),
+                            Text(l10n.settingsRelockHelp, style: theme.text.body2.copyWith(color: colors.textDim)),
+                          ],
+                        ),
+                      ),
+                      _Section(l10n.settingsSecSupport),
+                      IlchonCard(
+                        color: colors.homeSurface,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(l10n.settingsSupportBody, style: theme.text.body2.copyWith(color: colors.textDim)),
+                            const SizedBox(height: IlchonSpace.space12),
+                            IlchonButton(
+                              label: l10n.settingsSupportCopy,
+                              variant: IlchonButtonVariant.secondary,
+                              onPressed: () => _toast(context, model.copySupportLog()),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _Section(l10n.settingsSecAbout),
+                      IlchonCard(
+                        color: colors.homeSurface,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              '${l10n.lockAppName} · ${l10n.settingsSupportVersion(_appVersion)}',
+                              style: theme.text.body1.copyWith(color: colors.text),
+                            ),
+                            const SizedBox(height: IlchonSpace.space12),
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                l10n.settingsLimitsTitle,
+                                style: theme.text.heading4.copyWith(color: colors.text),
+                              ),
+                            ),
+                            for (final line in limits)
+                              Padding(
+                                padding: const EdgeInsets.only(top: IlchonSpace.space8),
+                                child: Text(line, style: theme.text.body2.copyWith(color: colors.textDim)),
+                              ),
+                          ],
+                        ),
+                      ),
+                      _Section(l10n.settingsSecDanger),
+                      IlchonCard(
+                        color: colors.homeSurface,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(l10n.settingsResetHelp, style: theme.text.body2.copyWith(color: colors.textDim)),
+                            const SizedBox(height: IlchonSpace.space12),
+                            IlchonButton(label: l10n.settingsReset, destructive: true, onPressed: model.askReset),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                _Section(l10n.settingsSecKey),
-                ViewStreamBuilder<MeView?>(
-                  stream: model.core.me,
-                  builder: (context, me) => IlchonListRow(
-                    title: l10n.settingsNpub,
-                    subtitle: me?.npub,
-                    trailing: IlchonIcon(IlchonIconKind.copy, size: IlchonSpace.space20, color: colors.textDim),
-                    onTap: me == null ? null : () => _toast(context, model.copyNpub(me.npub)),
-                  ),
-                ),
-                ViewStreamBuilder<int>(
-                  stream: model.core.openRelays,
-                  builder: (context, count) => IlchonListRow(
-                    title: l10n.settingsRelayCount,
-                    trailing: Text('$count', style: theme.text.body1Numeric.copyWith(color: colors.text)),
-                  ),
-                ),
-                _Section(l10n.settingsSecProtect),
-                IlchonListRow(
-                  title: l10n.settingsSecretWords,
-                  trailing: IlchonIcon(IlchonIconKind.eye, size: IlchonSpace.space20, color: colors.textDim),
-                  onTap: model.openWords,
-                ),
-                if (model.canLock)
-                  IlchonListRow(
-                    title: l10n.settingsLockNow,
-                    trailing: IlchonIcon(IlchonIconKind.lock, size: IlchonSpace.space20, color: colors.textDim),
-                    onTap: model.lockNow,
-                  ),
-                _Section(l10n.settingsRelockTitle),
-                _Pad(
-                  child: ViewStreamBuilder<RelockDelay>(
-                    stream: model.core.watchRelockDelay(),
-                    builder: (context, delay) => IlchonSegmentedControl<RelockDelay>(
-                      segments: [
-                        for (final choice in RelockDelay.values)
-                          IlchonSegment(value: choice, label: l10n.settingsRelockMin(choice.minutes)),
-                      ],
-                      selected: delay,
-                      onChanged: (choice) => _saveRelock(context, choice),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: IlchonSpace.space8),
-                _Pad(
-                  child: Text(l10n.settingsRelockHelp, style: theme.text.body2.copyWith(color: colors.textDim)),
-                ),
-                _Section(l10n.settingsSecSupport),
-                _Pad(
-                  child: Text(l10n.settingsSupportBody, style: theme.text.body2.copyWith(color: colors.textDim)),
-                ),
-                const SizedBox(height: IlchonSpace.space12),
-                _Pad(
-                  child: IlchonButton(
-                    label: l10n.settingsSupportCopy,
-                    variant: IlchonButtonVariant.secondary,
-                    onPressed: () => _toast(context, model.copySupportLog()),
-                  ),
-                ),
-                _Section(l10n.settingsSecAbout),
-                _Pad(
-                  child: Text(
-                    '${l10n.lockAppName} · ${l10n.settingsSupportVersion(_appVersion)}',
-                    style: theme.text.body1.copyWith(color: colors.text),
-                  ),
-                ),
-                const SizedBox(height: IlchonSpace.space12),
-                _Pad(
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.settingsLimitsTitle, style: theme.text.heading4.copyWith(color: colors.text)),
-                  ),
-                ),
-                for (final line in limits)
-                  _Pad(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: IlchonSpace.space8),
-                      child: Text(line, style: theme.text.body2.copyWith(color: colors.textDim)),
-                    ),
-                  ),
-                _Section(l10n.settingsSecDanger),
-                _Pad(
-                  child: Text(l10n.settingsResetHelp, style: theme.text.body2.copyWith(color: colors.textDim)),
-                ),
-                const SizedBox(height: IlchonSpace.space12),
-                _Pad(
-                  child: IlchonButton(label: l10n.settingsReset, destructive: true, onPressed: model.askReset),
                 ),
               ],
             ),
@@ -191,18 +278,6 @@ final class _SettingsView extends StatelessWidget {
       ),
     );
   }
-}
-
-final class _Pad extends StatelessWidget {
-  const _Pad({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.page),
-    child: child,
-  );
 }
 
 final class _Section extends StatelessWidget {
@@ -214,7 +289,12 @@ final class _Section extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = IlchonTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(IlchonSpace.page, IlchonSpace.space24, IlchonSpace.page, IlchonSpace.space8),
+      padding: const EdgeInsets.fromLTRB(
+        IlchonSpace.space4,
+        IlchonSpace.space24,
+        IlchonSpace.space4,
+        IlchonSpace.space8,
+      ),
       child: Semantics(
         header: true,
         child: Text(title, style: theme.text.body3.copyWith(color: theme.colors.textDim)),

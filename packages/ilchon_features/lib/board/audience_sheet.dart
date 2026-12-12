@@ -33,50 +33,45 @@ final class _SheetView extends StatelessWidget {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(top: IlchonSpace.space4, bottom: IlchonSpace.space20),
+      padding: const EdgeInsets.fromLTRB(
+        IlchonSpace.space20,
+        IlchonSpace.space4,
+        IlchonSpace.space20,
+        IlchonSpace.space20,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space20),
-            child: Semantics(
-              header: true,
-              child: Text(l10n.audienceTitle, style: theme.text.heading3.copyWith(color: colors.text)),
-            ),
+          Semantics(
+            header: true,
+            child: Text(l10n.audienceTitle, style: theme.text.heading3.copyWith(color: colors.text)),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              IlchonSpace.space20,
-              IlchonSpace.space4,
-              IlchonSpace.space20,
-              IlchonSpace.space8,
-            ),
-            child: Text(
-              model.viewerCount == 0
-                  ? (model.contacts.isEmpty ? l10n.boardViewersAdd : l10n.boardViewersChoose)
-                  : l10n.boardViewersCount(model.viewerCount),
-              style: theme.text.body2.copyWith(color: colors.textDim),
-            ),
+          const SizedBox(height: IlchonSpace.space4),
+          Text(
+            model.viewerCount == 0
+                ? (model.contacts.isEmpty ? l10n.boardViewersAdd : l10n.boardViewersChoose)
+                : l10n.boardViewersCount(model.viewerCount),
+            style: theme.text.body2.copyWith(color: colors.textDim),
           ),
+          const SizedBox(height: IlchonSpace.space12),
           if (model.contacts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(IlchonSpace.space20),
-              child: Text(l10n.boardNoContacts, style: theme.text.body2.copyWith(color: colors.textDim)),
+            Text(l10n.boardNoContacts, style: theme.text.body2.copyWith(color: colors.textDim))
+          else
+            IlchonButtonGroup(
+              backgroundColor: colors.homeSurface,
+              children: [for (final contact in model.contacts) _Row(model: model, contact: contact)],
             ),
-          for (final contact in model.contacts) _Row(model: model, contact: contact),
-          if (model.problem == BoardProblem.audience)
-            Padding(
-              padding: const EdgeInsets.only(
-                left: IlchonSpace.space20,
-                top: IlchonSpace.space8,
-                right: IlchonSpace.space20,
-              ),
+          if (model.problem == BoardProblem.audience) ...[
+            const SizedBox(height: IlchonSpace.space8),
+            IlchonCard(
+              color: colors.dangerSoft,
               child: Semantics(
                 liveRegion: true,
                 child: Text(l10n.audienceFailed, style: theme.text.body2.copyWith(color: colors.dangerText)),
               ),
             ),
+          ],
         ],
       ),
     );

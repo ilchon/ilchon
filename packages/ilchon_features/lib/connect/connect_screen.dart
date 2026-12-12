@@ -68,70 +68,78 @@ final class _ConnectView extends StatelessWidget {
     final colors = theme.colors;
     final state = model.state;
     return ColoredBox(
-      color: colors.bg,
+      color: colors.homeBg,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(IlchonSpace.space20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(l10n.connectTitle, style: theme.text.heading2.copyWith(color: colors.text)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              IlchonAppBar(
+                title: l10n.connectTitle,
+                onBack: model.close,
+                backLabel: l10n.lockBack,
+                backgroundColor: colors.homeBg,
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(IlchonSpace.space20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l10n.connectLead, style: theme.text.body1.copyWith(color: colors.textDim)),
+                      const SizedBox(height: IlchonSpace.space20),
+                      switch (state) {
+                        ConnectIdle() => _Busy(label: l10n.connectPreparing),
+                        ConnectShowing() => _Showing(view: state, model: model, camera: camera),
+                        ConnectLinking(:final waitingPeer) =>
+                          waitingPeer
+                              ? _Notice(
+                                  title: l10n.connectWaitingPeer,
+                                  body: l10n.connectWaitingPeerBody,
+                                  action: IlchonButton(
+                                    label: l10n.connectClose,
+                                    variant: IlchonButtonVariant.secondary,
+                                    onPressed: model.close,
+                                  ),
+                                )
+                              : _Busy(label: l10n.connectLinking, body: l10n.connectLinkingBody),
+                        ConnectDone(:final contact) when model.canRename => _NamedDone(contact: contact, model: model),
+                        ConnectDone(:final contact) => _Notice(
+                          title: l10n.connectDoneTitle,
+                          body: l10n.connectDoneBody,
+                          contact: contact,
+                          action: IlchonButton(label: l10n.contactsOpenRoom, onPressed: () => model.openRoom(contact)),
+                          secondary: IlchonButton(
+                            label: l10n.connectClose,
+                            variant: IlchonButtonVariant.secondary,
+                            onPressed: model.close,
+                          ),
+                        ),
+                        ConnectAlready(:final contact) => _Notice(
+                          title: l10n.connectAlreadyTitle,
+                          body: l10n.connectAlreadyBody,
+                          contact: contact,
+                          action: IlchonButton(label: l10n.contactsOpenRoom, onPressed: () => model.openRoom(contact)),
+                          secondary: IlchonButton(
+                            label: l10n.connectClose,
+                            variant: IlchonButtonVariant.secondary,
+                            onPressed: model.close,
+                          ),
+                        ),
+                        ConnectFailed(:final reason) => _Notice(
+                          title: l10n.connectFailedTitle,
+                          body: _failureText(l10n, reason),
+                          danger: true,
+                          action: IlchonButton(label: l10n.connectRetry, onPressed: model.retry),
+                        ),
+                      },
+                    ],
+                  ),
                 ),
-                const SizedBox(height: IlchonSpace.space8),
-                Text(l10n.connectLead, style: theme.text.body1.copyWith(color: colors.textDim)),
-                const SizedBox(height: IlchonSpace.space20),
-                switch (state) {
-                  ConnectIdle() => _Busy(label: l10n.connectPreparing),
-                  ConnectShowing() => _Showing(view: state, model: model, camera: camera),
-                  ConnectLinking(:final waitingPeer) =>
-                    waitingPeer
-                        ? _Notice(
-                            title: l10n.connectWaitingPeer,
-                            body: l10n.connectWaitingPeerBody,
-                            action: IlchonButton(
-                              label: l10n.connectClose,
-                              variant: IlchonButtonVariant.secondary,
-                              onPressed: model.close,
-                            ),
-                          )
-                        : _Busy(label: l10n.connectLinking, body: l10n.connectLinkingBody),
-                  ConnectDone(:final contact) when model.canRename => _NamedDone(contact: contact, model: model),
-                  ConnectDone(:final contact) => _Notice(
-                    title: l10n.connectDoneTitle,
-                    body: l10n.connectDoneBody,
-                    contact: contact,
-                    action: IlchonButton(label: l10n.contactsOpenRoom, onPressed: () => model.openRoom(contact)),
-                    secondary: IlchonButton(
-                      label: l10n.connectClose,
-                      variant: IlchonButtonVariant.secondary,
-                      onPressed: model.close,
-                    ),
-                  ),
-                  ConnectAlready(:final contact) => _Notice(
-                    title: l10n.connectAlreadyTitle,
-                    body: l10n.connectAlreadyBody,
-                    contact: contact,
-                    action: IlchonButton(label: l10n.contactsOpenRoom, onPressed: () => model.openRoom(contact)),
-                    secondary: IlchonButton(
-                      label: l10n.connectClose,
-                      variant: IlchonButtonVariant.secondary,
-                      onPressed: model.close,
-                    ),
-                  ),
-                  ConnectFailed(:final reason) => _Notice(
-                    title: l10n.connectFailedTitle,
-                    body: _failureText(l10n, reason),
-                    danger: true,
-                    action: IlchonButton(label: l10n.connectRetry, onPressed: model.retry),
-                  ),
-                },
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -397,42 +405,59 @@ final class _ShowingState extends State<_Showing> {
               ),
             ),
           ),
-        Text(l10n.connectTabMine, style: theme.text.heading4.copyWith(color: colors.text)),
-        const SizedBox(height: IlchonSpace.space4),
-        Text(
-          view.scanned ? l10n.connectScannedHint : l10n.connectMineHint,
-          style: theme.text.body2.copyWith(color: colors.textDim),
+        IlchonCard(
+          color: colors.homeSurface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.connectTabMine, style: theme.text.heading4.copyWith(color: colors.text)),
+              const SizedBox(height: IlchonSpace.space4),
+              Text(
+                view.scanned ? l10n.connectScannedHint : l10n.connectMineHint,
+                style: theme.text.body2.copyWith(color: colors.textDim),
+              ),
+              const SizedBox(height: IlchonSpace.space12),
+              Center(
+                child: encode == null
+                    ? Text(view.payload, style: theme.text.body3.copyWith(color: colors.text))
+                    : Semantics(
+                        label: l10n.connectTabMine,
+                        image: true,
+                        child: QrView(modules: encode(view.payload), size: 240),
+                      ),
+              ),
+              const SizedBox(height: IlchonSpace.space8),
+              Center(child: ContactBadge(label: l10n.connectRotatesIn(seconds))),
+              const SizedBox(height: IlchonSpace.space8),
+              IlchonButton(label: l10n.connectCopy, variant: IlchonButtonVariant.secondary, onPressed: _copy),
+            ],
+          ),
         ),
+        if (!view.scanned) ...[
+          const SizedBox(height: IlchonSpace.space12),
+          IlchonCard(color: colors.homeSurface, child: _cameraControls(l10n, context)),
+        ],
         const SizedBox(height: IlchonSpace.space12),
-        Center(
-          child: encode == null
-              ? Text(view.payload, style: theme.text.body3.copyWith(color: colors.text))
-              : Semantics(
-                  label: l10n.connectTabMine,
-                  image: true,
-                  child: QrView(modules: encode(view.payload), size: 240),
-                ),
+        IlchonCard(
+          color: colors.homeSurface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              IlchonTextField(
+                label: l10n.connectPasteLabel,
+                controller: _paste,
+                focusNode: _pasteFocus,
+                hintText: l10n.connectPastePlaceholder,
+                maxLines: 3,
+                minLines: 1,
+              ),
+              const SizedBox(height: IlchonSpace.space4),
+              Text(l10n.connectPasteHelper, style: theme.text.body3.copyWith(color: colors.textDim)),
+              const SizedBox(height: IlchonSpace.space12),
+              IlchonButton(label: l10n.connectPasteSubmit, onPressed: _submit),
+            ],
+          ),
         ),
-        const SizedBox(height: IlchonSpace.space8),
-        Center(
-          child: Text(l10n.connectRotatesIn(seconds), style: theme.text.body3Numeric.copyWith(color: colors.textDim)),
-        ),
-        const SizedBox(height: IlchonSpace.space8),
-        IlchonButton(label: l10n.connectCopy, variant: IlchonButtonVariant.secondary, onPressed: _copy),
-        if (!view.scanned) ...[const SizedBox(height: IlchonSpace.space24), _cameraControls(l10n, context)],
-        const SizedBox(height: IlchonSpace.space24),
-        IlchonTextField(
-          label: l10n.connectPasteLabel,
-          controller: _paste,
-          focusNode: _pasteFocus,
-          hintText: l10n.connectPastePlaceholder,
-          maxLines: 3,
-          minLines: 1,
-        ),
-        const SizedBox(height: IlchonSpace.space4),
-        Text(l10n.connectPasteHelper, style: theme.text.body3.copyWith(color: colors.textDim)),
-        const SizedBox(height: IlchonSpace.space12),
-        IlchonButton(label: l10n.connectPasteSubmit, onPressed: _submit),
       ],
     );
   }

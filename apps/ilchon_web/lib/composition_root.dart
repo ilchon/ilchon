@@ -22,6 +22,7 @@ import 'adapters/page_web.dart';
 import 'adapters/push_web_noop.dart';
 import 'adapters/service_worker_web.dart';
 import 'adapters/signer_web.dart';
+import 'adapters/theme_pref_web.dart';
 import 'app_composition.dart';
 import 'build_kind.dart';
 import 'connect/qr_camera_web.dart';
@@ -66,7 +67,7 @@ Future<void> runDeployIlchon({
       BuildKind.deploy,
       push: push,
       showApp: showApp,
-      open: () => _openWebPorts(BuildKind.deploy, domainStorage: domainStorage),
+      open: (theme) => _openWebPorts(BuildKind.deploy, domainStorage: domainStorage, themeController: theme),
       networkForIdentity: (peer, _) => networkForIdentity(peer),
     );
   }
@@ -76,8 +77,12 @@ Future<void> runDeployIlchon({
     BuildKind.deploy,
     push: push,
     showApp: showApp,
-    open: () =>
-        _openWebPorts(BuildKind.deploy, domainStorage: domainStorage, onNetworkReady: (ready) => network = ready),
+    open: (theme) => _openWebPorts(
+      BuildKind.deploy,
+      domainStorage: domainStorage,
+      onNetworkReady: (ready) => network = ready,
+      themeController: theme,
+    ),
     prepareNetwork: () => network.prepare(),
     networkForIdentity: (peer, session) => network.networkForIdentity(peer, session),
   );
@@ -87,21 +92,29 @@ Future<void> _runIlchon(
   BuildKind buildKind, {
   required PushPort? push,
   required void Function(Widget) showApp,
-  Future<Result<AppPorts, Widget>> Function()? open,
+  Future<Result<AppPorts, Widget>> Function(IlchonThemeController)? open,
   DeployNetworkFactory? networkForIdentity,
   Future<void> Function()? prepareNetwork,
   DemoPorts Function(Clock)? demoForClock,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final preview = buildKind == BuildKind.deploy ? null : await _previewApp(Uri.base);
+  final themeController = createWebThemeController();
+  final preview = buildKind == BuildKind.deploy ? null : await _previewApp(Uri.base, themeController);
   if (preview != null) {
     showApp(preview);
     return;
   }
-  if (!await passInstallGate(buildKind, Uri.base, loadQrEncode: _loadQrEncode)) return;
+  final gatePassed = await passInstallGate(
+    buildKind,
+    Uri.base,
+    loadQrEncode: _loadQrEncode,
+    themeController: themeController,
+  );
+  if (!gatePassed) return;
   final app = await composeIlchon(
     buildKind,
-    open: open ?? () => _openWebPorts(buildKind),
+    open: () => open?.call(themeController) ?? _openWebPorts(buildKind, themeController: themeController),
+    themeController: themeController,
     reloadPage: reloadPage,
     http: buildKind == BuildKind.deploy ? const HttpWeb() : null,
     push: push ?? const UnsupportedPushWeb(),
@@ -124,23 +137,41 @@ Future<Result<AppPorts, Widget>> _openWebPorts(
   BuildKind buildKind, {
   void Function(WebDeployNetwork)? onNetworkReady,
   DomainStorageOptions? domainStorage,
+  IlchonThemeController? themeController,
 }) async {
   final profileLock = _profileLock = WebProfileLock(namespace: profileLockNamespace(buildKind, Uri.base));
   final acquired = await profileLock.acquire();
   if (acquired case Err<void, NetFailure>(:final error)) {
     return Err(
       error == NetFailure.profileOpenElsewhere
-          ? const SingleTabBlockedApp(onReload: reloadPage)
-          : StartFailedApp(failure: StartFailure.engine, log: 'start-failure: ${error.name}', onReload: reloadPage),
+          ? SingleTabBlockedApp(onReload: reloadPage, themeController: themeController)
+          : StartFailedApp(
+              failure: StartFailure.engine,
+              log: 'start-failure: ${error.name}',
+              onReload: reloadPage,
+              themeController: themeController,
+            ),
     );
   }
   final loaded = await CoreJsBindings.load();
   if (loaded is! CoreJsOk<CoreJsBindings>) {
-    return const Err(StartFailedApp(failure: StartFailure.engine, log: 'start-failure: engine', onReload: reloadPage));
+    return Err(
+      StartFailedApp(
+        failure: StartFailure.engine,
+        log: 'start-failure: engine',
+        onReload: reloadPage,
+        themeController: themeController,
+      ),
+    );
   }
   if (!profileLock.lockHeld) {
-    return const Err(
-      StartFailedApp(failure: StartFailure.engine, log: 'start-failure: lockLost', onReload: reloadPage),
+    return Err(
+      StartFailedApp(
+        failure: StartFailure.engine,
+        log: 'start-failure: lockLost',
+        onReload: reloadPage,
+        themeController: themeController,
+      ),
     );
   }
   final bindings = _bindings = loaded.value;
@@ -206,7 +237,7 @@ List<List<bool>> _encodeQr(CoreJsBindings bindings, String text) => switch (bind
 
 /// What a dev build shows instead of the app when the page asks for it, so every screen outside the app can be
 /// looked at: `?startFailed=<name>`, `?gate=install|installIos|phoneOnly|inApp` and `?crash=1`.
-Future<Widget?> _previewApp(Uri page) async {
+Future<Widget?> _previewApp(Uri page, IlchonThemeController themeController) async {
   final query = page.queryParameters;
   final failure = StartFailure.values.where((failure) => failure.name == query['startFailed']).firstOrNull;
   if (failure != null) {
@@ -215,6 +246,7 @@ Future<Widget?> _previewApp(Uri page) async {
       log: 'start-failure: ${failure.name}',
       onReload: reloadPage,
       onReset: () async {},
+      themeController: themeController,
     );
   }
   final gate = switch (query['gate']) {
@@ -231,8 +263,9 @@ Future<Widget?> _previewApp(Uri page) async {
       onContinue: () {},
       onInstall: () {},
       qrEncode: gate == InstallScreenKind.phoneOnly ? await _loadQrEncode() : null,
+      themeController: themeController,
     );
   }
-  if (query['crash'] == '1') return const CrashPreviewApp();
+  if (query['crash'] == '1') return CrashPreviewApp(themeController: themeController);
   return null;
 }

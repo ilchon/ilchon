@@ -42,9 +42,13 @@ Future<Widget> composeIlchon(
   DemoPorts Function(Clock)? demoForClock,
   void Function(LockSession, RealCore?)? onLockReady,
   ScreenTable Function(NavDispatch dispatch, Clock clock)? screens,
+  IlchonThemeController? themeController,
 }) async {
   final deploy = buildKind == BuildKind.deploy;
-  if (deploy && networkForIdentity == null) return _engineFailure('messagingNetworkUnavailable', reloadPage);
+  StartFailedApp engineFailure(String reason) => _engineFailure(reason, reloadPage, themeController);
+  StartFailedApp storageFailure(VaultFailure reason, AppPorts ports) =>
+      _storageFailure(reason, ports, reloadPage, themeController);
+  if (deploy && networkForIdentity == null) return engineFailure('messagingNetworkUnavailable');
   final opened = await open();
   if (opened case Err(:final error)) return error;
   final ports = (opened as Ok<AppPorts, Widget>).value;
@@ -67,7 +71,7 @@ Future<Widget> composeIlchon(
     lock = await LockSession.open(vault: profile ?? vault, clock: clock, page: ports.page);
   } on VaultException catch (e) {
     await profile?.core.dispose();
-    return _storageFailure(e.failure, ports, reloadPage);
+    return storageFailure(e.failure, ports);
   }
   final core = profile?.core;
   if (core != null) {
@@ -76,8 +80,8 @@ Future<Widget> composeIlchon(
       final reason = core.bootFailure;
       lock.dispose();
       await core.dispose();
-      if (ports.lockHeld() && reason != null) return _storageFailure(reason, ports, reloadPage);
-      return _engineFailure(ports.lockHeld() ? 'realCoreStart' : 'lockLost', reloadPage);
+      if (ports.lockHeld() && reason != null) return storageFailure(reason, ports);
+      return engineFailure(ports.lockHeld() ? 'realCoreStart' : 'lockLost');
     }
   }
   onLockReady?.call(lock, core);
@@ -118,6 +122,7 @@ Future<Widget> composeIlchon(
     rates: rates,
     qrEncode: ports.qrEncode,
     online: ports.online,
+    themeController: themeController,
   );
   if (core == null) return buildShell(demo!.rates);
   final deployShell = _DeployShell(
@@ -127,7 +132,8 @@ Future<Widget> composeIlchon(
     controller: controller,
     clock: clock,
     reloadPage: reloadPage,
-    failureScreen: (reason) => _storageFailure(reason, ports, reloadPage),
+    failureScreen: (reason) => storageFailure(reason, ports),
+    themeController: themeController,
     http: http,
     push: push ?? const UnsupportedPushWeb(),
     buildShell: buildShell,
@@ -140,13 +146,23 @@ Future<Widget> composeIlchon(
     builder: (_, load) => load.data == false
         ? Semantics(
             identifier: 'mdk-load-failed',
-            child: StartFailedApp(failure: StartFailure.engine, log: 'MDK_LOAD_FAILED', onReload: reloadPage),
+            child: StartFailedApp(
+              failure: StartFailure.engine,
+              log: 'MDK_LOAD_FAILED',
+              onReload: reloadPage,
+              themeController: themeController,
+            ),
           )
         : deployShell,
   );
 }
 
-StartFailedApp _storageFailure(VaultFailure reason, AppPorts ports, VoidCallback reloadPage) => StartFailedApp(
+StartFailedApp _storageFailure(
+  VaultFailure reason,
+  AppPorts ports,
+  VoidCallback reloadPage,
+  IlchonThemeController? themeController,
+) => StartFailedApp(
   failure: switch (reason) {
     VaultFailure.storageFormat => StartFailure.storeNewer,
     VaultFailure.replaced => StartFailure.replaced,
@@ -161,6 +177,7 @@ StartFailedApp _storageFailure(VaultFailure reason, AppPorts ports, VoidCallback
     await ports.vault.wipe();
     reloadPage();
   },
+  themeController: themeController,
 );
 
 /// Keeps the shell's lock delay on the saved setting; the lock subscription ends with [lock].
@@ -171,8 +188,13 @@ void _followRelockDelay(LockSession lock, IlchonCore core) {
   lock.changes.listen(null, onDone: () => unawaited(changes.cancel()));
 }
 
-StartFailedApp _engineFailure(String reason, VoidCallback reloadPage) =>
-    StartFailedApp(failure: StartFailure.engine, log: 'start-failure: $reason', onReload: reloadPage);
+StartFailedApp _engineFailure(String reason, VoidCallback reloadPage, IlchonThemeController? themeController) =>
+    StartFailedApp(
+      failure: StartFailure.engine,
+      log: 'start-failure: $reason',
+      onReload: reloadPage,
+      themeController: themeController,
+    );
 
 final class _DeployShell extends StatefulWidget {
   const _DeployShell({
@@ -183,6 +205,7 @@ final class _DeployShell extends StatefulWidget {
     required this.clock,
     required this.reloadPage,
     required this.failureScreen,
+    required this.themeController,
     required this.http,
     required this.push,
     required this.buildShell,
@@ -194,6 +217,7 @@ final class _DeployShell extends StatefulWidget {
   final Clock clock;
   final VoidCallback reloadPage;
   final StartFailedApp Function(VaultFailure) failureScreen;
+  final IlchonThemeController? themeController;
   final HttpPort? http;
   final PushPort push;
   final IlchonShell Function(ReferenceRates) buildShell;
@@ -322,7 +346,7 @@ final class _DeployShellState extends State<_DeployShell> {
   Widget build(BuildContext context) => switch ((_failed, widget.core.bootFailure)) {
     (false, _) => widget.buildShell(_rates),
     (true, final failure?) => widget.failureScreen(failure),
-    (true, null) => _engineFailure('realCoreStart', widget.reloadPage),
+    (true, null) => _engineFailure('realCoreStart', widget.reloadPage, widget.themeController),
   };
 
   @override

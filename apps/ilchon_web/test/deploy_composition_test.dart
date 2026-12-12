@@ -300,15 +300,34 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 Future<void> _tapText(WidgetTester tester, String text) => _tap(tester, find.text(text).last);
 
+/// Taps a home hub switch or action label; the hub sits above the tab content.
+Future<void> _tapHub(WidgetTester tester, String label) => _tap(tester, find.text(label).first);
+
+Future<void> _openSettings(WidgetTester tester) => _tap(tester, find.bySemanticsLabel(_l10n.homeActionSettings));
+
+/// Taps [pin] on the keypad, which sits below any other text with the same digit; the sixth digit sends it.
+Future<void> _typePin(WidgetTester tester, String pin) async {
+  for (final digit in pin.split('')) {
+    await tester.tap(find.text(digit).last);
+    await tester.pump();
+  }
+}
+
+/// Enters the new PIN on both setup steps; the second entry sends it.
 Future<void> _enterSetupPin(WidgetTester tester) async {
-  final fields = find.byType(EditableText);
-  await tester.enterText(fields.at(0), _pin);
-  await tester.enterText(fields.at(1), _pin);
+  await _typePin(tester, _pin);
+  await tester.pumpAndSettle();
+  await _typePin(tester, _pin);
 }
 
 Future<void> _finishSetup(WidgetTester tester) async {
   await _enterSetupPin(tester);
-  await _tapText(tester, _l10n.lockLockAction);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _unlock(WidgetTester tester, String pin) async {
+  await _typePin(tester, pin);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -536,7 +555,7 @@ void main() {
     expect(platform.networkPeers, [core.me.current!.pubkey]);
     expect(core.myOffer.current, isNull);
 
-    await _tapText(tester, _l10n.shellTabContacts);
+    await _tapHub(tester, _l10n.homeTabContacts);
     await _tapText(tester, _l10n.contactsConnect);
     final other = await platform.addContact(core);
     try {
@@ -548,7 +567,7 @@ void main() {
       expect(core.contacts.current.single.name, '새 일촌');
       expect(find.text(_l10n.connectDoneTitle), findsNothing);
       await platform.clock.advance(const Duration(milliseconds: 500));
-      await _tapText(tester, _l10n.shellTabBoard);
+      await _tapHub(tester, _l10n.homeTabOffers);
       await _tapText(tester, _l10n.boardPost);
       await tester.enterText(find.byType(EditableText).first, '50000');
       await _tapText(tester, _l10n.boardSubmitNew);
@@ -560,7 +579,9 @@ void main() {
       unawaited(other.dispose());
     }
 
-    await _tapText(tester, _l10n.shellTabSettings);
+    await platform.clock.advance(const Duration(milliseconds: 500));
+    await _openSettings(tester);
+    expect(find.text(_l10n.settingsAppTitle), findsOneWidget);
     await _tapText(tester, _l10n.settingsLockNow);
     await core.idle;
     expect(core.boot.current, CoreBoot.locked);
@@ -575,15 +596,14 @@ void main() {
     };
     await tester.pumpWidget(await platform.app());
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), '000000');
-    await _tapText(tester, _l10n.lockUnlock);
+    expect(find.byType(EditableText), findsNothing);
+    await _unlock(tester, '000000');
     expect(find.text(_l10n.lockErrWrongPin), findsOneWidget);
     try {
-      await tester.enterText(find.byType(EditableText), _pin);
-      await _tapText(tester, _l10n.lockUnlock);
+      await _unlock(tester, _pin);
       expect(inviteRequested.isCompleted, isTrue);
       expect(platform.relay.endpoint(platform.networkPeers.first).status.myOpen, 1);
-      await _tapText(tester, _l10n.shellTabBoard);
+      await _tapHub(tester, _l10n.homeTabOffers);
       expect(find.textContaining('₩50,000'), findsWidgets);
     } finally {
       confirmInvite.complete();
@@ -724,11 +744,6 @@ void main() {
       await _tapText(tester, _l10n.setupRestoreContinue);
       try {
         await _enterSetupPin(tester);
-        final submit = find.text(_l10n.lockLockAction);
-        await tester.ensureVisible(submit);
-        await tester.pumpAndSettle();
-        await tester.tap(submit);
-        await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         expect(find.text(_l10n.boardReceivedTitle), findsOneWidget);
         expect(core.contacts.current.single.name, '돌아온 일촌');

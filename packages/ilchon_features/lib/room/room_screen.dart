@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../navigation/nav_reducer.dart' show Close;
+import '../navigation/route_table.dart' show LayerKind;
 import '../settings/settings_view_models.dart' show copyToClipboard;
 import '../setup/setup_view_models.dart' show CopyText, NavDispatch;
 import 'payment_card.dart';
@@ -34,12 +36,14 @@ final class RoomScreen extends StatelessWidget {
       copy: copy,
       open: openLink,
     ),
-    child: const _RoomView(),
+    child: _RoomView(dispatch: dispatch),
   );
 }
 
 final class _RoomView extends StatelessWidget {
-  const _RoomView();
+  const _RoomView({required this.dispatch});
+
+  final NavDispatch dispatch;
 
   @override
   Widget build(BuildContext context) {
@@ -48,8 +52,9 @@ final class _RoomView extends StatelessWidget {
     final colors = theme.colors;
     final model = context.watch<RoomViewModel>();
     final view = model.view;
+    final name = view == null || view.peer.name.isEmpty ? l10n.roomUnnamed : view.peer.name;
     return ColoredBox(
-      color: colors.bg,
+      color: colors.homeBg,
       child: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -60,7 +65,16 @@ final class _RoomView extends StatelessWidget {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Header(view: view),
+                      SizedBox(
+                        height: IlchonSize.appbar,
+                        child: IlchonAppBar(
+                          title: name,
+                          subLabel: model.reopening ? l10n.contactsChannelReopening : l10n.contactsChannelOpen,
+                          backgroundColor: colors.homeBg,
+                          onBack: () => dispatch(const Close(LayerKind.room)),
+                          backLabel: l10n.lockBack,
+                        ),
+                      ),
                       _Summary(view: view),
                       const SizedBox(height: IlchonSpace.space8),
                       Expanded(child: _Chat(view: view)),
@@ -69,39 +83,6 @@ final class _RoomView extends StatelessWidget {
                   ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-final class _Header extends StatelessWidget {
-  const _Header({required this.view});
-
-  final TradeView view;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = IlchonTheme.of(context);
-    final colors = theme.colors;
-    final model = context.read<RoomViewModel>();
-    final name = view.peer.name.isEmpty ? l10n.roomUnnamed : view.peer.name;
-    return Padding(
-      // The layer around the room draws its close button at the top right.
-      padding: const EdgeInsets.only(left: IlchonSpace.space20, top: IlchonSpace.space16, right: IlchonSpace.space64),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(name, style: theme.text.heading3.copyWith(color: colors.text)),
-          ),
-          const SizedBox(height: IlchonSpace.space4),
-          Text(
-            model.reopening ? l10n.contactsChannelReopening : l10n.contactsChannelOpen,
-            style: theme.text.body3.copyWith(color: model.reopening ? colors.info : colors.textDim),
-          ),
-        ],
       ),
     );
   }
@@ -125,30 +106,28 @@ final class _Summary extends StatelessWidget {
       if (mine != null) (mine.side == Side.buy ? l10n.roomRoleBuyer : l10n.roomRoleSeller, mine),
     ];
     return Padding(
-      padding: const EdgeInsets.only(left: IlchonSpace.space20, top: IlchonSpace.space12, right: IlchonSpace.space20),
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(IlchonRadius.md)),
-        child: Padding(
-          padding: const EdgeInsets.all(IlchonSpace.space12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.roomSummaryTitle, style: theme.text.caption.copyWith(color: colors.textDim)),
-              if (mine == null) ...[
-                const SizedBox(height: IlchonSpace.space4),
-                Text(l10n.roomNeutralHint, style: theme.text.body3.copyWith(color: colors.textDim)),
-              ],
-              for (final (label, offer) in lines) ...[
-                const SizedBox(height: IlchonSpace.space8),
-                Text(label, style: theme.text.body3.copyWith(color: colors.text)),
-                Text(
-                  '${formatMoney(offer.amount.minor, offer.currency)}${l10n.roomSep}'
-                  '${l10n.roomFee(formatPremium(offer.feePct))}',
-                  style: theme.text.body2Numeric.copyWith(color: colors.text),
-                ),
-              ],
+      padding: const EdgeInsets.only(left: IlchonSpace.space20, top: IlchonSpace.space4, right: IlchonSpace.space20),
+      child: IlchonCard(
+        color: colors.homeSurface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.roomSummaryTitle, style: theme.text.caption.copyWith(color: colors.textDim)),
+            if (mine == null) ...[
+              const SizedBox(height: IlchonSpace.space4),
+              Text(l10n.roomNeutralHint, style: theme.text.body3.copyWith(color: colors.textDim)),
             ],
-          ),
+            for (final (label, offer) in lines) ...[
+              const SizedBox(height: IlchonSpace.space12),
+              Text(label, style: theme.text.body3.copyWith(color: colors.textDim)),
+              const SizedBox(height: IlchonSpace.space2),
+              Text(
+                '${formatMoney(offer.amount.minor, offer.currency)}${l10n.roomSep}'
+                '${l10n.roomFee(formatPremium(offer.feePct))}',
+                style: theme.text.body1Numeric.copyWith(color: colors.text),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -173,6 +152,14 @@ final class _Chat extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              SizedBox.square(
+                dimension: IlchonSize.touch,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: colors.homeSurface, shape: BoxShape.circle),
+                  child: Center(child: IlchonIcon(IlchonIconKind.chat, color: colors.textDim)),
+                ),
+              ),
+              const SizedBox(height: IlchonSpace.space16),
               Text(l10n.roomEmptyTitle, style: theme.text.heading4.copyWith(color: colors.text)),
               const SizedBox(height: IlchonSpace.space8),
               Text(
@@ -326,11 +313,12 @@ final class _Bubble extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth - IlchonSpace.space64),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: mine ? colors.primary : colors.surface2,
-          borderRadius: BorderRadius.circular(IlchonRadius.lg),
+          color: mine ? colors.primary : colors.homeSurface,
+          borderRadius: BorderRadius.circular(IlchonRadius.bubble),
+          border: mine ? null : Border.all(color: colors.borderSubtle, width: IlchonStroke.regular),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space12, vertical: IlchonSpace.space8),
+          padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
           child: Text(text, style: theme.text.body2.copyWith(color: mine ? colors.onPrimary : colors.text)),
         ),
       ),
@@ -389,6 +377,8 @@ final class _FooterState extends State<_Footer> {
     };
     final progress = model.doneProgress;
     final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
+    final completed = progress.stage == DoneStage.completed;
     final banner = switch (progress.stage) {
       DoneStage.completed => l10n.roomDoneCompleted,
       DoneStage.waitingForThem => l10n.roomDoneWaiting,
@@ -409,12 +399,23 @@ final class _FooterState extends State<_Footer> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (banner != null) ...[
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                banner,
-                textAlign: TextAlign.center,
-                style: theme.text.body3.copyWith(color: theme.colors.success),
+            Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: completed ? colors.successSoft : colors.primarySoft,
+                  borderRadius: BorderRadius.circular(IlchonRadius.pill),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space8),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      banner,
+                      textAlign: TextAlign.center,
+                      style: theme.text.body3.copyWith(color: completed ? colors.success : colors.text),
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: IlchonSpace.space8),
@@ -427,7 +428,7 @@ final class _FooterState extends State<_Footer> {
           const SizedBox(height: IlchonSpace.space8),
           IlchonButton(
             label: markLabel,
-            onPressed: progress.stage == DoneStage.completed ? null : model.openDone,
+            onPressed: completed ? null : model.openDone,
             variant: IlchonButtonVariant.secondary,
           ),
           const SizedBox(height: IlchonSpace.space8),

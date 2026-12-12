@@ -36,31 +36,27 @@ final class _BoardView extends StatelessWidget {
     final colors = theme.colors;
     final received = model.received;
     return ColoredBox(
-      color: colors.bg,
+      color: colors.homeBg,
       child: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: IlchonSpace.space20),
+              padding: const EdgeInsets.symmetric(vertical: IlchonSpace.space12),
               children: [
                 _Pad(
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.boardTitle, style: theme.text.heading2.copyWith(color: colors.text)),
-                  ),
-                ),
-                const SizedBox(height: IlchonSpace.space12),
-                _Pad(
                   child: IlchonCard(
+                    color: colors.warningSoft,
+                    borderRadius: IlchonRadius.md,
+                    padding: const EdgeInsets.all(IlchonSpace.space8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
+                        IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.warning),
                         const SizedBox(width: IlchonSpace.space8),
                         Expanded(
-                          child: Text(l10n.shellBanner, style: theme.text.body2.copyWith(color: colors.text)),
+                          child: Text(l10n.shellBanner, style: theme.text.caption.copyWith(color: colors.textDim)),
                         ),
                       ],
                     ),
@@ -76,10 +72,14 @@ final class _BoardView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: IlchonSpace.space4),
-                if (received.isEmpty)
-                  _Empty(model: model)
-                else
-                  for (final offer in received) _ReceivedRow(model: model, offer: offer),
+                _Pad(
+                  child: received.isEmpty
+                      ? _Empty(model: model)
+                      : IlchonButtonGroup(
+                          backgroundColor: colors.homeSurface,
+                          children: [for (final offer in received) _ReceivedRow(model: model, offer: offer)],
+                        ),
+                ),
                 const SizedBox(height: IlchonSpace.space16),
                 _Pad(
                   child: Text(l10n.boardFootnote, style: theme.text.caption.copyWith(color: colors.textFaint)),
@@ -125,11 +125,21 @@ final class _MyOffer extends StatelessWidget {
             OfferSent() => l10n.boardSendSent,
           };
     return IlchonCard(
+      color: colors.homeSurface,
+      padding: const EdgeInsets.all(IlchonSpace.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.boardMine, style: theme.text.body2.copyWith(color: colors.textDim)),
-          const SizedBox(height: IlchonSpace.space4),
+          Wrap(
+            spacing: IlchonSpace.space8,
+            runSpacing: IlchonSpace.space4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(l10n.boardMine, style: theme.text.body2.copyWith(color: colors.textDim)),
+              if (offer != null) BoardPill(label: sendText),
+            ],
+          ),
+          const SizedBox(height: IlchonSpace.space8),
           if (offer == null) ...[
             if (model.sendState is OfferSending) ...[
               Text(sendText, style: theme.text.body2.copyWith(color: colors.textDim)),
@@ -146,16 +156,23 @@ final class _MyOffer extends StatelessWidget {
             ] else
               IlchonButton(label: l10n.boardPost, onPressed: model.openOfferSheet),
           ] else ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: BoardPill(label: sideWord(l10n, offer.side), emphasized: true),
+            ),
+            const SizedBox(height: IlchonSpace.space8),
+            Text(
+              formatMoney(offer.amount.minor, offer.currency),
+              style: theme.text.heading3Numeric.copyWith(color: colors.text),
+            ),
             Text(
               offerMeta(l10n, offer.side, offer.currency, offer.methods),
-              style: theme.text.heading4.copyWith(color: colors.text),
+              style: theme.text.body2.copyWith(color: colors.textDim),
             ),
             Text(
               offerAmountLine(l10n, offer.amount, offer.currency, offer.feePct),
-              style: theme.text.body1Numeric.copyWith(color: colors.text),
+              style: theme.text.body3Numeric.copyWith(color: colors.textDim),
             ),
-            const SizedBox(height: IlchonSpace.space8),
-            Text(sendText, style: theme.text.body2.copyWith(color: colors.textDim)),
             const SizedBox(height: IlchonSpace.space16),
             Row(
               children: [
@@ -233,8 +250,9 @@ final class _Empty extends StatelessWidget {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final noContacts = !model.hasContacts;
-    return Padding(
-      padding: const EdgeInsets.all(IlchonSpace.page),
+    return IlchonCard(
+      color: colors.homeSurface,
+      padding: const EdgeInsets.all(IlchonSpace.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

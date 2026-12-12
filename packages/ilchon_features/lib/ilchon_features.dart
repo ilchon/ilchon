@@ -28,3 +28,4 @@ export 'shell/notice_screen.dart';
 export 'shell/offline_banner.dart';
 export 'shell/single_screen_app.dart';
 export 'shell/start_failed_app.dart';
+export 'shell/theme_controller.dart';

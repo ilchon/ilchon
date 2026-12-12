@@ -37,7 +37,7 @@ final class _ContactsView extends StatelessWidget {
     final contacts = model.contacts;
     final visible = model.visible;
     return ColoredBox(
-      color: colors.bg,
+      color: colors.homeBg,
       child: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -53,25 +53,27 @@ final class _ContactsView extends StatelessWidget {
                     IlchonSpace.page,
                     IlchonSpace.space8,
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(l10n.contactsTitle, style: theme.text.heading2.copyWith(color: colors.text)),
-                        ),
+                      Semantics(
+                        header: true,
+                        child: Text(l10n.contactsTitle, style: theme.text.heading4.copyWith(color: colors.text)),
                       ),
-                      if (contacts.isNotEmpty)
-                        Text(
-                          l10n.contactsCount(contacts.length),
-                          style: theme.text.body2.copyWith(color: colors.textDim),
-                        ),
+                      const SizedBox(height: IlchonSpace.space4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(l10n.contactsIntro, style: theme.text.body2.copyWith(color: colors.textDim)),
+                          ),
+                          if (contacts.isNotEmpty) ...[
+                            const SizedBox(width: IlchonSpace.space8),
+                            ContactBadge(label: l10n.contactsCount(contacts.length)),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.page),
-                  child: Text(l10n.contactsIntro, style: theme.text.body2.copyWith(color: colors.textDim)),
                 ),
                 const SizedBox(height: IlchonSpace.space12),
                 if (contacts.isNotEmpty)
@@ -85,7 +87,10 @@ final class _ContactsView extends StatelessWidget {
                   ),
                 Expanded(
                   child: contacts.isEmpty
-                      ? _Empty(onConnect: model.connect)
+                      ? ListView(
+                          padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.page),
+                          children: [_Empty(onConnect: model.connect)],
+                        )
                       : visible.isEmpty
                       ? Center(
                           child: Semantics(
@@ -96,15 +101,22 @@ final class _ContactsView extends StatelessWidget {
                             ),
                           ),
                         )
-                      : ListView.builder(
-                          itemCount: visible.length,
-                          itemBuilder: (context, i) =>
-                              _ContactRow(contact: visible[i], onTap: () => model.open(visible[i])),
+                      : ListView(
+                          padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.page),
+                          children: [
+                            IlchonButtonGroup(
+                              backgroundColor: colors.homeSurface,
+                              children: [
+                                for (final contact in visible)
+                                  _ContactRow(contact: contact, onTap: () => model.open(contact)),
+                              ],
+                            ),
+                          ],
                         ),
                 ),
                 if (contacts.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(IlchonSpace.page),
+                  IlchonFixedBottomBar(
+                    backgroundColor: colors.homeBg,
                     child: IlchonButton(label: l10n.contactsConnect, onPressed: model.connect),
                   ),
               ],
@@ -126,18 +138,12 @@ final class _ContactRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final name = contactDisplayName(l10n, contact);
-    return IlchonListRow(
+    return IlchonGroupRow(
       title: name,
       subtitle: l10n.contactsSince(contactSinceDate(contact.since)),
       leading: ContactAvatar(name: contact.name, peer: contact.peer),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (contact.channel == ChannelView.reopening) ContactBadge(label: l10n.contactsBadgeReopening, warm: true),
-          if (contact.channel == ChannelView.reopening && contact.restored) const SizedBox(width: IlchonSpace.space4),
-          if (contact.restored) ContactBadge(label: l10n.contactsBadgeRestored),
-        ],
-      ),
+      trailing: ContactBadges(contact: contact),
+      showChevron: true,
       onTap: onTap,
     );
   }
@@ -153,7 +159,8 @@ final class _Empty extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
-    return Padding(
+    return IlchonCard(
+      color: colors.homeSurface,
       padding: const EdgeInsets.all(IlchonSpace.space20),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
