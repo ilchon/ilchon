@@ -89,6 +89,7 @@ final class _FakeCore implements IlchonCore, ContactRenaming, ContactDeleting {
   final connectStream = _Stream<ConnectView>(const ConnectIdle());
   final contactsStream = _Stream<List<ContactView>>(const []);
   final audienceStream = _Stream<Map<PeerId, bool>>(const {});
+  final myOfferStream = _Stream<MyOfferView?>(null);
   final calls = <String>[];
 
   @override
@@ -99,6 +100,9 @@ final class _FakeCore implements IlchonCore, ContactRenaming, ContactDeleting {
 
   @override
   ViewStream<Map<PeerId, bool>> get audience => audienceStream;
+
+  @override
+  ViewStream<MyOfferView?> get myOffer => myOfferStream;
 
   @override
   Future<Result<void, IlchonFailure>> startConnect() async {

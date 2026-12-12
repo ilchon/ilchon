@@ -53,6 +53,7 @@ final class _FakeCore implements IlchonCore {
   final contactsStream = _Stream<List<ContactView>>(const []);
   final audienceStream = _Stream<Map<PeerId, bool>>(const {});
   final offerStream = _Stream<MyOfferView?>(null);
+  final rooms = <PeerId, _Stream<TradeView?>>{};
   final calls = <String>[];
   bool audienceResult = true;
 
@@ -67,6 +68,9 @@ final class _FakeCore implements IlchonCore {
 
   @override
   ViewStream<MyOfferView?> get myOffer => offerStream;
+
+  @override
+  ViewStream<TradeView?> tradeView(PeerId peer) => rooms.putIfAbsent(peer, () => _Stream<TradeView?>(null));
 
   @override
   Future<Result<void, IlchonFailure>> include(PeerId peer) async {
@@ -872,7 +876,8 @@ void main() {
       );
       expect(find.text('Ana'), findsOneWidget);
       expect(find.text(_l10n.contactsChannelReopening), findsOneWidget);
-      expect(find.text(_l10n.contactsReceivesYes), findsOneWidget);
+      final toggle = tester.widget<IlchonToggle>(find.byType(IlchonToggle));
+      expect(toggle.value, isTrue);
 
       await tester.tap(find.text(_l10n.contactsOpenRoom));
       expect(events, [const TapOpen(LayerKind.room)]);
