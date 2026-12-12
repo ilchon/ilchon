@@ -14,3 +14,15 @@ ContactRenaming? contactRenamingOf(IlchonCore core) {
   final Object candidate = core;
   return candidate is ContactRenaming ? candidate : null;
 }
+
+/// What a core offers when a contact can be deleted on this device.
+abstract interface class ContactDeleting {
+  /// Removes [peer] and stops sharing future offers with them. Returns whether it succeeded.
+  Future<bool> remove(PeerId peer);
+}
+
+/// The deleting capability [core] offers, or null.
+ContactDeleting? contactDeletingOf(IlchonCore core) {
+  final Object candidate = core;
+  return candidate is ContactDeleting ? candidate : null;
+}

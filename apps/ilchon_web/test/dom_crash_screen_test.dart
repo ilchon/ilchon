@@ -19,8 +19,8 @@ void main() {
     final previousBuilder = ErrorWidget.builder;
     final previousFlutterHandler = FlutterError.onError;
     final previousPlatformHandler = PlatformDispatcher.instance.onError;
-    tester.binding.platformDispatcher.localeTestValue = const Locale('ko');
-    addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
+    tester.binding.platformDispatcher.localesTestValue = const [Locale('ko')];
+    addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
 
     var failToReadPage = false;
     final clock = VirtualClock(const Instant(1790000000000));

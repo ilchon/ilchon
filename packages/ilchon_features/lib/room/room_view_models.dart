@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 
+import '../app/peer_focus.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show CopyText, NavDispatch;
@@ -40,49 +41,75 @@ enum DoneStage {
   /// The contact marked; I have not.
   theyMarkedFirst,
 
-  /// Both marked.
+  /// Both marked the same amount and currency.
   completed,
+
+  /// The marks disagree and need to be checked in chat.
+  mismatch,
 }
 
-/// Where the current trade's marks of done stand, and the contact's latest mark for that trade.
-({DoneStage stage, DoneLine? theirs}) doneProgressOf(List<RoomLine> entries) {
-  var stage = DoneStage.open;
+typedef DoneProgress = ({DoneStage stage, DoneLine? mine, DoneLine? theirs});
+
+/// A matched pair closes one round. The same offer can cover several partial trades.
+DoneProgress doneProgressOf(List<RoomLine> entries) {
+  DoneLine? mine;
   DoneLine? theirs;
   for (final line in entries) {
     if (line is! DoneLine || !line.isForCurrentTrade) continue;
+    if (mine != null && theirs != null && _agree(mine, theirs)) {
+      mine = null;
+      theirs = null;
+    }
     if (line.mine) {
-      stage = stage == DoneStage.theyMarkedFirst ? DoneStage.completed : DoneStage.waitingForThem;
+      mine = line;
     } else {
-      stage = stage == DoneStage.waitingForThem ? DoneStage.completed : DoneStage.theyMarkedFirst;
       theirs = line;
     }
   }
-  return (stage: stage, theirs: theirs);
+  final stage = switch ((mine, theirs)) {
+    (null, null) => DoneStage.open,
+    (null, _) => DoneStage.theyMarkedFirst,
+    (_, null) => DoneStage.waitingForThem,
+    (final a?, final b?) => _agree(a, b) ? DoneStage.completed : DoneStage.mismatch,
+  };
+  return (stage: stage, mine: mine, theirs: theirs);
 }
+
+bool _agree(DoneLine a, DoneLine b) => a.currency == b.currency && a.amount.minor == b.amount.minor;
 
 /// The trade room with one contact.
 final class RoomViewModel extends ChangeNotifier {
   RoomViewModel({
     required this._core,
-    required this._peer,
+    required PeerFocus focus,
     required this._clock,
     required this._dispatch,
     required this._copy,
     this._open,
-  }) {
+  }) : _peer = focus.peer,
+       _focus = focus {
     final peer = _peer;
     if (peer != null) {
       final stream = _core.tradeView(peer);
       _view = stream.current;
+      // The provider creates this model during build. Notify other focus listeners afterwards.
+      scheduleMicrotask(() {
+        if (!_disposed) _markSeen(peer);
+      });
       _sub = stream.changes.listen((next) {
         _view = next;
+        _markSeen(peer);
         notifyListeners();
+      });
+      _contacts = _core.contacts.changes.listen((_) {
+        if (_view == null) notifyListeners();
       });
     }
     _scheduleRecount();
   }
 
   final IlchonCore _core;
+  final PeerFocus _focus;
   final PeerId? _peer;
   final Clock _clock;
   final NavDispatch _dispatch;
@@ -91,14 +118,40 @@ final class RoomViewModel extends ChangeNotifier {
 
   TradeView? _view;
   StreamSubscription<TradeView?>? _sub;
+  StreamSubscription<List<ContactView>>? _contacts;
   Cancelable? _recount;
   bool _disposed = false;
   bool _busy = false;
+  bool _selecting = false;
   RoomProblem? _problem;
   CardOutcome? _cardOutcome;
 
   /// The room as the core tells it, or null while there is none.
   TradeView? get view => _view;
+
+  bool get opening => _view == null && _peer != null && _core.contacts.current.any((contact) => contact.peer == _peer);
+
+  void _markSeen(PeerId peer) {
+    final latestId = _view?.entries.where((line) => !line.mine).lastOrNull?.id;
+    if (latestId != null) _focus.markSeen(peer, latestId);
+  }
+
+  bool get selecting => _selecting;
+
+  /// Omitting the received offer ID selects my active offer.
+  Future<bool> selectOffer({String? offerId}) async {
+    final peer = _peer;
+    if (peer == null || _selecting || _view?.basis != null) return false;
+    _selecting = true;
+    notifyListeners();
+    try {
+      final result = await _core.openTrade(peer, offerId: offerId);
+      return result is Ok<void, CoreFailure>;
+    } finally {
+      _selecting = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
 
   /// Now, by the app's clock, for expiry and warnings on cards.
   Instant get now => _clock.now();
@@ -112,8 +165,7 @@ final class RoomViewModel extends ChangeNotifier {
   /// Whether the channel to the contact is being opened again.
   bool get reopening => _view?.peer.channel == ChannelView.reopening;
 
-  /// Where the marks of done stand, and the contact's mark.
-  ({DoneStage stage, DoneLine? theirs}) get doneProgress => doneProgressOf(_view?.entries ?? const []);
+  DoneProgress get doneProgress => doneProgressOf(_view?.entries ?? const []);
 
   void _scheduleRecount() {
     _recount?.cancel();
@@ -201,6 +253,7 @@ final class RoomViewModel extends ChangeNotifier {
     _disposed = true;
     _recount?.cancel();
     unawaited(_sub?.cancel());
+    unawaited(_contacts?.cancel());
     super.dispose();
   }
 }
@@ -214,6 +267,8 @@ enum ReceiveProblem {
   addressTypo,
   addressUnsupported,
   addressReused,
+  lightningOnly,
+  onchainOnly,
   expired,
   notMainnet,
   amountInvalid,
@@ -249,6 +304,7 @@ final class ReceiveViewModel extends ChangeNotifier {
   OfferNotice? _basis;
   String? _outgoing;
   PaymentRequest? _request;
+  PaymentRequest? _pasted;
   int? _sats;
   ReceiveProblem? _problem;
   bool _busy = false;
@@ -265,6 +321,12 @@ final class ReceiveViewModel extends ChangeNotifier {
 
   /// The payment request that would go out, or null.
   PaymentRequest? get request => _request;
+
+  bool get hasEmbeddedAmount => _pasted?.amountSats != null;
+
+  bool get showAmountField =>
+      (_basis?.methods.contains(PayMethod.onchain) ?? true) &&
+      (_address.isEmpty || (_pasted is OnchainPaymentRequest && !hasEmbeddedAmount));
 
   /// The satoshis worked out from the amount typed, or null when the text carries its own amount.
   int? get sats => _sats;
@@ -301,6 +363,7 @@ final class ReceiveViewModel extends ChangeNotifier {
   /// Reads the address or invoice field.
   void edited(String raw) {
     _address = raw.trim();
+    _pasted = paymentRequestOf(_address);
     _recompute();
   }
 
@@ -327,7 +390,9 @@ final class ReceiveViewModel extends ChangeNotifier {
   }
 
   ReceiveProblem? _read() {
-    final parsed = paymentRequestOf(_address);
+    final parsed = _pasted;
+    final basis = _basis;
+    if (basis == null) return ReceiveProblem.basisGone;
     switch (parsed) {
       case null:
         return switch (addressProblem(_address)) {
@@ -339,16 +404,16 @@ final class ReceiveViewModel extends ChangeNotifier {
           _ => ReceiveProblem.badAddress,
         };
       case LightningPaymentRequest(:final invoice):
+        if (!basis.methods.contains(PayMethod.lightning)) return ReceiveProblem.onchainOnly;
         final issues = invoiceIssues(invoice, _clock.now());
         if (issues.contains(InvoiceIssue.expired)) return ReceiveProblem.expired;
         if (issues.contains(InvoiceIssue.notMainnet)) return ReceiveProblem.notMainnet;
-        if (_basis?.methods.contains(PayMethod.lightning) != true) return ReceiveProblem.basisGone;
         if (_over(parsed.amountSats)) return ReceiveProblem.tooMuch;
         _accept(_address, parsed);
         return null;
       case OnchainPaymentRequest(:final request):
+        if (!basis.methods.contains(PayMethod.onchain)) return ReceiveProblem.lightningOnly;
         if (_addressesSent().contains(request.address)) return ReceiveProblem.addressReused;
-        if (_basis?.methods.contains(PayMethod.onchain) != true) return ReceiveProblem.basisGone;
         final carried = request.sats;
         if (carried == null) return _fromAmount(request.address);
         if (_over(parsed.amountSats)) return ReceiveProblem.tooMuch;
@@ -466,6 +531,8 @@ final class DoneViewModel extends ChangeNotifier {
   /// The offer selected by the core for this trade.
   OfferNotice? get offer => _view?.basis?.offer;
 
+  bool get deductsMine => offer != null && offer!.id == _view?.myOffer?.id;
+
   /// The currency of the amount field.
   Currency get currency => offer?.currency ?? Currency.krw;
 
@@ -492,7 +559,7 @@ final class DoneViewModel extends ChangeNotifier {
   /// What the amount field starts with: the contact's marked amount, else the offer's amount.
   String get initialAmount {
     final theirs = theirMark;
-    if (theirs != null) return minorToInput(theirs.amount.minor, theirs.currency);
+    if (theirs != null && theirs.currency == currency) return minorToInput(theirs.amount.minor, currency);
     final open = remaining;
     return open == null ? '' : minorToInput(open.minor, currency);
   }

@@ -30,13 +30,12 @@ final class DialogPage<T> extends Page<T> {
 
   @override
   Route<T> createRoute(BuildContext context) {
-    final colors = IlchonTheme.of(context).colors;
     // The route outlives this page object, so content is read from the current page of the route.
     late final RawDialogRoute<T> route;
     route = RawDialogRoute<T>(
       settings: this,
       barrierDismissible: barrierDismissible,
-      barrierColor: colors.backdrop,
+      barrierColor: IlchonTheme.of(context).colors.backdrop,
       barrierLabel: closeLabel,
       transitionDuration: IlchonMotion.durationBase,
       pageBuilder: (context, animation, secondaryAnimation) {
@@ -46,7 +45,7 @@ final class DialogPage<T> extends Page<T> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: IlchonSize.dialog),
             child: Material(
-              color: colors.sheet,
+              color: IlchonTheme.of(context).colors.sheet,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(IlchonRadius.dialog)),
               clipBehavior: Clip.antiAlias,
               child: IlchonLayerBody(closeLabel: page.closeLabel, onClose: close, child: page.child),

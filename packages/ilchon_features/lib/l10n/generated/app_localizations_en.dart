@@ -15,6 +15,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audienceFailed => 'Couldn\'t change it.\nTry again in a moment.';
 
   @override
+  String get audienceImmediateNote => 'Changes apply immediately to your current offer and the next one.';
+
+  @override
   String get audienceIntro => 'Only contacts you turn on get news of your offer';
 
   @override
@@ -97,16 +100,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardCheckingTitle => 'Checking your contacts';
 
   @override
+  String get boardChooseViewers => 'Choose contacts to receive your offer';
+
+  @override
   String get boardColBuy => 'Buy';
 
   @override
   String get boardColSell => 'Sell';
 
   @override
-  String get boardConnect => 'Connect';
+  String get boardConnect => 'Add contact';
 
   @override
-  String get boardConnectFirst => 'Connect a contact first';
+  String get boardConnectFirst => 'Add contact';
 
   @override
   String get boardCurJPY => 'JPY';
@@ -124,12 +130,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardEdit => 'Edit';
 
   @override
-  String get boardEmptyBody =>
-      'Your offer is sent encrypted only to the contacts you choose.\nYou can exclude anyone from the recipients list.';
+  String get boardEmptyBody => 'Sent encrypted only to the contacts you choose.\nYou can leave anyone out.';
 
   @override
   String get boardEmptyNoContacts =>
-      'Meet in person to connect.\nPost an offer to share it with the contacts you choose.';
+      'Meet in person and scan each other\'s QR codes to add a contact.\nWhen you post an offer, it goes to the contacts you choose.';
 
   @override
   String get boardEmptyTitle => 'Nothing shows until you post';
@@ -175,10 +180,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardMyEmpty => 'You have no offer posted';
 
   @override
-  String get boardNoContacts => 'No contacts yet.\nYou can share offers only with people you connected to in person.';
+  String get boardNoContacts => 'You have no contacts yet.\nYou can send offers to contacts you add in person.';
 
   @override
-  String get boardNoContactsTitle => 'Connect a contact first';
+  String get boardNoContactsTitle => 'No contacts yet';
+
+  @override
+  String get boardOfferEditNotice => 'The updated offer is sent to the contacts you chose.';
 
   @override
   String boardOfferMeta(String side, String currency) {
@@ -197,7 +205,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardOnlyOnchain => 'On-chain only';
 
   @override
-  String get boardOpenRoomHint => 'Tap to open a trade room';
+  String get boardOpenRoomHint => 'Tap to open the chat';
 
   @override
   String boardOpeningBuy(String amount) {
@@ -312,7 +320,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String boardSendSending(int count) {
-    return 'Sending to $count rooms';
+    return 'Sending to $count contacts';
   }
 
   @override
@@ -368,7 +376,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get boardStatusNoContacts => 'Posted · Connect contacts';
+  String get boardStatusNoContacts => 'Posted · Add a contact to share';
 
   @override
   String get boardStatusNoMatch => 'Posted · No matches';
@@ -380,7 +388,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardSubmitNew => 'Post offer';
 
   @override
-  String get boardTitle => 'Board';
+  String get boardTitle => 'Offers';
 
   @override
   String get boardTradable => 'Tradable';
@@ -389,14 +397,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardUpdated => 'Offer updated';
 
   @override
-  String get boardViewersAdd => 'Add a contact. No contacts can see this offer yet.';
+  String get boardViewersAdd => 'Add a contact to share your offer.';
 
   @override
-  String get boardViewersChoose => 'Choose who can see this offer. No contacts can see it yet.';
+  String get boardViewersChoose => 'Choose contacts to receive your offer';
 
   @override
   String boardViewersCount(int count) {
-    return '$count contacts can see this offer';
+    return 'Contacts receiving your offer: $count';
   }
 
   @override
@@ -409,7 +417,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardWithdraw => 'Withdraw';
 
   @override
-  String get boardWithdrawBody => 'It also disappears from the boards of contacts who received it';
+  String get boardWithdrawBody => 'Your offer also disappears from the offer lists of contacts who received it.';
 
   @override
   String get boardWithdrawFailed => 'Couldn\'t withdraw.\nTry again in a moment.';
@@ -421,10 +429,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardWithdrawn => 'Offer withdrawn';
 
   @override
-  String get connectAlreadyBody => 'If they haven\'t scanned your QR yet, show it to them';
+  String get boardZeroContactsBody =>
+      'Meet in person and scan each other\'s QR codes to add a contact. Then you can exchange offers and trade.';
 
   @override
-  String get connectAlreadyTitle => 'Already added';
+  String get boardZeroContactsTitle => 'No contacts added yet';
+
+  @override
+  String get connectAlreadyBody => 'Show your QR code if your contact has not scanned it yet.';
+
+  @override
+  String get connectAlreadyTitle => 'Already a contact';
 
   @override
   String get connectCamBusy => 'Another app is using the camera.\nPaste the code below instead.';
@@ -475,19 +490,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectCopyFailed => 'Couldn\'t copy';
 
   @override
-  String get connectDoneBody => 'You can now share offers with each other and trade in a private room';
+  String get connectDoneBody => 'You can now exchange offers and trade in the chat.';
 
   @override
-  String get connectDoneTitle => 'Connected';
+  String get connectDoneTitle => 'Contact added';
 
   @override
   String get connectErrExpired => 'That code has expired.\nScan their new QR.';
 
   @override
-  String get connectErrInvalid => 'That isn\'t an ilchon QR.\nScan the QR on their ilchon screen.';
+  String get connectErrInvalid =>
+      'This QR code cannot add a contact.\nScan the code on the other person\'s Add contact screen.';
 
   @override
-  String get connectErrNetwork => 'Couldn\'t connect.\nCheck your internet connection and try again.';
+  String get connectErrNetwork => 'Check your internet connection and try again.';
 
   @override
   String get connectErrPeerNewer => 'The other app is newer.\nRefresh this app and try again.';
@@ -496,31 +512,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectErrSelf => 'That\'s your own QR.\nScan the other person\'s.';
 
   @override
-  String get connectErrTimeout => 'The connection timed out.\nScan each other\'s QR again.';
+  String get connectErrTimeout => 'The request timed out.\nScan each other\'s new QR codes.';
 
   @override
   String get connectErrUnknown => 'Something went wrong.\nTry again.';
 
   @override
-  String get connectFailedTitle => 'Couldn\'t connect';
+  String get connectFailedTitle => 'Could not add contact';
 
   @override
   String get connectGoMine => 'Show my QR';
 
   @override
-  String get connectLead => 'You connect only in person, by scanning each other\'s QR once';
+  String get connectJumpPaste => 'Enter code manually';
 
   @override
-  String get connectLinking => 'Connecting';
+  String get connectLead => 'Meet in person and scan each other\'s QR codes.';
 
   @override
-  String get connectLinkingBody => 'If they haven\'t scanned your QR yet, show it now.\nKeep this screen open.';
+  String get connectLinking => 'Adding contact';
+
+  @override
+  String get connectLinkingBody =>
+      'Show your QR code if the other person has not scanned it yet.\nWait for the contact to be added.';
 
   @override
   String get connectMineHint => 'Show this screen to the other person';
 
   @override
-  String get connectNameHelper => 'This name is stored on this device only.\nThey never see it.';
+  String get connectMyQrImageLabel => 'My QR code for adding contacts';
+
+  @override
+  String get connectNameHelper => 'Only you see this name.\nRestoring your contacts brings the name back too.';
 
   @override
   String get connectNameLabel => 'What do you call this person?';
@@ -529,25 +552,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectNamePlaceholder => 'e.g. Minsu from the meetup';
 
   @override
+  String get connectNameSaveFailed =>
+      'The contact was added, but the name could not be saved.\nEnter it again in the contact details.';
+
+  @override
   String get connectNoCamera => 'If your camera doesn\'t work';
 
   @override
-  String get connectPaste => 'Paste code';
+  String get connectPaste => 'Enter code manually';
 
   @override
   String get connectPasteEmpty => 'Nothing to paste';
 
   @override
-  String get connectPasteHelper => 'You can paste the code they copied for you';
+  String get connectPasteHelper => 'Paste the code the other person copied.';
 
   @override
-  String get connectPasteLabel => 'No camera?';
+  String get connectPasteLabel => 'Other person\'s code';
 
   @override
   String get connectPastePlaceholder => 'ilchon:…';
 
   @override
-  String get connectPasteSubmit => 'Connect with this code';
+  String get connectPasteSubmit => 'Add contact';
 
   @override
   String get connectPreparing => 'Getting ready';
@@ -567,7 +594,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectSaveFailed => 'Couldn\'t save the name';
 
   @override
-  String get connectScanDone => 'You scanned their QR.\nNow show them yours.';
+  String get connectScanDone => 'Their QR code is confirmed.\nNow show your QR code.';
 
   @override
   String get connectScanHint => 'Fit the QR on their screen inside the frame';
@@ -576,7 +603,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectScanPlaceholder => 'On a phone the camera opens here.\nOn this screen, paste their code below.';
 
   @override
-  String get connectScannedHint => 'You\'ll be connected once they scan your QR';
+  String get connectScannedHint => 'They will be added to your contacts after they scan your QR code.';
+
+  @override
+  String get connectShareOfferHelp =>
+      'Turn this on to send your current offer as soon as the contact is added. You can change who receives your offer later.';
+
+  @override
+  String get connectShareOfferTitle => 'Share my current offer too';
 
   @override
   String get connectSkip => 'Later';
@@ -603,7 +637,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectTabScan => 'Scan theirs';
 
   @override
-  String get connectTitle => 'Connect';
+  String get connectTitle => 'Add contact';
 
   @override
   String get connectViewLabel => 'View';
@@ -613,10 +647,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectWaitingPeerBody =>
-      'Even if you close this screen, the link completes once their app confirms it, and they appear in your contacts.\nIf it failed on their side, scan each other\'s QR again.';
+      'You can close this screen. The other person will appear in your contacts after they confirm.\nIf they are not added, scan each other\'s new QR codes.';
+
+  @override
+  String get contactsActiveTradesTitle => 'Active chats';
 
   @override
   String get contactsAddName => 'Give this contact a name';
+
+  @override
+  String get contactsAudienceFailed => 'Could not change offer sharing';
 
   @override
   String get contactsBadgeReopening => 'Reconnecting';
@@ -634,7 +674,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactsChannelReopening => 'Reopening the connection.\nMessages wait and go out shortly.';
 
   @override
-  String get contactsConnect => 'Connect';
+  String get contactsConnect => 'Add contact';
 
   @override
   String contactsCount(int n) {
@@ -645,14 +685,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactsDelete => 'Delete contact';
 
   @override
+  String get contactsDeleteAction => 'Delete contact';
+
+  @override
   String get contactsDeleteBody =>
-      'They won\'t be told. To connect again, you\'ll have to meet and scan each other\'s QR in person.\nAre you sure you want to delete this contact?';
+      'They will not be notified or receive future offers from you. Offers they already received may still appear for them.\nTo add them again, meet in person and scan each other\'s QR codes.';
 
   @override
   String get contactsDeleteConfirm => 'Delete';
 
   @override
-  String get contactsDeleteFailed => 'Couldn\'t delete the contact';
+  String get contactsDeleteFailed => 'Could not delete contact';
+
+  @override
+  String get contactsDeleteSuccess => 'Contact deleted';
 
   @override
   String get contactsDeleteTitle => 'Delete contact';
@@ -661,14 +707,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactsDeleted => 'Contact deleted';
 
   @override
-  String get contactsEmptyBody =>
-      'Contacts are made only in person.\nScan each other\'s QR once and you\'re connected.';
+  String get contactsEmptyBody => 'Meet in person and scan each other\'s QR codes to add a contact.';
 
   @override
   String get contactsEmptyTitle => 'No contacts yet';
 
   @override
-  String get contactsIntro => 'Only people you met and scanned in person are here';
+  String get contactsIntro => 'See the contacts you added in person.';
 
   @override
   String contactsKeyLabel(String key) {
@@ -676,7 +721,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get contactsNameHelper => 'This name is stored on this device only.\nThey never see it.';
+  String get contactsNameHelper => 'Only you see this name.\nRestoring your contacts brings the name back too.';
 
   @override
   String get contactsNameLabel => 'Name';
@@ -761,7 +806,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String contactsSince(String date) {
-    return 'Connected since $date';
+    return 'Added on $date';
   }
 
   @override
@@ -769,6 +814,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsUnnamed => 'No name';
+
+  @override
+  String get contactsUnreadBadge => 'New message';
+
+  @override
+  String get homeActionConnect => 'Add contact';
+
+  @override
+  String get homeActionSettings => 'App Settings';
+
+  @override
+  String get homeTabContacts => 'Contacts';
+
+  @override
+  String get homeTabOffers => 'Offers';
 
   @override
   String get installAndroidBody => 'Install to your home screen to use it like an app';
@@ -781,6 +841,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get installCopyLink => 'Copy link';
+
+  @override
+  String get installCopyUrlFallback => 'Could not copy the link. Copy the current URL from the address bar.';
 
   @override
   String get installGateBody => 'ilchon is made for phones.\nScan the QR with your phone\'s camera to open it.';
@@ -830,7 +893,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get installLinkCopied => 'Link copied';
 
   @override
-  String get installLinkCopyFailed => 'Couldn\'t copy. Please type the address shown on screen.';
+  String get installLinkCopyFailed => 'Could not copy the link. Copy the current URL from the address bar.';
+
+  @override
+  String get installManualStepsPrimary => 'Open your browser menu and choose Add to Home Screen to install.';
 
   @override
   String get lockAppName => 'ilchon';
@@ -849,14 +915,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockChoosePasskeyHelp =>
-      'Uses a passkey on this device.\nIf the passkey is deleted, you\'ll need to reset and restore with your 12 words.';
+      'Lock with this device\'s passkey.\nIf you remove the passkey, delete the Ilchon app data on this device and restore with your 12 words.';
 
   @override
   String get lockChoosePin => 'Lock with a 6-digit PIN';
 
   @override
   String get lockChoosePinHelp =>
-      'Face or fingerprint unlock isn\'t available on this phone.\nIf you forget the PIN, you\'ll need to reset and restore with your 12 words.';
+      'Face and fingerprint unlock are unavailable on this device.\nIf you forget your PIN, delete the Ilchon app data on this device and restore with your 12 words.';
 
   @override
   String get lockChooseTitle => 'How should we lock your key?';
@@ -874,7 +940,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockErrCancelled => 'Cancelled.\nPlease try again.';
 
   @override
-  String get lockErrCorrupt => 'The stored key is damaged.\nReset, then restore with your 12 words.';
+  String get lockErrCorrupt =>
+      'The stored key is damaged.\nDelete the Ilchon app data on this device and restore with your 12 words.';
 
   @override
   String get lockErrGeneric => 'Something went wrong.\nPlease try again.';
@@ -910,13 +977,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockErrPrfUnlock =>
-      'Couldn\'t read the passkey on this device.\nIf you can\'t use it, reset and restore with your 12 words.';
+      'This device could not read the passkey.\nIf you cannot use it, delete the Ilchon app data on this device and restore with your 12 words.';
 
   @override
   String get lockErrReauth => 'That check expired.\nClose this and open it again.';
 
   @override
-  String get lockErrResetFailed => 'Reset didn\'t finish.\nClose other tabs and try again.';
+  String get lockErrResetFailed => 'Could not finish deleting the app data.\nClose other tabs and try again.';
 
   @override
   String get lockErrStorageDamaged => 'This phone\'s stored data can\'t be read';
@@ -944,7 +1011,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockNext => 'Next';
 
   @override
-  String get lockPasskeyMissingHint => 'If you deleted the passkey, reset and restore with your 12 words';
+  String get lockPasskeyMissingHint =>
+      'If you removed your passkey, delete the Ilchon app data on this device and restore with your 12 words.';
 
   @override
   String get lockPathNew => 'Start fresh';
@@ -956,7 +1024,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockPathRestore => 'Restore with 12 words';
 
   @override
-  String get lockPathRestoreHelp => 'Brings back your key and contacts.\nPast chats and offers do not come back.';
+  String get lockPathRestoreHelp => 'Restore your key and backed-up contacts.\nChats and offers are not restored.';
 
   @override
   String get lockPin => '6-digit PIN';
@@ -976,19 +1044,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockResetBody =>
-      'Your key, contacts and chats on this device will be deleted.\nWith your 12 words you can restore your key and contacts, but past chats do not come back.';
+      'This deletes your key, contacts, chats, and posted offers from Ilchon on this device.\nHave your 12 words ready. You can restore your key and backed-up contacts. Chats and posted offers cannot be restored.';
 
   @override
-  String get lockResetConfirm => 'Delete everything';
+  String get lockResetConfirm => 'Delete app data';
 
   @override
-  String get lockResetFailed => 'Couldn\'t reset';
+  String get lockResetFailed => 'Could not delete app data';
 
   @override
-  String get lockResetLink => 'Reset this device';
+  String get lockResetLink => 'Delete Ilchon app data on this device';
 
   @override
-  String get lockResetTitle => 'Reset this device?';
+  String get lockResetTitle => 'Delete Ilchon app data on this device?';
 
   @override
   String get lockRestoreContinue => 'Continue anyway';
@@ -1078,6 +1146,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockWordsTitle => 'Write down your 12 words';
 
   @override
+  String get pinForgotLink => 'Forgot your PIN?';
+
+  @override
+  String get pinKeypadClear => 'Clear';
+
+  @override
+  String get pinKeypadDelete => 'Delete';
+
+  @override
+  String get pinKeypadShuffle => 'Shuffle keypad';
+
+  @override
+  String get pinSetupStep1Title => 'Enter a 6-digit PIN';
+
+  @override
+  String get pinSetupStep2Title => 'Enter it once more';
+
+  @override
+  String pinStepProgress(int step) {
+    return '$step / 2';
+  }
+
+  @override
+  String get pinUnlockPrompt => 'Enter your 6-digit PIN';
+
+  @override
   String get roomActivePlaceJump => 'Show in chat';
 
   @override
@@ -1116,7 +1210,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Mark done once your wallet shows it.\nOn-chain can take more than 10 minutes to confirm.';
 
   @override
-  String get roomBuyInvoice => 'Send where you receive the bitcoin';
+  String get roomBuyInvoice => 'Share where to receive bitcoin';
 
   @override
   String get roomBuyInvoiceWallet => 'You need a wallet to receive the bitcoin';
@@ -1172,13 +1266,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get roomDoneCheckBuyer => 'Double-check your bank transfer and the bitcoin you received in your wallet.';
+
+  @override
+  String get roomDoneCheckSeller =>
+      'Check the amount deposited, the sender\'s name, and whether your bitcoin payment went through.';
+
+  @override
   String get roomDoneCompleted => 'You both marked it done.\nThe trade is finished.';
 
   @override
   String get roomDoneConfirm => 'Mark done';
 
   @override
+  String get roomDoneConfirmShort => 'Mark done';
+
+  @override
   String get roomDoneConsequence => 'Reduces my open amount';
+
+  @override
+  String get roomDoneDeductMine => 'Confirming deducts this amount from what remains on your offer.';
 
   @override
   String get roomDoneErrPositive => 'Enter an amount above zero';
@@ -1197,12 +1304,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String roomDoneMismatchStatus(String mine, String peer) {
+    return 'The amounts differ (yours: $mine / theirs: $peer). Agree on the amount in the chat.';
+  }
+
+  @override
+  String get roomDoneMyConfirmedLabel => 'Amount I am confirming';
+
+  @override
   String get roomDoneNotice1 =>
-      'This app moves no money.\nFiat goes by bank transfer, and bitcoin goes through each person\'s own Lightning wallet.';
+      'This app does not transfer money.\nUse a bank transfer for fiat and your own wallet for bitcoin.';
 
   @override
   String get roomDoneNotice1Onchain =>
-      'This app moves no money.\nFiat goes by bank transfer, and bitcoin goes through each person\'s own bitcoin wallet.';
+      'This app does not transfer money.\nUse a bank transfer for fiat and your own wallet for bitcoin.';
 
   @override
   String roomDoneNotice2(String name) {
@@ -1211,6 +1326,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roomDoneOk => 'Marked as done';
+
+  @override
+  String roomDonePeerMarkedLabel(String amount) {
+    return 'Amount marked by the other person: $amount';
+  }
 
   @override
   String get roomDoneSellerFirst =>
@@ -1223,8 +1343,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomDoneWaiting => 'You marked it done.\nThe trade finishes when they mark it too.';
 
   @override
-  String get roomEmptyBody =>
-      'Agree on an amount and price, then ask the person receiving bitcoin to send a Lightning invoice.';
+  String roomDoneWaitingStatus(String amount) {
+    return 'You marked $amount as done. Waiting for the other person to confirm.';
+  }
+
+  @override
+  String get roomDraftHint => 'This opening message is a draft. Send it as is or edit it first.';
+
+  @override
+  String get roomEmptyBody => 'Start the conversation.\nAgree on the trade amount and payment method.';
+
+  @override
+  String get roomEmptyEither =>
+      'Start the conversation.\nYou can exchange a Lightning invoice or an on-chain address, depending on the offer.';
+
+  @override
+  String get roomEmptyOnchain => 'Start the conversation.\nYou can share your on-chain address or receive theirs.';
 
   @override
   String get roomEmptyTitle => 'No messages yet';
@@ -1347,7 +1481,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomInvShowQr => 'Show QR';
 
   @override
-  String get roomInvWalletNotFound => 'Couldn\'t find a wallet app';
+  String get roomInvWalletNotFound =>
+      'We could not confirm that your wallet opened.\nCheck your wallet\'s payment history before trying again.';
 
   @override
   String get roomInvoiceExpiredBuy =>
@@ -1361,7 +1496,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Once the deposit is confirmed, check the amount and expiry on the invoice card in chat, then tap [Open in wallet].';
 
   @override
-  String get roomInvoiceShared => 'Invoice message sent.\nCheck your wallet for payment.';
+  String get roomInvoiceShared => 'Paste a Lightning invoice or an on-chain receiving address from your wallet.';
 
   @override
   String get roomInvoiceWait => 'Ask for their invoice.\nCopy it into your wallet when it arrives.';
@@ -1412,6 +1547,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomNextSteps => 'Next steps';
 
   @override
+  String get roomNoBasisHint => 'Choose an offer or agree on an amount and payment method in the chat first.';
+
+  @override
   String get roomNoRate => 'No rate available.\nAgree on the sats amount and price in chat.';
 
   @override
@@ -1419,6 +1557,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roomOnchainLabel => 'On-chain address';
+
+  @override
+  String get roomOpeningLoading => 'Opening chat';
 
   @override
   String get roomPartialDone => 'Completed amount deducted.\nAgree on new terms before trading the remainder.';
@@ -1455,6 +1596,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get roomReceiveEmbeddedAmount => 'The payment request will be shared with its embedded amount.';
+
+  @override
+  String get roomReceiveMethodMismatchLightning => 'This offer only accepts Lightning. Paste a Lightning invoice.';
+
+  @override
+  String get roomReceiveMethodMismatchOnchain =>
+      'This offer only accepts on-chain payments. Paste an on-chain address.';
+
+  @override
+  String get roomReceivePromptBoth => 'Paste a Lightning invoice or an on-chain receiving address from your wallet.';
+
+  @override
+  String get roomReceivePromptLightning => 'Paste a Lightning invoice from your wallet.';
+
+  @override
+  String get roomReceivePromptOnchain => 'Paste an on-chain receiving address from your wallet.';
+
+  @override
   String roomReopenAt(String time) {
     return 'Reconnecting with this contact.\nIt will connect again around $time.';
   }
@@ -1467,10 +1627,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomReopenSoon => 'Reconnecting with this contact.\nIt will connect again shortly.';
 
   @override
-  String get roomReqAddressHint => 'A bc1… address or a Lightning invoice';
+  String get roomReqAddressHint => 'Lightning invoice or on-chain address';
 
   @override
-  String get roomReqAddressLabel => 'Receiving address';
+  String get roomReqAddressLabel => 'Bitcoin payment request';
 
   @override
   String get roomReqAmountLabel => 'Amount to receive';
@@ -1495,7 +1655,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This kind of address cannot be used yet.\nGet a different address from the wallet.';
 
   @override
-  String get roomReqErrBadAddress => 'That is not a bitcoin mainnet address';
+  String get roomReqErrBadAddress => 'Check that you entered a Bitcoin mainnet on-chain address.';
 
   @override
   String get roomReqErrBadLnAddress => 'That is not a Lightning address';
@@ -1512,10 +1672,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomReqErrRefused => 'Your wallet service did not give an invoice';
 
   @override
-  String get roomReqErrReused => 'You already sent this address here.\nGet a new one from your wallet.';
+  String get roomReqErrReused => 'You already sent this address in this chat.\nGet a new address from your wallet.';
 
   @override
-  String get roomReqErrRoom => 'This room can\'t send right now.\nTry again in a moment.';
+  String get roomReqErrRoom => 'You cannot send to this chat right now.\nTry again in a moment.';
 
   @override
   String get roomReqErrUnreachable => 'Could not reach your wallet service';
@@ -1582,6 +1742,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roomSatsUnit => 'sats';
+
+  @override
+  String get roomSelectOfferMine => 'Use my offer';
+
+  @override
+  String get roomSelectOfferTheirs => 'Use their offer';
 
   @override
   String get roomSell => 'Selling';
@@ -1740,13 +1906,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomUSD => 'USD';
 
   @override
+  String get roomUnavailableBody =>
+      'This contact\'s chat could not be opened. Go back to your contacts and check again.';
+
+  @override
   String get roomUnnamed => 'Unnamed contact';
 
   @override
   String get roomVerifyName => 'Make sure the sender\'s name matches the other person\'s real name';
 
   @override
+  String get roomWalletOpenUncertain =>
+      'We could not confirm that your wallet opened.\nCheck your wallet\'s payment history before trying again or copying the address.';
+
+  @override
+  String get roomWalletRetryOpen => 'Open again';
+
+  @override
   String get roomWriteAccount => 'Write account message';
+
+  @override
+  String get settingsAppTitle => 'App Settings';
 
   @override
   String get settingsClose => 'Close';
@@ -1759,6 +1939,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCopyFailed => 'Couldn\'t copy';
+
+  @override
+  String get settingsHideKey => 'Hide public key';
 
   @override
   String get settingsLanguage => 'Language';
@@ -1787,7 +1970,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLnConfirmBody =>
-      'The app asks this wallet service directly to check the address, and again for each invoice in a trade room. The service sees your IP address, the time and the amount.\nYour Lightning address is never sent to contacts.';
+      'The app contacts this wallet service directly to check the address and get invoices in chat. The service sees your IP address, the request time, and the amount.\nYour Lightning address is not sent to your contacts.';
 
   @override
   String get settingsLnConfirmOk => 'Check and save';
@@ -1809,7 +1992,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLnHelper =>
-      'The name@domain address from your wallet app.\nWith it, the trade room gets invoices for you.';
+      'This is the name@domain address from your wallet app.\nAdd it to let the app fetch invoices in chat.';
 
   @override
   String get settingsLnNone => 'Not set';
@@ -1976,6 +2159,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRelaySoftware => 'Software';
 
   @override
+  String get settingsRelayStatusConnected => 'Connected';
+
+  @override
+  String get settingsRelayStatusConnecting => 'Connecting';
+
+  @override
+  String get settingsRelayStatusOffline => 'Offline';
+
+  @override
   String get settingsRelayStrict => 'Don\'t switch automatically';
 
   @override
@@ -2016,7 +2208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRelockHelp =>
-      'The app locks again when you leave it for longer than this.\nUnlocking takes you back where you were.';
+      'The app locks after you have been away for the selected time.\nUnlock it to return to what you were doing recently.';
 
   @override
   String settingsRelockMin(int n) {
@@ -2030,35 +2222,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRelockTitle => 'Auto-lock';
 
   @override
-  String get settingsReset => 'Reset this device';
+  String get settingsReset => 'Delete Ilchon app data on this device';
 
   @override
   String get settingsResetBody =>
-      'Your key, contacts and chats will be deleted.\nWith your 12 words you can restore your key and contacts, but past chats do not come back.';
+      'This deletes your key, contacts, chats, and posted offers from Ilchon on this device.\nHave your 12 words ready. You can restore your key and backed-up contacts. Chats and posted offers cannot be restored.';
 
   @override
-  String get settingsResetConfirm => 'Delete everything';
+  String get settingsResetConfirm => 'Delete app data';
 
   @override
-  String get settingsResetFailed => 'Couldn\'t reset';
+  String get settingsResetFailed => 'Could not delete app data';
 
   @override
-  String get settingsResetFailedTabs => 'Reset didn\'t finish.\nClose other tabs and try again.';
+  String get settingsResetFailedTabs => 'Could not finish deleting the app data.\nClose other tabs and try again.';
 
   @override
-  String get settingsResetHelp => 'Deletes the key, contacts, chats and your offer on this device';
+  String get settingsResetHelp => 'Deletes your key, contacts, chats, and posted offers from Ilchon on this device.';
 
   @override
-  String get settingsResetTitle => 'Reset this device?';
+  String get settingsResetTitle => 'Delete Ilchon app data on this device?';
 
   @override
-  String get settingsSecAbout => 'Good to know';
+  String get settingsRevealKey => 'Show public key';
+
+  @override
+  String get settingsSecAbout => 'App info';
 
   @override
   String get settingsSecAdvanced => 'Advanced';
 
   @override
-  String get settingsSecDanger => 'Reset';
+  String get settingsSecDanger => 'Delete app data';
+
+  @override
+  String get settingsSecDisplay => 'Display';
 
   @override
   String get settingsSecGeneral => 'General';
@@ -2093,7 +2291,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSupportBody =>
-      'If something goes wrong, copy the log and send it to the maker.\nThe app never sends it by itself, and it holds only technical details such as the app version and errors, nothing about your trades or contacts.';
+      'If something goes wrong, copy and share the log.\nThe app does not send it automatically. The log only contains technical details such as app and connection status, with no trade or contact information.';
 
   @override
   String get settingsSupportCopy => 'Copy support log';
@@ -2102,6 +2300,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsSupportVersion(String v) {
     return 'Version $v';
   }
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeTitle => 'Theme';
 
   @override
   String get settingsTitle => 'Settings';
@@ -2117,6 +2327,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Anyone who sees these words can act as you.\nDo not take a photo or paste them into a chat.';
 
   @override
+  String get setupLeaveDiscardRestoreBody =>
+      'If you return to the start, you will need to enter your recovery information again.';
+
+  @override
+  String get setupLeaveDiscardTitle => 'Going back clears what you entered';
+
+  @override
+  String get setupLeaveDiscardWordsBody =>
+      'If you return to the start, the 12 words you just checked will no longer be used for this setup.';
+
+  @override
   String get setupRestoreContinue => 'Go on';
 
   @override
@@ -2130,14 +2351,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupRestoreFoundBody =>
-      'Set a PIN and your earlier contacts come back.\nThey start switched off so your offers do not go out to them yet.';
+      'Set a PIN to restore your backed-up contacts.\nOffer sharing starts off for restored contacts.';
 
   @override
   String get setupRestoreFoundTitle => 'Backup found';
 
   @override
   String get setupRestoreNetworkBody =>
-      'The relays could not be reached. Check your connection and try again.\nIf you go on without checking, your contacts do not come back.';
+      'We could not check for a backup. Check your internet connection and try again.\nIf you continue without checking, your contacts will not be restored.';
 
   @override
   String get setupRestoreNetworkTitle => 'Could not check for a backup';
@@ -2150,7 +2371,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupRestoreNothingBody =>
-      'The relays have no backup made with these 12 words.\nIf you go on, you start fresh with the same key and meet your contacts in person again.';
+      'We could not find a backup for these 12 words.\nIf you continue, you start with the same key. When you meet in person, open Add contact and scan each other\'s QR codes again.';
 
   @override
   String get setupRestoreNothingTitle => 'No backup found';
@@ -2164,6 +2385,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get setupRestoreSearchingBody =>
       'Checking the relays for a backup made with these 12 words.\nKeep this screen open for a moment.';
+
+  @override
+  String get setupWalletSeparateNote =>
+      'Create a key to chat securely on Ilchon. You need a separate wallet app to send and store bitcoin.';
 
   @override
   String get shellBanner => 'Early version · trade at your own risk';
@@ -2226,14 +2451,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shellIntroTitle => 'Trade only with people you know';
 
   @override
-  String get shellOfflineBanner => 'You are offline. Messages wait and go through once you are connected.';
+  String get shellOfflineBanner => 'You are offline. Resend any failed messages after your connection returns.';
 
   @override
   String get shellReload => 'Reload';
 
   @override
   String get shellReplacedBody =>
-      'To keep using this device, reset it and restore with your 12 words again.\nIf you did not restore it yourself, your 12 words may have leaked.';
+      'To keep using this device, delete its Ilchon app data and restore with your 12 words.\nIf you did not restore elsewhere, someone may have found your 12 words.';
 
   @override
   String get shellReplacedRestore => 'Restore with 12 words again';
@@ -2242,16 +2467,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shellReplacedTitle => 'Your key was restored on another device, so this device can no longer be used';
 
   @override
-  String get shellResetFailedAgain => 'It didn\'t finish this time either.\nMake sure every other tab is closed.';
+  String get shellResetFailedAgain => 'Could not finish deleting the app data.\nMake sure you closed all other tabs.';
 
   @override
-  String get shellResetFailedBody => 'Some data is still on this device.\nClose other tabs, then reset again.';
+  String get shellResetFailedBody =>
+      'Some Ilchon app data remains on this device.\nClose other tabs and try deleting it again.';
 
   @override
-  String get shellResetFailedTitle => 'Reset didn\'t finish';
+  String get shellResetFailedTitle => 'Could not finish deleting app data';
 
   @override
-  String get shellResetRetry => 'Retry reset';
+  String get shellResetRetry => 'Try deleting again';
 
   @override
   String get shellRetry => 'Try again';
@@ -2264,7 +2490,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shellStorageDamagedBody =>
-      'What\'s stored on this phone is damaged.\nReset, then restore with your 12 words.';
+      'The Ilchon app data stored on this device is damaged.\nDelete the app data and restore with your 12 words.';
 
   @override
   String get shellStorageDamagedTitle => 'Stored data can\'t be read';
@@ -2276,10 +2502,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shellStorageQuotaTitle => 'There is not enough storage';
 
   @override
-  String get shellStorageReset => 'Reset';
+  String get shellStorageReset => 'Delete app data';
 
   @override
-  String get shellStorageResetFailed => 'Couldn\'t reset the storage.\nTry resetting again.';
+  String get shellStorageResetFailed => 'Could not delete the app data.\nTry again.';
 
   @override
   String get shellStorageUnavailableBody =>
@@ -2296,7 +2522,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shellStoreNewerTitle => 'The data on this device is from a newer version';
 
   @override
-  String get shellTabBoard => 'Board';
+  String get shellTabBoard => 'Offers';
 
   @override
   String get shellTabContacts => 'Contacts';

@@ -33,50 +33,36 @@ final class _SheetView extends StatelessWidget {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(top: IlchonSpace.space4, bottom: IlchonSpace.space20),
+      padding: const EdgeInsets.fromLTRB(
+        IlchonSpace.space20,
+        IlchonSpace.space4,
+        IlchonSpace.space20,
+        IlchonSpace.space20,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space20),
-            child: Semantics(
-              header: true,
-              child: Text(l10n.audienceTitle, style: theme.text.heading3.copyWith(color: colors.text)),
-            ),
+          Semantics(
+            header: true,
+            child: Text(l10n.audienceTitle, style: theme.text.heading3.copyWith(color: colors.text)),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              IlchonSpace.space20,
-              IlchonSpace.space4,
-              IlchonSpace.space20,
-              IlchonSpace.space8,
-            ),
-            child: Text(
-              model.viewerCount == 0
-                  ? (model.contacts.isEmpty ? l10n.boardViewersAdd : l10n.boardViewersChoose)
-                  : l10n.boardViewersCount(model.viewerCount),
+          const SizedBox(height: IlchonSpace.space4),
+          if (model.contacts.isEmpty)
+            Text(l10n.boardNoContacts, style: theme.text.body2.copyWith(color: colors.textDim))
+          else ...[
+            Text(
+              model.viewerCount == 0 ? l10n.boardChooseViewers : l10n.boardViewersCount(model.viewerCount),
               style: theme.text.body2.copyWith(color: colors.textDim),
             ),
-          ),
-          if (model.contacts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(IlchonSpace.space20),
-              child: Text(l10n.boardNoContacts, style: theme.text.body2.copyWith(color: colors.textDim)),
+            const SizedBox(height: IlchonSpace.space8),
+            Text(l10n.audienceImmediateNote, style: theme.text.body2.copyWith(color: colors.text)),
+            const SizedBox(height: IlchonSpace.space12),
+            IlchonButtonGroup(
+              backgroundColor: colors.homeSurface,
+              children: [for (final contact in model.contacts) _Row(model: model, contact: contact)],
             ),
-          for (final contact in model.contacts) _Row(model: model, contact: contact),
-          if (model.problem == BoardProblem.audience)
-            Padding(
-              padding: const EdgeInsets.only(
-                left: IlchonSpace.space20,
-                top: IlchonSpace.space8,
-                right: IlchonSpace.space20,
-              ),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(l10n.audienceFailed, style: theme.text.body2.copyWith(color: colors.dangerText)),
-              ),
-            ),
+          ],
         ],
       ),
     );
@@ -94,16 +80,21 @@ final class _Row extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final name = contactDisplayName(l10n, contact);
     final on = model.isOn(contact);
+    final pending = model.pending(contact.peer);
     return IlchonListRow(
       title: name,
-      subtitle: contact.restored && !on ? l10n.audienceRestoredNote : null,
+      subtitle: model.failed(contact.peer)
+          ? l10n.audienceFailed
+          : contact.restored && !on
+          ? l10n.audienceRestoredNote
+          : null,
       leading: ContactAvatar(name: contact.name, peer: contact.peer),
       trailing: IlchonToggle(
         value: on,
         label: name,
-        onChanged: (v) => model.set(contact, on: v),
+        onChanged: pending ? null : (v) => model.set(contact, on: v),
       ),
-      onTap: () => model.set(contact, on: !on),
+      onTap: pending ? null : () => model.set(contact, on: !on),
     );
   }
 }

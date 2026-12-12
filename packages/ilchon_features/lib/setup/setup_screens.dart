@@ -2,6 +2,7 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:ilchon_core/ilchon_core.dart' show pinProblem;
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
@@ -41,43 +42,89 @@ final class _StartView extends StatelessWidget {
     final model = context.read<StartViewModel>();
     final theme = IlchonTheme.of(context);
     return SetupFrame(
+      backgroundColor: theme.colors.homeBg,
       children: [
         const SizedBox(height: IlchonSpace.space32),
-        Semantics(
-          header: true,
-          child: Text(l10n.lockAppName, style: theme.text.heading2.copyWith(color: theme.colors.text)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: IlchonWordmark(size: IlchonWordmarkSize.hero, semanticLabel: l10n.lockAppName, header: true),
+        ),
+        const SizedBox(height: IlchonSpace.space16),
+        Text(l10n.lockSetupIntro, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
+        const SizedBox(height: IlchonSpace.space12),
+        Text(l10n.setupWalletSeparateNote, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
+        const SizedBox(height: IlchonSpace.space32),
+        _PathCard(
+          title: l10n.lockPathNew,
+          help: l10n.lockPathNewHelp,
+          icon: IlchonIconKind.key,
+          onTap: model.chooseNew,
         ),
         const SizedBox(height: IlchonSpace.space12),
-        Text(l10n.lockSetupIntro, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
-        const SizedBox(height: IlchonSpace.space32),
-        _PathCard(title: l10n.lockPathNew, help: l10n.lockPathNewHelp, onTap: model.chooseNew),
-        const SizedBox(height: IlchonSpace.space12),
-        _PathCard(title: l10n.lockPathRestore, help: l10n.lockPathRestoreHelp, onTap: model.chooseRestore),
+        _PathCard(
+          title: l10n.lockPathRestore,
+          help: l10n.lockPathRestoreHelp,
+          icon: IlchonIconKind.refresh,
+          onTap: model.chooseRestore,
+        ),
       ],
     );
   }
 }
 
 final class _PathCard extends StatelessWidget {
-  const _PathCard({required this.title, required this.help, required this.onTap});
+  const _PathCard({required this.title, required this.help, required this.icon, required this.onTap});
 
   final String title;
   final String help;
+  final IlchonIconKind icon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
     return IlchonCard(
+      color: colors.homeSurface,
+      borderRadius: IlchonRadius.card,
+      padding: const EdgeInsets.all(IlchonSpace.space20),
       onTap: onTap,
       semanticLabel: '$title. $help',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(title, style: theme.text.heading4.copyWith(color: theme.colors.text)),
-          const SizedBox(height: IlchonSpace.space4),
-          Text(help, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
+          _SetupIconBadge(icon: icon),
+          const SizedBox(width: IlchonSpace.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.text.heading4.copyWith(color: colors.text)),
+                const SizedBox(height: IlchonSpace.space4),
+                Text(help, style: theme.text.body2.copyWith(color: colors.textDim)),
+              ],
+            ),
+          ),
+          const SizedBox(width: IlchonSpace.space8),
+          IlchonIcon(IlchonIconKind.chevronRight, color: colors.textFaint),
         ],
+      ),
+    );
+  }
+}
+
+final class _SetupIconBadge extends StatelessWidget {
+  const _SetupIconBadge({required this.icon});
+
+  final IlchonIconKind icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = IlchonTheme.of(context).colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: colors.primary, borderRadius: BorderRadius.circular(IlchonRadius.md)),
+      child: Padding(
+        padding: const EdgeInsets.all(IlchonSpace.space12),
+        child: IlchonIcon(icon, color: colors.onPrimary),
       ),
     );
   }
@@ -118,26 +165,25 @@ final class _WordsView extends StatelessWidget {
       title: l10n.lockWordsTitle,
       onBack: model.back,
       backLabel: l10n.lockBack,
+      backgroundColor: colors.homeBg,
       children: [
         Text(l10n.lockWordsBody, style: theme.text.body1.copyWith(color: colors.textDim)),
         const SizedBox(height: IlchonSpace.space20),
         _WordGrid(words: model.words),
-        const SizedBox(height: IlchonSpace.space12),
-        IlchonButton(
-          label: l10n.lockWordsCopy,
-          variant: IlchonButtonVariant.secondary,
-          onPressed: () => _copy(context, model),
-        ),
         const SizedBox(height: IlchonSpace.space20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
-            const SizedBox(width: IlchonSpace.space8),
-            Expanded(
-              child: Text(l10n.lockWordsPhishing, style: theme.text.body2.copyWith(color: colors.dangerText)),
-            ),
-          ],
+        IlchonCard(
+          color: colors.dangerSoft,
+          borderRadius: IlchonRadius.md,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
+              const SizedBox(width: IlchonSpace.space8),
+              Expanded(
+                child: Text(l10n.lockWordsPhishing, style: theme.text.body2.copyWith(color: colors.dangerText)),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: IlchonSpace.space16),
         SetupCheckRow(label: l10n.lockWordsSaved, checked: model.acknowledged, onChanged: model.setAcknowledged),
@@ -149,8 +195,18 @@ final class _WordsView extends StatelessWidget {
               child: Text(l10n.lockWordsCheckRequired, style: theme.text.body3.copyWith(color: colors.dangerText)),
             ),
           ),
+        const SizedBox(height: IlchonSpace.space8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: IlchonButton(
+            label: l10n.lockWordsCopy,
+            variant: IlchonButtonVariant.text,
+            expand: false,
+            onPressed: () => _copy(context, model),
+          ),
+        ),
       ],
-      footer: [IlchonButton(label: l10n.lockNext, onPressed: model.next)],
+      footer: [IlchonButton(label: l10n.lockNext, onPressed: model.acknowledged ? model.next : null)],
     );
   }
 }
@@ -177,7 +233,13 @@ final class _WordGrid extends StatelessWidget {
                     child: Text('${i + 1}', style: theme.text.body2Numeric.copyWith(color: theme.colors.textFaint)),
                   ),
                   Expanded(
-                    child: Text(words[i], style: theme.text.body1.copyWith(color: theme.colors.text)),
+                    child: Text(
+                      words[i],
+                      style: theme.text.body1.copyWith(
+                        color: theme.colors.text,
+                        fontWeight: theme.typography.weightBold,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -186,6 +248,8 @@ final class _WordGrid extends StatelessWidget {
       ),
     );
     return IlchonCard(
+      color: theme.colors.homeSurface,
+      borderRadius: IlchonRadius.card,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [column(0, half), column(half, words.length)]),
     );
   }
@@ -249,18 +313,22 @@ final class _RestoreView extends StatelessWidget {
         model.back();
       },
       backLabel: l10n.lockBack,
+      backgroundColor: theme.colors.homeBg,
       children: backup == null
           ? [
               Text(l10n.lockRestoreHelp, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
               const SizedBox(height: IlchonSpace.space16),
-              IlchonTextField(
-                label: l10n.lockRestoreField,
-                kind: IlchonTextFieldKind.words,
-                controller: controller,
-                minLines: 3,
-                maxLines: 5,
-                errorText: _error(l10n, model),
-                onChanged: model.edited,
+              IlchonCard(
+                color: theme.colors.homeSurface,
+                child: IlchonTextField(
+                  label: l10n.lockRestoreField,
+                  kind: IlchonTextFieldKind.words,
+                  controller: controller,
+                  minLines: 3,
+                  maxLines: 5,
+                  errorText: _error(l10n, model),
+                  onChanged: model.edited,
+                ),
               ),
             ]
           : [_BackupResult(state: backup)],
@@ -314,68 +382,73 @@ final class _BackupResult extends StatelessWidget {
         true,
       ),
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: IlchonSpace.space32),
-        if (state is BackupSearching) ...[
-          const Center(child: IlchonSpinner(size: IlchonSpace.space32)),
-          const SizedBox(height: IlchonSpace.space16),
-        ],
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.text.heading3.copyWith(color: danger ? theme.colors.dangerText : theme.colors.text),
+    return IlchonCard(
+      color: theme.colors.homeSurface,
+      borderRadius: IlchonRadius.card,
+      padding: const EdgeInsets.all(IlchonSpace.space20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (state is BackupSearching) ...[
+            const Center(child: IlchonSpinner(size: IlchonSpace.space32)),
+            const SizedBox(height: IlchonSpace.space16),
+          ],
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.text.heading3.copyWith(color: danger ? theme.colors.dangerText : theme.colors.text),
+            ),
           ),
-        ),
-        const SizedBox(height: IlchonSpace.space8),
-        Text(
-          body,
-          textAlign: TextAlign.center,
-          style: theme.text.body1.copyWith(color: theme.colors.textDim),
-        ),
-      ],
+          const SizedBox(height: IlchonSpace.space8),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: theme.text.body1.copyWith(color: theme.colors.textDim),
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// Chooses the PIN that locks the new key on this device.
-final class SetupLockScreen extends StatefulWidget {
+final class SetupLockScreen extends StatelessWidget {
   const SetupLockScreen({super.key, required this.dispatch});
 
   final NavDispatch dispatch;
 
   @override
-  State<SetupLockScreen> createState() => _SetupLockScreenState();
-}
-
-final class _SetupLockScreenState extends State<SetupLockScreen> {
-  final _pin = TextEditingController();
-  final _confirm = TextEditingController();
-
-  @override
-  void dispose() {
-    _pin.dispose();
-    _confirm.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (context) => SetupLockViewModel(flow: context.read<SetupFlow>(), dispatch: widget.dispatch),
-    child: _LockView(pin: _pin, confirm: _confirm),
+    create: (context) => SetupLockViewModel(flow: context.read<SetupFlow>(), dispatch: dispatch),
+    child: const _LockView(),
   );
 }
 
-final class _LockView extends StatelessWidget {
-  const _LockView({required this.pin, required this.confirm});
+final class _LockView extends StatefulWidget {
+  const _LockView();
 
-  final TextEditingController pin;
-  final TextEditingController confirm;
+  @override
+  State<_LockView> createState() => _LockViewState();
+}
 
-  String? _error(AppLocalizations l10n, SetupLockViewModel model) => switch (model.problem) {
+final class _LockViewState extends State<_LockView> {
+  static const _pinLength = 6;
+  int _step = 1;
+  String _firstPin = '';
+  String _pin = '';
+  SetupLockProblem? _lastReportedProblem;
+  bool _confirmingLeave = false;
+
+  @override
+  void dispose() {
+    _firstPin = '';
+    _pin = '';
+    super.dispose();
+  }
+
+  String? _error(AppLocalizations l10n) => switch (_lastReportedProblem) {
     null => null,
     SetupLockProblem.mismatch => l10n.lockErrPinMismatch,
     SetupLockProblem.weakPin => l10n.lockErrWeakPin,
@@ -383,13 +456,61 @@ final class _LockView extends StatelessWidget {
     SetupLockProblem.generic => l10n.lockErrGeneric,
   };
 
-  /// The PIN leaves the fields whatever the result, so a wrong try never leaves digits on screen.
-  Future<void> _submit(SetupLockViewModel model) async {
-    final first = pin.text;
-    final second = confirm.text;
-    pin.clear();
-    confirm.clear();
-    await model.submit(first, second);
+  /// On the first step going back drops the words, so the person confirms first; on the second step
+  /// it only restarts the PIN.
+  void _handleBack(SetupLockViewModel model) {
+    if (model.busy) return;
+    if (_step == 1) {
+      setState(() => _confirmingLeave = true);
+      return;
+    }
+    setState(() {
+      _step = 1;
+      _firstPin = '';
+      _pin = '';
+    });
+  }
+
+  void _leave(SetupLockViewModel model) {
+    setState(() {
+      _confirmingLeave = false;
+      _pin = '';
+    });
+    model.back();
+  }
+
+  Future<void> _enterDigit(String digit, SetupLockViewModel model) async {
+    if (model.busy || _confirmingLeave || _pin.length >= _pinLength) return;
+    final entered = _pin + digit;
+    if (entered.length < _pinLength) {
+      setState(() => _pin = entered);
+      return;
+    }
+    if (_step == 1) {
+      if (pinProblem(entered) != null) {
+        setState(() {
+          _pin = '';
+          _lastReportedProblem = SetupLockProblem.weakPin;
+        });
+        return;
+      }
+      setState(() {
+        _firstPin = entered;
+        _pin = '';
+        _step = 2;
+        _lastReportedProblem = null;
+      });
+      return;
+    }
+
+    final first = _firstPin;
+    setState(() {
+      _firstPin = '';
+      _pin = '';
+      _step = 1;
+    });
+    final saved = await model.submit(first, entered);
+    if (mounted && !saved) setState(() => _lastReportedProblem = model.problem);
   }
 
   @override
@@ -397,39 +518,184 @@ final class _LockView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final model = context.watch<SetupLockViewModel>();
     final theme = IlchonTheme.of(context);
-    return SetupFrame(
-      title: l10n.lockChoosePin,
-      onBack: model.busy
-          ? null
-          : () {
-              pin.clear();
-              confirm.clear();
-              model.back();
-            },
-      backLabel: l10n.lockBack,
+    final colors = theme.colors;
+    return Stack(
       children: [
-        Text(l10n.lockLockScope, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
-        const SizedBox(height: IlchonSpace.space16),
-        IlchonTextField(
-          label: l10n.lockPin,
-          kind: IlchonTextFieldKind.pin,
-          controller: pin,
-          maxLength: 6,
-          enabled: !model.busy,
-          textInputAction: TextInputAction.next,
+        ColoredBox(
+          color: colors.bg,
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: IlchonSize.appbar,
+                      child: IlchonAppBar(
+                        title: l10n.lockChoosePin,
+                        backLabel: l10n.lockBack,
+                        onBack: model.busy ? null : () => _handleBack(model),
+                      ),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.page, vertical: IlchonSpace.space8),
+                        child: IlchonPinPad(
+                          title: _step == 1 ? l10n.pinSetupStep1Title : l10n.pinSetupStep2Title,
+                          subtitle: _step == 1 && _lastReportedProblem == null ? l10n.lockLockScope : null,
+                          pin: _pin,
+                          length: _pinLength,
+                          busy: model.busy,
+                          errorText: _step == 1 ? _error(l10n) : null,
+                          headerExtra: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.surfaceMuted,
+                              borderRadius: BorderRadius.circular(IlchonRadius.pill),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: IlchonSpace.space12,
+                                vertical: IlchonSpace.space4,
+                              ),
+                              child: Text(
+                                l10n.pinStepProgress(_step),
+                                style: theme.text.body3Numeric.copyWith(color: colors.textDim),
+                              ),
+                            ),
+                          ),
+                          deleteLabel: l10n.pinKeypadDelete,
+                          clearLabel: l10n.pinKeypadClear,
+                          onDigit: (digit) => _enterDigit(digit, model),
+                          onClear: () {
+                            if (_pin.isNotEmpty) setState(() => _pin = '');
+                          },
+                          onDelete: () {
+                            if (_pin.isNotEmpty) setState(() => _pin = _pin.substring(0, _pin.length - 1));
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: IlchonSpace.space12),
-        IlchonTextField(
-          label: l10n.lockPinConfirm,
-          kind: IlchonTextFieldKind.pin,
-          controller: confirm,
-          maxLength: 6,
-          enabled: !model.busy,
-          errorText: _error(l10n, model),
-          onSubmitted: (_) => _submit(model),
-        ),
+        if (_confirmingLeave)
+          _LeaveConfirm(
+            title: l10n.setupLeaveDiscardTitle,
+            message: model.restoring ? l10n.setupLeaveDiscardRestoreBody : l10n.setupLeaveDiscardWordsBody,
+            cancelLabel: l10n.uiCancel,
+            confirmLabel: l10n.uiBack,
+            onCancel: () => setState(() => _confirmingLeave = false),
+            onConfirm: () => _leave(model),
+          ),
       ],
-      footer: [IlchonButton(label: l10n.lockLockAction, loading: model.busy, onPressed: () => _submit(model))],
+    );
+  }
+}
+
+/// A confirm card over the lock screen. The router allows only page routes, so this is drawn in place
+/// instead of pushed as a dialog route.
+final class _LeaveConfirm extends StatelessWidget {
+  const _LeaveConfirm({
+    required this.title,
+    required this.message,
+    required this.cancelLabel,
+    required this.confirmLabel,
+    required this.onCancel,
+    required this.onConfirm,
+  });
+
+  final String title;
+  final String message;
+  final String cancelLabel;
+  final String confirmLabel;
+  final VoidCallback onCancel;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Semantics(
+              button: true,
+              label: cancelLabel,
+              child: GestureDetector(
+                onTap: onCancel,
+                child: ColoredBox(color: colors.backdrop),
+              ),
+            ),
+          ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(IlchonSpace.page),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: IlchonSize.dialog),
+                child: Semantics(
+                  scopesRoute: true,
+                  namesRoute: true,
+                  explicitChildNodes: true,
+                  label: title,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.sheet,
+                      borderRadius: BorderRadius.circular(IlchonRadius.dialog),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(IlchonSpace.space24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: theme.text.heading4.copyWith(
+                                color: colors.text,
+                                fontWeight: theme.typography.weightBold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: IlchonSpace.space8),
+                          Text(
+                            message,
+                            textAlign: TextAlign.center,
+                            style: theme.text.body2.copyWith(color: colors.textDim),
+                          ),
+                          const SizedBox(height: IlchonSpace.space24),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: IlchonButton(
+                                  label: cancelLabel,
+                                  variant: IlchonButtonVariant.secondary,
+                                  onPressed: onCancel,
+                                ),
+                              ),
+                              const SizedBox(width: IlchonSpace.space8),
+                              Expanded(
+                                child: IlchonButton(label: confirmLabel, destructive: true, onPressed: onConfirm),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

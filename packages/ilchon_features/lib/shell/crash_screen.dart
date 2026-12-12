@@ -4,6 +4,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'notice_screen.dart';
 import 'single_screen_app.dart';
+import 'theme_controller.dart';
 
 final class CrashScreen extends StatelessWidget {
   const CrashScreen({super.key, required this.onReload});
@@ -23,10 +24,21 @@ final class CrashScreen extends StatelessWidget {
 
 /// A dev preview of the crash screen: the first screen throws while it builds.
 final class CrashPreviewApp extends StatelessWidget {
-  const CrashPreviewApp({super.key});
+  const CrashPreviewApp({super.key, this.themeController, this.locale});
+
+  /// The appearance the person chose; null draws the light default.
+  final IlchonThemeController? themeController;
+
+  /// The language to show; null follows the device and falls back to Korean.
+  final Locale? locale;
 
   @override
-  Widget build(BuildContext context) => const SingleScreenApp(pageKey: 'crash-preview', child: _Throws());
+  Widget build(BuildContext context) => SingleScreenApp(
+    pageKey: 'crash-preview',
+    themeController: themeController,
+    locale: locale,
+    child: const _Throws(),
+  );
 }
 
 final class _Throws extends StatelessWidget {

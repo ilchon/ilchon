@@ -78,7 +78,13 @@ final class IlchonRouterDelegate extends RouterDelegate<String> with ChangeNotif
     // Only the top layer can be closed, and the first setup screen has nothing to close to.
     final onClose = isTop && kind != LayerKind.setupStart ? () => controller.close(kind) : null;
     return switch (spec.presentation) {
-      Presentation.screen => ScreenPage<void>(key: key, closeLabel: closeLabel, onClose: onClose, child: child),
+      Presentation.screen => ScreenPage<void>(
+        key: key,
+        closeLabel: closeLabel,
+        onClose: onClose,
+        showCloseRow: !screens.ownAppBarLayers.contains(kind),
+        child: child,
+      ),
       Presentation.sheet => SheetPage<void>(key: key, closeLabel: closeLabel, onClose: onClose, child: child),
       Presentation.dialog => DialogPage<void>(
         key: key,

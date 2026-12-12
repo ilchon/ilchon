@@ -17,6 +17,7 @@ import '../room/reference_rates.dart';
 import '../room/room_drafts.dart';
 import '../setup/setup_flow.dart';
 import 'offline_banner.dart';
+import 'theme_controller.dart';
 
 /// Reloads once when a vault locks or is wiped, even if the shell has been replaced.
 /// The subscription lives with [lock] so the page can clear keys and data read from the vault.
@@ -55,6 +56,8 @@ final class IlchonShell extends StatefulWidget {
     this.qrEncode,
     this.online,
     this.rates = const ReferenceRates.none(),
+    this.themeController,
+    this.locale,
   });
 
   final SetupFlow flow;
@@ -79,6 +82,12 @@ final class IlchonShell extends StatefulWidget {
   /// The prices the request sheet turns an amount of money into satoshis with.
   final ReferenceRates rates;
 
+  /// The appearance the app draws in, which the settings screen changes. Null starts a light one owned by the shell.
+  final IlchonThemeController? themeController;
+
+  /// The language to show; null follows the device and falls back to Korean.
+  final Locale? locale;
+
   @override
   State<IlchonShell> createState() => _IlchonShellState();
 }
@@ -90,11 +99,15 @@ final class _IlchonShellState extends State<IlchonShell> {
     history: widget.history,
   );
   final PeerFocus _focus = PeerFocus();
+  IlchonThemeController? _ownedTheme;
+
+  IlchonThemeController get _themeController => widget.themeController ?? (_ownedTheme ??= IlchonThemeController());
 
   @override
   void dispose() {
     _delegate.dispose();
     _focus.dispose();
+    _ownedTheme?.dispose();
     super.dispose();
   }
 
@@ -107,31 +120,32 @@ final class _IlchonShellState extends State<IlchonShell> {
       Provider<ReferenceRates>.value(value: widget.rates),
       Provider<RoomDrafts>(create: (_) => RoomDrafts()),
       ChangeNotifierProvider<PeerFocus>.value(value: _focus),
+      ChangeNotifierProvider<IlchonThemeController>.value(value: _themeController),
       if (widget.core case final core?) Provider<IlchonCore>.value(value: core),
       if (widget.qrEncode case final qrEncode?) Provider<QrEncode>.value(value: qrEncode),
     ],
-    child: IlchonApp.router(
-      routerDelegate: _delegate,
-      routeInformationParser: const IlchonRouteParser(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) {
-        final cover = ValueListenableBuilder<bool>(
-          valueListenable: widget.reloading,
-          child: child,
-          builder: (context, reloading, child) =>
-              reloading ? const _PlainCover() : _LockCover(lock: widget.lock, child: child ?? const SizedBox.shrink()),
-        );
-        final online = widget.online;
-        if (online == null) return cover;
-        return Stack(
-          fit: StackFit.passthrough,
-          children: [
-            cover,
-            Positioned.fill(child: OfflineBanner(online: online)),
-          ],
-        );
-      },
+    child: ValueListenableBuilder<IlchonAppearance>(
+      valueListenable: _themeController,
+      builder: (context, appearance, _) => IlchonApp.router(
+        routerDelegate: _delegate,
+        routeInformationParser: const IlchonRouteParser(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: widget.locale,
+        themeMode: appearance == IlchonAppearance.dark ? IlchonThemeMode.dark : IlchonThemeMode.light,
+        builder: (context, child) {
+          final cover = ValueListenableBuilder<bool>(
+            valueListenable: widget.reloading,
+            child: child,
+            builder: (context, reloading, child) => reloading
+                ? const _PlainCover()
+                : _LockCover(lock: widget.lock, child: child ?? const SizedBox.shrink()),
+          );
+          final online = widget.online;
+          if (online == null) return cover;
+          return OfflineLayout(online: online, child: cover);
+        },
+      ),
     ),
   );
 }
@@ -155,7 +169,14 @@ final class _LockCover extends StatelessWidget {
         if (snapshot.data is Locked) {
           // The screens under the cover are not built while it is up, so nothing of an unlocked vault stays on screen.
           return Navigator(
-            pages: [ScreenPage<void>(key: const ValueKey('lock-cover'), closeLabel: '', child: const UnlockScreen())],
+            pages: [
+              ScreenPage<void>(
+                key: const ValueKey('lock-cover'),
+                closeLabel: '',
+                showCloseRow: false,
+                child: const UnlockScreen(),
+              ),
+            ],
             onDidRemovePage: (_) {},
           );
         }

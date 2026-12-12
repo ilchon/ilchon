@@ -45,7 +45,7 @@ const List<String> _demoWords = [
 
 /// An in-memory [IlchonCore] with Korean seed data. Every command works on that data and the views follow;
 /// nothing leaves the page. For screenshots and clicking through the screens while the real core is not ready.
-final class DemoCore implements IlchonCore, ContactRenaming {
+final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
   /// A demo core whose delays and times come from [clock]. Call [dispose] to stop its timers.
   DemoCore(this._clock) {
     _seed();
@@ -426,6 +426,25 @@ final class DemoCore implements IlchonCore, ContactRenaming {
       restored: old.restored,
     );
     _contacts.set([...current.sublist(0, index), renamed, ...current.sublist(index + 1)]);
+    _publishTrade(peer);
+    return true;
+  }
+
+  @override
+  Future<bool> remove(PeerId peer) async {
+    if (_disposed || !_isContact(peer)) return false;
+    _contacts.set([
+      for (final c in _contacts.current)
+        if (c.peer != peer) c,
+    ]);
+    _contactOffers.set([
+      for (final o in _contactOffers.current)
+        if (o.peer != peer) o,
+    ]);
+    _audience.set({..._audience.current}..remove(peer));
+    _rooms.remove(peer);
+    _tradeSelections.remove(peer);
+    _npubs.remove(peer);
     _publishTrade(peer);
     return true;
   }

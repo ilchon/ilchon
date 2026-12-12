@@ -6,6 +6,9 @@ import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 
+/// Tests read the Korean copy; the test device is en-US by default.
+const _ko = Locale('ko');
+
 /// A browser history in memory. It also feeds its traversals to the Router the way the platform would.
 final class FakeHistory extends RouteInformationProvider with ChangeNotifier implements HistoryPort {
   final List<String?> _entries = [null];
@@ -99,6 +102,7 @@ final class NavHarness {
   late final IlchonRouterDelegate delegate;
 
   Widget get app => IlchonApp.router(
+    locale: _ko,
     routerDelegate: delegate,
     routeInformationParser: const IlchonRouteParser(),
     routeInformationProvider: history,

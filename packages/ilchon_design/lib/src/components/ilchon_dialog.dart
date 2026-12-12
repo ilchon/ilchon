@@ -40,23 +40,42 @@ final class IlchonConfirmDialog extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(title, style: theme.text.heading4.copyWith(color: theme.colors.text)),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.text.heading4.copyWith(
+                    color: theme.colors.text,
+                    fontWeight: theme.typography.weightBold,
+                  ),
+                ),
               ),
               if (message != null) ...[
                 const SizedBox(height: IlchonSpace.space8),
-                Text(message, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: theme.text.body2.copyWith(color: theme.colors.textDim),
+                ),
               ],
               const SizedBox(height: IlchonSpace.space24),
-              IlchonButton(
-                label: confirmLabel,
-                destructive: destructive,
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-              const SizedBox(height: IlchonSpace.space8),
-              IlchonButton(
-                label: cancelLabel,
-                variant: IlchonButtonVariant.text,
-                onPressed: () => Navigator.of(context).pop(false),
+              Row(
+                children: [
+                  Expanded(
+                    child: IlchonButton(
+                      label: cancelLabel,
+                      variant: IlchonButtonVariant.secondary,
+                      onPressed: () => Navigator.of(context).pop(false),
+                    ),
+                  ),
+                  const SizedBox(width: IlchonSpace.space8),
+                  Expanded(
+                    child: IlchonButton(
+                      label: confirmLabel,
+                      destructive: destructive,
+                      onPressed: () => Navigator.of(context).pop(true),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

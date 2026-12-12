@@ -36,54 +36,54 @@ final class _BoardView extends StatelessWidget {
     final colors = theme.colors;
     final received = model.received;
     return ColoredBox(
-      color: colors.bg,
+      color: colors.homeBg,
       child: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: IlchonSpace.space20),
+              padding: const EdgeInsets.symmetric(vertical: IlchonSpace.space12),
               children: [
                 _Pad(
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.boardTitle, style: theme.text.heading2.copyWith(color: colors.text)),
-                  ),
-                ),
-                const SizedBox(height: IlchonSpace.space12),
-                _Pad(
                   child: IlchonCard(
+                    color: colors.warningSoft,
+                    borderRadius: IlchonRadius.md,
+                    padding: const EdgeInsets.all(IlchonSpace.space8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
+                        IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.warning),
                         const SizedBox(width: IlchonSpace.space8),
                         Expanded(
-                          child: Text(l10n.shellBanner, style: theme.text.body2.copyWith(color: colors.text)),
+                          child: Text(l10n.shellBanner, style: theme.text.caption.copyWith(color: colors.textDim)),
                         ),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: IlchonSpace.space16),
-                _Pad(child: _MyOffer(model: model)),
-                const SizedBox(height: IlchonSpace.space24),
-                _Pad(
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.boardReceivedTitle, style: theme.text.heading4.copyWith(color: colors.text)),
+                if (!model.hasContacts)
+                  _Pad(child: _Empty(model: model))
+                else ...[
+                  _Pad(child: _MyOffer(model: model)),
+                  const SizedBox(height: IlchonSpace.space24),
+                  _Pad(
+                    child: Semantics(
+                      header: true,
+                      child: Text(l10n.boardReceivedTitle, style: theme.text.heading4.copyWith(color: colors.text)),
+                    ),
                   ),
-                ),
-                const SizedBox(height: IlchonSpace.space4),
-                if (received.isEmpty)
-                  _Empty(model: model)
-                else
-                  for (final offer in received) _ReceivedRow(model: model, offer: offer),
-                const SizedBox(height: IlchonSpace.space16),
-                _Pad(
-                  child: Text(l10n.boardFootnote, style: theme.text.caption.copyWith(color: colors.textFaint)),
-                ),
+                  const SizedBox(height: IlchonSpace.space4),
+                  _Pad(
+                    child: received.isEmpty
+                        ? _Empty(model: model)
+                        : IlchonButtonGroup(
+                            backgroundColor: colors.homeSurface,
+                            children: [for (final offer in received) _ReceivedRow(model: model, offer: offer)],
+                          ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -110,52 +110,66 @@ final class _MyOffer extends StatelessWidget {
 
   final BoardViewModel model;
 
+  Future<void> _withdraw(BuildContext context, OfferNotice offer) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showIlchonConfirmDialog(
+      context,
+      title: l10n.boardWithdrawTitle,
+      message: l10n.boardWithdrawBody,
+      confirmLabel: l10n.boardWithdraw,
+      cancelLabel: l10n.uiCancel,
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    final removed = await model.withdraw(offer);
+    if (context.mounted) showIlchonToast(context, removed ? l10n.boardWithdrawn : l10n.boardWithdrawFailed);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
-    final mine = model.myOffer;
-    final offer = mine?.offer;
-    final sendText = model.viewerCount == 0
-        ? (model.hasContacts ? l10n.boardViewersChoose : l10n.boardViewersAdd)
-        : switch (model.sendState) {
-            OfferSending(pendingRooms: 0) => l10n.boardViewersChoose,
-            OfferSending(:final pendingRooms) => l10n.boardSendSending(pendingRooms),
-            OfferSent() => l10n.boardSendSent,
-          };
+    final offer = model.myOffer?.offer;
+    final viewers = model.viewerCount;
+    final sendText = switch (model.sendState) {
+      OfferSending(:final pendingRooms) when pendingRooms > 0 => l10n.boardSendSending(pendingRooms),
+      OfferSent() when viewers > 0 && offer != null => l10n.boardSendSent,
+      _ => null,
+    };
+    final audienceLabel = viewers == 0
+        ? l10n.boardChooseViewers
+        : offer == null
+        ? l10n.boardAudience
+        : l10n.boardViewersCount(viewers);
     return IlchonCard(
+      color: colors.homeSurface,
+      padding: const EdgeInsets.all(IlchonSpace.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.boardMine, style: theme.text.body2.copyWith(color: colors.textDim)),
-          const SizedBox(height: IlchonSpace.space4),
-          if (offer == null) ...[
-            if (model.sendState is OfferSending) ...[
-              Text(sendText, style: theme.text.body2.copyWith(color: colors.textDim)),
-              const SizedBox(height: IlchonSpace.space4),
+          Wrap(
+            spacing: IlchonSpace.space8,
+            runSpacing: IlchonSpace.space4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(l10n.boardMine, style: theme.text.body2.copyWith(color: colors.textDim)),
+              if (sendText != null) BoardPill(label: sendText),
             ],
+          ),
+          const SizedBox(height: IlchonSpace.space8),
+          if (offer == null) ...[
             Text(l10n.boardMyEmpty, style: theme.text.heading4.copyWith(color: colors.text)),
             const SizedBox(height: IlchonSpace.space4),
             Text(l10n.boardEmptyBody, style: theme.text.body2.copyWith(color: colors.textDim)),
             const SizedBox(height: IlchonSpace.space16),
-            if (!model.hasContacts) ...[
-              Text(l10n.boardNoContacts, style: theme.text.body2.copyWith(color: colors.textDim)),
-              const SizedBox(height: IlchonSpace.space12),
-              IlchonButton(label: l10n.boardConnectFirst, onPressed: model.connect),
-            ] else
-              IlchonButton(label: l10n.boardPost, onPressed: model.openOfferSheet),
+            IlchonButton(label: l10n.boardPost, onPressed: model.openOfferSheet),
           ] else ...[
             Text(
-              offerMeta(l10n, offer.side, offer.currency, offer.methods),
-              style: theme.text.heading4.copyWith(color: colors.text),
+              formatMoney(offer.amount.minor, offer.currency),
+              style: theme.text.heading3Numeric.copyWith(color: colors.text),
             ),
-            Text(
-              offerAmountLine(l10n, offer.amount, offer.currency, offer.feePct),
-              style: theme.text.body1Numeric.copyWith(color: colors.text),
-            ),
-            const SizedBox(height: IlchonSpace.space8),
-            Text(sendText, style: theme.text.body2.copyWith(color: colors.textDim)),
+            Text(myOfferSummary(l10n, offer), style: theme.text.body2.copyWith(color: colors.textDim)),
             const SizedBox(height: IlchonSpace.space16),
             Row(
               children: [
@@ -163,24 +177,24 @@ final class _MyOffer extends StatelessWidget {
                   child: IlchonButton(
                     label: l10n.boardEdit,
                     variant: IlchonButtonVariant.secondary,
-                    onPressed: model.openOfferSheet,
+                    onPressed: model.withdrawing ? null : model.openOfferSheet,
                   ),
                 ),
                 const SizedBox(width: IlchonSpace.space8),
                 Expanded(
                   child: IlchonButton(
-                    label: l10n.boardAudience,
+                    label: l10n.boardWithdraw,
                     variant: IlchonButtonVariant.secondary,
-                    onPressed: model.openAudience,
+                    destructive: true,
+                    loading: model.withdrawing,
+                    onPressed: () => _withdraw(context, offer),
                   ),
                 ),
               ],
             ),
           ],
-          if (offer == null && model.hasContacts) ...[
-            const SizedBox(height: IlchonSpace.space8),
-            IlchonButton(label: l10n.boardAudience, variant: IlchonButtonVariant.text, onPressed: model.openAudience),
-          ],
+          const SizedBox(height: IlchonSpace.space8),
+          IlchonButton(label: audienceLabel, variant: IlchonButtonVariant.text, onPressed: model.openAudience),
         ],
       ),
     );
@@ -201,6 +215,11 @@ final class _ReceivedRow extends StatelessWidget {
     final contactSells = notice.side == Side.sell;
     final amount = formatMoney(notice.amount.minor, notice.currency);
     final opening = contactSells ? l10n.boardOpeningBuy(amount) : l10n.boardOpeningSell(amount);
+    Future<void> open({String? draft}) async {
+      final failure = await model.openRoom(offer, opening: draft);
+      if (failure != null && context.mounted) showIlchonToast(context, l10n.roomReqErrRoom);
+    }
+
     return Semantics(
       identifier: 'received-offer',
       explicitChildNodes: true,
@@ -210,12 +229,9 @@ final class _ReceivedRow extends StatelessWidget {
         trailing: IlchonButton(
           label: contactSells ? l10n.boardActionBuy : l10n.boardActionSell,
           expand: false,
-          onPressed: () async {
-            final failure = await model.startTrade(offer, opening);
-            if (failure != null && context.mounted) showIlchonToast(context, l10n.roomReqErrRoom);
-          },
+          onPressed: () => open(draft: opening),
         ),
-        onTap: () => model.openRoom(offer),
+        onTap: () => open(),
         separateTrailingSemantics: true,
       ),
     );
@@ -233,25 +249,26 @@ final class _Empty extends StatelessWidget {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final noContacts = !model.hasContacts;
-    return Padding(
-      padding: const EdgeInsets.all(IlchonSpace.page),
+    return IlchonCard(
+      color: colors.homeSurface,
+      padding: const EdgeInsets.all(IlchonSpace.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            noContacts ? l10n.boardNoContactsTitle : l10n.boardWaitTitle,
+            noContacts ? l10n.boardZeroContactsTitle : l10n.boardWaitTitle,
             textAlign: TextAlign.center,
             style: theme.text.heading4.copyWith(color: colors.text),
           ),
           const SizedBox(height: IlchonSpace.space4),
           Text(
-            noContacts ? l10n.boardEmptyNoContacts : l10n.boardWaitBody,
+            noContacts ? l10n.boardZeroContactsBody : l10n.boardWaitBody,
             textAlign: TextAlign.center,
             style: theme.text.body2.copyWith(color: colors.textDim),
           ),
           if (noContacts) ...[
             const SizedBox(height: IlchonSpace.space12),
-            IlchonButton(label: l10n.boardConnect, variant: IlchonButtonVariant.secondary, onPressed: model.connect),
+            IlchonButton(label: l10n.contactsConnect, onPressed: model.connect),
           ],
         ],
       ),

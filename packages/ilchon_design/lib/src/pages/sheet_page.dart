@@ -28,47 +28,72 @@ final class SheetPage<T> extends Page<T> {
 
   @override
   Route<T> createRoute(BuildContext context) {
-    final colors = IlchonTheme.of(context).colors;
     // The route outlives this page object, so content is read from the current page of the route.
     late final RawDialogRoute<T> route;
     route = RawDialogRoute<T>(
       settings: this,
-      barrierColor: colors.backdrop,
+      barrierColor: IlchonTheme.of(context).colors.backdrop,
       barrierLabel: closeLabel,
-      transitionDuration: IlchonMotion.durationBase,
+      transitionDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : IlchonMotion.durationBase,
       pageBuilder: (context, animation, secondaryAnimation) {
         final page = route.settings as SheetPage<T>;
-        return Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragEnd: (details) {
-                if ((details.primaryVelocity ?? 0) > _dismissFlingVelocity) page.onClose?.call();
-              },
-              child: Material(
-                color: colors.sheet,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(IlchonRadius.sheet)),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: SafeArea(
-                  top: false,
-                  child: IlchonLayerBody(closeLabel: page.closeLabel, onClose: page.onClose, child: page.child),
+        final colors = IlchonTheme.of(context).colors;
+        // Lifts the sheet above the soft keyboard when no enclosing Scaffold has already consumed the inset.
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragEnd: (details) {
+                  if ((details.primaryVelocity ?? 0) > _dismissFlingVelocity) page.onClose?.call();
+                },
+                child: Material(
+                  color: colors.sheet,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(IlchonRadius.sheet)),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: SafeArea(
+                    top: false,
+                    child: IlchonLayerBody(
+                      closeLabel: page.closeLabel,
+                      onClose: page.onClose,
+                      header: Padding(
+                        padding: const EdgeInsets.only(top: IlchonSpace.space12),
+                        child: Center(
+                          child: SizedBox(
+                            width: IlchonSize.handleWidth,
+                            height: IlchonSize.handleHeight,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.sheetHandle,
+                                borderRadius: BorderRadius.circular(IlchonRadius.pill),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: page.child,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         );
       },
-      transitionBuilder: (context, animation, secondaryAnimation, child) => SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(_none, _fullHeight),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: IlchonMotion.easingOut)),
-        child: child,
-      ),
+      transitionBuilder: (context, animation, secondaryAnimation, child) => MediaQuery.disableAnimationsOf(context)
+          ? child
+          : SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(_none, _fullHeight),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(parent: animation, curve: IlchonMotion.easingOut)),
+              child: child,
+            ),
     );
     return route;
   }

@@ -104,7 +104,7 @@ final class DeployProfile implements ProfileVault, BackupSearch {
   }
 }
 
-final class _DeployCore extends RealCore implements ContactRenaming {
+final class _DeployCore extends RealCore implements ContactRenaming, ContactDeleting {
   _DeployCore({
     required super.vault,
     required super.portsForIdentity,
@@ -117,6 +117,9 @@ final class _DeployCore extends RealCore implements ContactRenaming {
 
   @override
   Future<bool> rename(PeerId peer, String name) async => await renameContact(peer, name) is Ok<void, IlchonFailure>;
+
+  @override
+  Future<bool> remove(PeerId peer) async => await deleteContact(peer) is Ok<void, IlchonFailure>;
 }
 
 final class _SessionVault implements ProfileVault {

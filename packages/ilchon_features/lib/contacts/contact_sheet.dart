@@ -28,6 +28,23 @@ final class ContactSheet extends StatelessWidget {
 final class _SheetView extends StatelessWidget {
   const _SheetView();
 
+  Future<void> _delete(BuildContext context, ContactSheetViewModel model, PeerId peer) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showIlchonConfirmDialog(
+      context,
+      title: l10n.contactsDeleteTitle,
+      message: l10n.contactsDeleteBody,
+      confirmLabel: l10n.contactsDeleteConfirm,
+      cancelLabel: l10n.uiCancel,
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted || model.contact?.peer != peer) return;
+    final deleted = await model.deleteContact();
+    if (!context.mounted) return;
+    showIlchonToast(context, deleted ? l10n.contactsDeleteSuccess : l10n.contactsDeleteFailed);
+    if (deleted) model.close();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -37,91 +54,97 @@ final class _SheetView extends StatelessWidget {
     final contact = model.contact;
     if (contact == null) return const SizedBox(height: IlchonSpace.space64);
     final reopening = contact.channel == ChannelView.reopening;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        IlchonSpace.space20,
-        IlchonSpace.space4,
-        IlchonSpace.space20,
-        IlchonSpace.space20,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              ContactAvatar(name: contact.name, peer: contact.peer, size: IlchonSpace.space48),
-              const SizedBox(width: IlchonSpace.space12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              IlchonSpace.space20,
+              IlchonSpace.space4,
+              IlchonSpace.space20,
+              IlchonSpace.space12,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        contactDisplayName(l10n, contact),
-                        style: theme.text.heading3.copyWith(color: colors.text),
+                    ContactAvatar(name: contact.name, peer: contact.peer, size: IlchonSpace.space64),
+                    const SizedBox(width: IlchonSpace.space12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              contactDisplayName(l10n, contact),
+                              style: theme.text.heading3.copyWith(color: colors.text),
+                            ),
+                          ),
+                          Text(
+                            l10n.contactsSince(contactSinceDate(contact.since)),
+                            style: theme.text.body2.copyWith(color: colors.textDim),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      l10n.contactsSince(contactSinceDate(contact.since)),
-                      style: theme.text.body2.copyWith(color: colors.textDim),
+                    if (reopening || contact.restored) ...[
+                      const SizedBox(width: IlchonSpace.space8),
+                      ContactBadges(contact: contact),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: IlchonSpace.space20),
+                IlchonButtonGroup(
+                  backgroundColor: colors.homeSurface,
+                  children: [
+                    IlchonGroupRow(
+                      title: l10n.contactsChannelLabel,
+                      subtitle: reopening ? l10n.contactsChannelReopening : null,
+                      valueText: reopening ? l10n.contactsBadgeReopening : l10n.contactsChannelOpen,
+                    ),
+                    IlchonGroupRow(
+                      title: l10n.contactsReceivesLabel,
+                      subtitle: l10n.audienceImmediateNote,
+                      trailing: IlchonToggle(
+                        value: model.receivesOffers,
+                        label: l10n.contactsReceivesLabel,
+                        onChanged: model.busy
+                            ? null
+                            : (value) async {
+                                final saved = await model.setReceivesOffers(value);
+                                if (!saved && context.mounted) showIlchonToast(context, l10n.contactsAudienceFailed);
+                              },
+                      ),
                     ),
                   ],
                 ),
-              ),
-              if (contact.restored) ContactBadge(label: l10n.contactsBadgeRestored),
-            ],
-          ),
-          const SizedBox(height: IlchonSpace.space20),
-          IlchonCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Line(
-                  label: l10n.contactsChannelLabel,
-                  value: reopening ? l10n.contactsBadgeReopening : l10n.contactsChannelOpen,
-                ),
-                if (reopening)
-                  Padding(
-                    padding: const EdgeInsets.only(top: IlchonSpace.space4),
-                    child: Text(l10n.contactsChannelReopening, style: theme.text.body3.copyWith(color: colors.textDim)),
+                if (model.canRename) ...[
+                  const SizedBox(height: IlchonSpace.space20),
+                  _NameEditor(key: ValueKey(contact.peer), contact: contact, model: model),
+                ],
+                if (model.canDelete) ...[
+                  const SizedBox(height: IlchonSpace.space12),
+                  IlchonButton(
+                    label: l10n.contactsDeleteAction,
+                    variant: IlchonButtonVariant.text,
+                    destructive: true,
+                    loading: model.deleting,
+                    onPressed: model.busy ? null : () => _delete(context, model, contact.peer),
                   ),
-                const SizedBox(height: IlchonSpace.space12),
-                _Line(
-                  label: l10n.contactsReceivesLabel,
-                  value: model.receivesOffers ? l10n.contactsReceivesYes : l10n.contactsReceivesNo,
-                ),
+                ],
               ],
             ),
           ),
-          if (model.canRename) ...[
-            const SizedBox(height: IlchonSpace.space20),
-            _NameEditor(key: ValueKey(contact.peer), contact: contact, model: model),
-          ],
-          const SizedBox(height: IlchonSpace.space20),
-          IlchonButton(label: l10n.contactsOpenRoom, onPressed: model.openRoom),
-        ],
-      ),
-    );
-  }
-}
-
-final class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = IlchonTheme.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(label, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
         ),
-        Text(value, style: theme.text.body1.copyWith(color: theme.colors.text)),
+        IlchonFixedBottomBar(
+          backgroundColor: colors.sheet,
+          child: IlchonButton(label: l10n.contactsOpenRoom, onPressed: model.deleting ? null : model.openRoom),
+        ),
       ],
     );
   }
@@ -173,7 +196,7 @@ final class _NameEditorState extends State<_NameEditor> {
           label: l10n.contactsSave,
           variant: IlchonButtonVariant.secondary,
           loading: widget.model.saving,
-          onPressed: _save,
+          onPressed: widget.model.busy ? null : _save,
         ),
       ],
     );

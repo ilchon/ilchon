@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:ilchon_features/app/qr_encode.dart';
 import 'package:ilchon_features/shell/install/install_screens.dart';
 import 'package:ilchon_features/shell/install/install_state.dart';
+import 'package:ilchon_features/shell/theme_controller.dart';
 import 'package:web/web.dart' as web;
 
 import 'build_kind.dart';
@@ -13,7 +14,13 @@ import 'build_kind.dart';
 external JSBoolean? get _navigatorStandalone;
 
 /// [loadQrEncode] is called only for the phone-only screen, which shows the page as a QR to scan with the phone.
-Future<bool> passInstallGate(BuildKind buildKind, Uri page, {Future<QrEncode?> Function()? loadQrEncode}) async {
+/// [themeController] draws the guidance in the appearance the person chose.
+Future<bool> passInstallGate(
+  BuildKind buildKind,
+  Uri page, {
+  Future<QrEncode?> Function()? loadQrEncode,
+  IlchonThemeController? themeController,
+}) async {
   final installed = resolveInstallState((
     displayMode: web.window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'browser',
     navigatorStandalone: _navigatorStandalone?.toDart ?? false,
@@ -55,6 +62,7 @@ Future<bool> passInstallGate(BuildKind buildKind, Uri page, {Future<QrEncode?> F
       link: page.toString(),
       onContinue: canContinue ? continueInBrowser : null,
       qrEncode: qrEncode,
+      themeController: themeController,
     ),
   );
   if (canContinue) await continued.future;

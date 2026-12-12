@@ -1,10 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/connect/qr_view.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
+
+/// Tests read the Korean copy; the test device is en-US by default.
+const _ko = Locale('ko');
 
 final _l10n = lookupAppLocalizations(const Locale('ko'));
 
@@ -20,7 +24,12 @@ void main() {
       await _phone(tester);
       var skipped = 0;
       await tester.pumpWidget(
-        InstallGuidanceApp(kind: InstallScreenKind.iosAddToHome, link: 'https://x.test/', onContinue: () => skipped++),
+        InstallGuidanceApp(
+          locale: _ko,
+          kind: InstallScreenKind.iosAddToHome,
+          link: 'https://x.test/',
+          onContinue: () => skipped++,
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -31,11 +40,32 @@ void main() {
       expect(skipped, 1);
     });
 
+    testWidgets('the guidance follows the chosen dark appearance', (tester) async {
+      await _phone(tester);
+      final theme = IlchonThemeController(IlchonAppearance.dark);
+      addTearDown(theme.dispose);
+      await tester.pumpWidget(
+        InstallGuidanceApp(
+          locale: _ko,
+          kind: InstallScreenKind.iosAddToHome,
+          link: 'https://x.test/',
+          onContinue: () {},
+          themeController: theme,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final title = find.text(_l10n.installIosTitle);
+      expect(title, findsOneWidget);
+      expect(IlchonTheme.of(tester.element(title)).colors.brightness, Brightness.dark);
+    });
+
     testWidgets('Android offers the install button and the manual way', (tester) async {
       await _phone(tester);
       var installs = 0;
       await tester.pumpWidget(
         InstallGuidanceApp(
+          locale: _ko,
           kind: InstallScreenKind.androidInstall,
           link: 'https://x.test/',
           onInstall: () => installs++,
@@ -59,6 +89,7 @@ void main() {
         final copied = <String>[];
         await tester.pumpWidget(
           InstallGuidanceApp(
+            locale: _ko,
             kind: kind,
             link: 'https://x.test/',
             copy: (text) async {
@@ -83,6 +114,7 @@ void main() {
       final encoded = <String>[];
       await tester.pumpWidget(
         InstallGuidanceApp(
+          locale: _ko,
           kind: InstallScreenKind.phoneOnly,
           link: 'https://x.test/',
           qrEncode: (text) {
@@ -104,7 +136,12 @@ void main() {
     testWidgets('the phoneOnly screen keeps the link when the QR cannot be drawn', (tester) async {
       await _phone(tester);
       await tester.pumpWidget(
-        InstallGuidanceApp(kind: InstallScreenKind.phoneOnly, link: 'https://x.test/', qrEncode: (_) => const []),
+        InstallGuidanceApp(
+          locale: _ko,
+          kind: InstallScreenKind.phoneOnly,
+          link: 'https://x.test/',
+          qrEncode: (_) => const [],
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -118,7 +155,9 @@ void main() {
     testWidgets('a damaged store asks before it resets', (tester) async {
       await _phone(tester);
       var resets = 0;
-      await tester.pumpWidget(StartFailedApp(failure: StartFailure.storageDamaged, onReset: () async => resets++));
+      await tester.pumpWidget(
+        StartFailedApp(locale: _ko, failure: StartFailure.storageDamaged, onReset: () async => resets++),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(_l10n.shellStorageDamagedTitle), findsOneWidget);
@@ -126,7 +165,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(resets, 0);
 
-      await tester.tap(find.text(_l10n.lockResetConfirm));
+      await tester.tap(
+        find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)),
+      );
       await tester.pumpAndSettle();
       expect(resets, 1);
     });
@@ -139,6 +180,7 @@ void main() {
       var reloads = 0;
       await tester.pumpWidget(
         StartFailedApp(
+          locale: _ko,
           failure: StartFailure.storageDamaged,
           onReset: () async {
             await vault.wipe();
@@ -150,7 +192,9 @@ void main() {
 
       await tester.tap(find.text(_l10n.shellStorageReset));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(_l10n.lockResetConfirm));
+      await tester.tap(
+        find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(_l10n.shellStorageDamagedTitle), findsOneWidget);
@@ -160,7 +204,9 @@ void main() {
 
       await tester.tap(find.text(_l10n.shellResetRetry));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(_l10n.lockResetConfirm));
+      await tester.tap(
+        find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.lockResetConfirm)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(_l10n.shellStorageResetFailed), findsNothing);
@@ -173,6 +219,7 @@ void main() {
       String? copied;
       await tester.pumpWidget(
         StartFailedApp(
+          locale: _ko,
           failure: StartFailure.storeNewer,
           log: 'start-failure: storeNewer',
           copy: (text) async {
@@ -192,12 +239,12 @@ void main() {
 
     testWidgets('reload shows only when the start gives one', (tester) async {
       await _phone(tester);
-      await tester.pumpWidget(const StartFailedApp(failure: StartFailure.engine));
+      await tester.pumpWidget(const StartFailedApp(locale: _ko, failure: StartFailure.engine));
       await tester.pumpAndSettle();
       expect(find.text(_l10n.shellReload), findsNothing);
 
       var reloads = 0;
-      await tester.pumpWidget(StartFailedApp(failure: StartFailure.engine, onReload: () => reloads++));
+      await tester.pumpWidget(StartFailedApp(locale: _ko, failure: StartFailure.engine, onReload: () => reloads++));
       await tester.pumpAndSettle();
       await tester.tap(find.text(_l10n.shellReload));
       expect(reloads, 1);
@@ -210,6 +257,7 @@ void main() {
       var reloads = 0;
       await tester.pumpWidget(
         SingleScreenApp(
+          locale: _ko,
           pageKey: 'crash',
           child: CrashScreen(onReload: () => reloads++),
         ),
@@ -222,6 +270,24 @@ void main() {
       await tester.tap(find.text(_l10n.shellCrashReload));
       expect(reloads, 1);
     });
+
+    testWidgets('keeps the chosen dark appearance', (tester) async {
+      await _phone(tester);
+      final theme = IlchonThemeController(IlchonAppearance.dark);
+      addTearDown(theme.dispose);
+      await tester.pumpWidget(
+        SingleScreenApp(
+          locale: _ko,
+          pageKey: 'crash',
+          themeController: theme,
+          child: CrashScreen(onReload: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final title = find.text(_l10n.shellCrashTitle);
+      expect(IlchonTheme.of(tester.element(title)).colors.brightness, Brightness.dark);
+    });
   });
 
   group('offline banner', () {
@@ -231,13 +297,9 @@ void main() {
       addTearDown(online.dispose);
       await tester.pumpWidget(
         SingleScreenApp(
+          locale: _ko,
           pageKey: 'offline-test',
-          child: Stack(
-            children: [
-              const SizedBox.expand(),
-              OfflineBanner(online: online),
-            ],
-          ),
+          child: OfflineLayout(online: online, child: const SizedBox.expand()),
         ),
       );
       await tester.pumpAndSettle();
@@ -250,6 +312,32 @@ void main() {
       online.value = false;
       await tester.pumpAndSettle();
       expect(find.text(_l10n.shellOfflineBanner), findsOneWidget);
+    });
+
+    testWidgets('the strip sits above the screen instead of covering it', (tester) async {
+      await _phone(tester);
+      final online = ValueNotifier<bool>(false);
+      addTearDown(online.dispose);
+      const content = ValueKey('content');
+      await tester.pumpWidget(
+        SingleScreenApp(
+          locale: _ko,
+          pageKey: 'offline-layout-test',
+          child: OfflineLayout(
+            online: online,
+            child: const SizedBox.expand(key: content),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final banner = tester.getRect(find.byKey(const ValueKey('offline-banner')));
+      final screen = tester.getRect(find.byKey(content));
+      expect(screen.top, greaterThanOrEqualTo(banner.bottom));
+
+      online.value = true;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(content)).top, 0);
     });
   });
 }

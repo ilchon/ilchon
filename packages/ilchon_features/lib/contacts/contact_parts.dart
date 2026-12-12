@@ -73,12 +73,32 @@ final class ContactBadge extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: warm ? colors.warningSoft : colors.primarySoft,
-        borderRadius: BorderRadius.circular(IlchonRadius.sm),
+        borderRadius: BorderRadius.circular(IlchonRadius.pill),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space8, vertical: IlchonSpace.space4),
         child: Text(label, style: theme.text.caption.copyWith(color: colors.text)),
       ),
+    );
+  }
+}
+
+final class ContactBadges extends StatelessWidget {
+  const ContactBadges({super.key, required this.contact});
+
+  final ContactView contact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (contact.channel == ChannelView.reopening) ContactBadge(label: l10n.contactsBadgeReopening, warm: true),
+        if (contact.channel == ChannelView.reopening && contact.restored) const SizedBox(height: IlchonSpace.space4),
+        if (contact.restored) ContactBadge(label: l10n.contactsBadgeRestored),
+      ],
     );
   }
 }

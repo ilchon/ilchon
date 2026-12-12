@@ -66,9 +66,13 @@ final class SetupFlow {
   final Clock _clock;
 
   String? _words;
+  bool _restored = false;
 
   /// Whether 12 words are held.
   bool get hasWords => _words != null;
+
+  /// Whether the held words were typed in to restore a key, rather than made new.
+  bool get restored => _restored;
 
   /// The new 12 words. The same words come back until [discard] or a successful [finish].
   List<String> draftNewWords() {
@@ -80,6 +84,7 @@ final class SetupFlow {
   void adopt(String words) {
     assert(validate(words), 'adopt takes 12 words with a right checksum');
     _words = normalizeWords(words);
+    _restored = true;
   }
 
   /// Looks for the backup of the held words. Without a search or words nothing is known: unreachable.
@@ -91,7 +96,10 @@ final class SetupFlow {
   }
 
   /// Forgets the held words.
-  void discard() => _words = null;
+  void discard() {
+    _words = null;
+    _restored = false;
+  }
 
   /// Makes the key from the held words, writes it to a new vault protected by [pin] and opens it.
   /// The words are forgotten on success and kept on failure so that the person can try again.

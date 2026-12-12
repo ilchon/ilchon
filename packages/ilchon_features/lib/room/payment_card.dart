@@ -39,7 +39,7 @@ final class PaymentCard extends StatefulWidget {
   State<PaymentCard> createState() => _PaymentCardState();
 }
 
-enum _WalletState { ready, opening, notFound }
+enum _WalletState { ready, opening, uncertain }
 
 final class _PaymentCardState extends State<PaymentCard> {
   var _wallet = _WalletState.ready;
@@ -49,7 +49,7 @@ final class _PaymentCardState extends State<PaymentCard> {
     setState(() => _wallet = _WalletState.opening);
     final opened = await open();
     if (!mounted) return;
-    setState(() => _wallet = opened ? _WalletState.ready : _WalletState.notFound);
+    setState(() => _wallet = opened ? _WalletState.ready : _WalletState.uncertain);
   }
 
   @override
@@ -60,7 +60,7 @@ final class _PaymentCardState extends State<PaymentCard> {
     final request = widget.request;
     final onOpen = widget.onOpen;
     final onCopy = widget.onCopy;
-    final walletNotFound = _wallet == _WalletState.notFound;
+    final uncertain = _wallet == _WalletState.uncertain;
     final onchain = request is OnchainPaymentRequest;
     final values = onchain ? onchainCardValues(request.request) : null;
     final sats = request.amountSats;
@@ -70,21 +70,33 @@ final class _PaymentCardState extends State<PaymentCard> {
       container: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(IlchonRadius.md),
-          border: Border.all(color: expired ? colors.danger : colors.borderStrong, width: IlchonStroke.regular),
+          color: colors.homeSurface,
+          borderRadius: BorderRadius.circular(IlchonRadius.card),
+          border: Border.all(color: expired ? colors.danger : colors.borderSubtle, width: IlchonStroke.regular),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(IlchonSpace.space16),
+          padding: const EdgeInsets.all(IlchonSpace.space20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                onchain ? l10n.roomOnchainLabel : l10n.roomInvLabel,
-                style: theme.text.caption.copyWith(color: colors.textDim),
+              Row(
+                children: [
+                  IlchonIcon(
+                    onchain ? IlchonIconKind.wallet : IlchonIconKind.lightning,
+                    size: IlchonSpace.space16,
+                    color: colors.accent,
+                  ),
+                  const SizedBox(width: IlchonSpace.space4),
+                  Expanded(
+                    child: Text(
+                      onchain ? l10n.roomOnchainLabel : l10n.roomInvLabel,
+                      style: theme.text.caption.copyWith(color: colors.textDim),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: IlchonSpace.space4),
+              const SizedBox(height: IlchonSpace.space8),
               Text(
                 sats == null ? l10n.roomInvAnyAmount : '${formatSats(sats.toDouble())} ${l10n.roomSatsUnit}',
                 style: theme.text.heading3Numeric.copyWith(color: colors.text),
@@ -101,51 +113,63 @@ final class _PaymentCardState extends State<PaymentCard> {
               for (final issue in issues) ...[const SizedBox(height: IlchonSpace.space8), _IssueLine(text: issue)],
               if (onOpen != null) ...[
                 const SizedBox(height: IlchonSpace.space12),
-                if (!walletNotFound) ...[
-                  Text(l10n.roomInvConfirmDeposit, style: theme.text.caption.copyWith(color: colors.textDim)),
-                  const SizedBox(height: IlchonSpace.space4),
-                ],
-                IlchonButton(
-                  label: l10n.roomInvOpenWallet,
-                  onPressed: () => _openWallet(onOpen),
-                  loading: _wallet == _WalletState.opening,
-                ),
-                const SizedBox(height: IlchonSpace.space4),
-                if (walletNotFound)
+                if (uncertain)
                   Semantics(
                     liveRegion: true,
-                    child: Text(l10n.roomInvWalletNotFound, style: theme.text.body3.copyWith(color: colors.dangerText)),
-                  ),
-              ],
-              if (onCopy != null) ...[
-                if (onOpen == null) const SizedBox(height: IlchonSpace.space12),
-                if (values == null)
-                  IlchonButton(
-                    label: l10n.roomCopy,
-                    onPressed: () => onCopy((request as LightningPaymentRequest).invoice.invoice),
-                    variant: IlchonButtonVariant.text,
-                  )
-                else ...[
-                  if (sats != null)
-                    IlchonButton(
-                      label: l10n.roomCopyLink,
-                      onPressed: () => onCopy(values.link),
-                      variant: IlchonButtonVariant.text,
+                    child: Text(
+                      l10n.roomWalletOpenUncertain,
+                      style: theme.text.body3.copyWith(color: colors.dangerText),
                     ),
-                  IlchonButton(
-                    label: sats == null ? l10n.roomCopyAddress : l10n.roomCopyAddressOnly,
-                    onPressed: () => onCopy(values.address),
-                    variant: IlchonButtonVariant.text,
-                  ),
-                ],
-                if (onOpen != null && walletNotFound) ...[
-                  const SizedBox(height: IlchonSpace.space4),
-                  Text(switch ((onchain, sats)) {
-                    (false, _) => l10n.roomInvOpenHint,
-                    (true, null) => l10n.roomInvOpenHintOnchainNoAmount,
-                    (true, _) => l10n.roomInvOpenHintOnchain,
-                  }, style: theme.text.caption.copyWith(color: colors.textDim)),
-                ],
+                  )
+                else
+                  Text(l10n.roomInvConfirmDeposit, style: theme.text.caption.copyWith(color: colors.textDim)),
+                const SizedBox(height: IlchonSpace.space4),
+              ],
+              if (onOpen == null && onCopy != null) const SizedBox(height: IlchonSpace.space12),
+              if (onOpen != null || onCopy != null)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: IlchonSpace.space8,
+                  runSpacing: IlchonSpace.space4,
+                  children: [
+                    if (onOpen != null)
+                      IlchonButton(
+                        label: uncertain ? l10n.roomWalletRetryOpen : l10n.roomInvOpenWallet,
+                        onPressed: () => _openWallet(onOpen),
+                        loading: _wallet == _WalletState.opening,
+                        expand: !uncertain,
+                      ),
+                    if (onCopy != null && values == null)
+                      IlchonButton(
+                        label: l10n.roomCopy,
+                        onPressed: () => onCopy((request as LightningPaymentRequest).invoice.invoice),
+                        variant: IlchonButtonVariant.text,
+                        expand: !uncertain,
+                      ),
+                    if (onCopy != null && values != null) ...[
+                      if (sats != null)
+                        IlchonButton(
+                          label: l10n.roomCopyLink,
+                          onPressed: () => onCopy(values.link),
+                          variant: IlchonButtonVariant.text,
+                          expand: !uncertain,
+                        ),
+                      IlchonButton(
+                        label: sats == null ? l10n.roomCopyAddress : l10n.roomCopyAddressOnly,
+                        onPressed: () => onCopy(values.address),
+                        variant: IlchonButtonVariant.text,
+                        expand: !uncertain,
+                      ),
+                    ],
+                  ],
+                ),
+              if (onOpen != null && onCopy != null && uncertain) ...[
+                const SizedBox(height: IlchonSpace.space4),
+                Text(switch ((onchain, sats)) {
+                  (false, _) => l10n.roomInvOpenHint,
+                  (true, null) => l10n.roomInvOpenHintOnchainNoAmount,
+                  (true, _) => l10n.roomInvOpenHintOnchain,
+                }, style: theme.text.caption.copyWith(color: colors.textDim)),
               ],
             ],
           ),
@@ -214,13 +238,13 @@ final class _IssueLine extends StatelessWidget {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     return DecoratedBox(
-      decoration: BoxDecoration(color: colors.dangerSoft, borderRadius: BorderRadius.circular(IlchonRadius.sm)),
+      decoration: BoxDecoration(color: colors.dangerSoft, borderRadius: BorderRadius.circular(IlchonRadius.md)),
       child: Padding(
-        padding: const EdgeInsets.all(IlchonSpace.space8),
+        padding: const EdgeInsets.all(IlchonSpace.space12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IlchonIcon(IlchonIconKind.warning, color: colors.dangerText),
+            IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
             const SizedBox(width: IlchonSpace.space8),
             Expanded(
               child: Text(text, style: theme.text.body3.copyWith(color: colors.dangerText)),

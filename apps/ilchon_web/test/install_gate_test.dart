@@ -28,9 +28,9 @@ void _setNavigatorProperty(String property, JSAny value) {
 void _openPage(WidgetTester tester, {required String userAgent, bool installed = false, Map<String, String>? query}) {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
-  tester.binding.platformDispatcher.localeTestValue = const Locale('ko');
+  tester.binding.platformDispatcher.localesTestValue = const [Locale('ko')];
   addTearDown(tester.view.reset);
-  addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
+  addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
   final errorWidgetBuilder = ErrorWidget.builder;
   addTearDown(() => ErrorWidget.builder = errorWidgetBuilder);
 

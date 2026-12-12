@@ -295,6 +295,16 @@ Map<int, List<LayerKind>> _withRemembered(Map<int, List<LayerKind>> existing, in
       );
       return (next, const Replace(null));
     case FallbackParent.settings:
+      final layers = base.layers;
+      if (hasBelowInMemory && layers.length >= 2 && layers[layers.length - 2] == LayerKind.settings) {
+        final below = List<LayerKind>.unmodifiable(layers.sublist(0, layers.length - 1));
+        final next = base._withInternal(
+          layers: below,
+          awaitingPop: false,
+          rememberedStacks: _withRemembered(base._rememberedStacks, base.serial, below),
+        );
+        return (next, Replace(specOfKind(LayerKind.settings).token));
+      }
       final next = base._withInternal(
         tab: NavTab.settings,
         layers: const [],
@@ -349,6 +359,14 @@ Map<int, List<LayerKind>> _withRemembered(Map<int, List<LayerKind>> existing, in
   if (s.layers.isNotEmpty && s.layers.last == e.kind) return (s, const None());
 
   final spec = specOfKind(e.kind);
+  if (s.layers.isNotEmpty && s.layers.last == spec.replaces) {
+    final layers = List<LayerKind>.unmodifiable([...s.layers.take(s.layers.length - 1), e.kind]);
+    final next = s._withInternal(
+      layers: layers,
+      rememberedStacks: _withRemembered(s._rememberedStacks, s.serial, layers),
+    );
+    return (next, Replace(spec.token));
+  }
   if (!_canOpenFrom(s, spec)) return (s, const None());
 
   // Setup screens share one history entry so completing setup leaves nothing to step back into.

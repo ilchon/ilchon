@@ -15,8 +15,8 @@ void _testWithCrashScreen(String description, Future<void> Function(WidgetTester
     final previousBuilder = ErrorWidget.builder;
     final previousFlutterHandler = FlutterError.onError;
     final previousPlatformHandler = PlatformDispatcher.instance.onError;
-    tester.binding.platformDispatcher.localeTestValue = const Locale('ko');
-    addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
+    tester.binding.platformDispatcher.localesTestValue = const [Locale('ko')];
+    addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
     try {
       await test(tester);
     } finally {
@@ -82,6 +82,24 @@ void main() {
     expect(find.text(_l10n.uiCopyLogCopy), findsNothing);
     await tester.tap(find.text(_l10n.shellCrashReload));
     expect(reloads, 1);
+  });
+
+  _testWithCrashScreen('the crash screen keeps the chosen dark appearance', (tester) async {
+    final theme = IlchonThemeController(IlchonAppearance.dark);
+    addTearDown(theme.dispose);
+    runWithCrashScreen(
+      reload: () {},
+      logErrors: false,
+      themeController: theme,
+      start: (showApp) async => showApp(const CrashPreviewApp()),
+    );
+    await tester.pumpAndSettle();
+
+    final title = find.text(_l10n.shellCrashTitle);
+    expect(title, findsOneWidget);
+    final crashApp = tester.widget<SingleScreenApp>(find.byType(SingleScreenApp));
+    expect(crashApp.pageKey, 'crash');
+    expect(crashApp.themeController, same(theme));
   });
 
   _testWithCrashScreen('a platform error is handled without showing its message or stack', (tester) async {

@@ -7,9 +7,10 @@ amounts you cannot afford to lose.
 ## What it promises
 
 1. **An offer reaches only the contacts you chose.** It is sent as one message into the encrypted
-   two-member Marmot group of each chosen contact (by default all active contacts). A contact you
-   exclude before posting never receives it; a contact you exclude afterwards is sent a `withdraw`
-   notice, which on its own looks the same as a withdrawal.
+   two-member Marmot group of each chosen contact (by default all active contacts; a contact added
+   while the offer is up stays excluded until you include them). A contact you exclude before posting
+   never receives it; a contact you exclude afterwards is sent a `withdraw` notice, which on its own
+   looks the same as a withdrawal.
 2. **Deleting a contact stops all further offers to them.** A deleted contact is sent no `withdraw` and
    no new offer, and your device ignores messages they send to the old room.
 3. **Only people you scanned in person become contacts.** Both sides must scan each other's one-time QR;

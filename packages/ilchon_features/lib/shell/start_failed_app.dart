@@ -7,16 +7,25 @@ import '../settings/settings_view_models.dart' show copyToClipboard;
 import '../setup/setup_view_models.dart' show CopyText;
 import 'notice_screen.dart';
 import 'single_screen_app.dart';
+import 'theme_controller.dart';
 
 /// The storage gate when this profile is already open in another tab.
 final class SingleTabBlockedApp extends StatelessWidget {
-  const SingleTabBlockedApp({super.key, required this.onReload});
+  const SingleTabBlockedApp({super.key, required this.onReload, this.themeController, this.locale});
 
   final VoidCallback onReload;
+
+  /// The appearance the person chose; null draws the light default.
+  final IlchonThemeController? themeController;
+
+  /// The language to show; null follows the device and falls back to Korean.
+  final Locale? locale;
 
   @override
   Widget build(BuildContext context) => SingleScreenApp(
     pageKey: 'single-tab-blocked',
+    themeController: themeController,
+    locale: locale,
     child: Builder(
       builder: (context) {
         final l10n = AppLocalizations.of(context)!;
@@ -88,6 +97,8 @@ final class StartFailedApp extends StatelessWidget {
     this.onReload,
     this.onReset,
     this.copy = copyToClipboard,
+    this.themeController,
+    this.locale,
   });
 
   final StartFailure failure;
@@ -96,9 +107,17 @@ final class StartFailedApp extends StatelessWidget {
   final Future<void> Function()? onReset;
   final CopyText copy;
 
+  /// The appearance the person chose; null draws the light default.
+  final IlchonThemeController? themeController;
+
+  /// The language to show; null follows the device and falls back to Korean.
+  final Locale? locale;
+
   @override
   Widget build(BuildContext context) => SingleScreenApp(
     pageKey: 'start-failed',
+    themeController: themeController,
+    locale: locale,
     child: _StartFailedScreen(
       failure: failure,
       log: log ?? 'start-failure: ${failure.name}',

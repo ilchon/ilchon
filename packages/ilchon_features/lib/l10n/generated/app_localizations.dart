@@ -100,6 +100,12 @@ abstract class AppLocalizations {
   /// **'바꾸지 못했어요.\n잠시 뒤에 다시 시도해 주세요.'**
   String get audienceFailed;
 
+  /// 받는 일촌을 변경하는 시점 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'스위치를 바꾸면 현재 올린 조건과 다음 조건에 바로 적용돼요.'**
+  String get audienceImmediateNote;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
@@ -256,6 +262,12 @@ abstract class AppLocalizations {
   /// **'일촌을 확인하고 있어요'**
   String get boardCheckingTitle;
 
+  /// 조건을 받을 일촌 선택 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'받을 일촌 선택'**
+  String get boardChooseViewers;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
@@ -271,13 +283,13 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'연결하기'**
+  /// **'일촌 추가'**
   String get boardConnect;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'먼저 일촌 연결하기'**
+  /// **'일촌 추가'**
   String get boardConnectFirst;
 
   /// 조건 목록, 조건 올리기
@@ -313,13 +325,13 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'내 조건은 내가 고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 받는 일촌에서 뺄 수 있어요.'**
+  /// **'고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 뺄 수 있어요.'**
   String get boardEmptyBody;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'직접 만나 일촌을 연결해요.\n조건을 올리면 고른 일촌에게 내 조건이 전달돼요.'**
+  /// **'직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n조건을 올리면 고른 일촌에게 전달돼요.'**
   String get boardEmptyNoContacts;
 
   /// 조건 목록, 조건 올리기
@@ -409,14 +421,20 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'아직 일촌이 없어요.\n직접 만나 연결한 일촌에게만 조건을 보낼 수 있어요.'**
+  /// **'아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 조건을 보낼 수 있어요.'**
   String get boardNoContacts;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'먼저 일촌을 연결해요'**
+  /// **'아직 일촌이 없어요'**
   String get boardNoContactsTitle;
+
+  /// 조건 수정 시 다시 전달되는 범위 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'바뀐 조건은 내가 고른 일촌에게 다시 전달돼요.'**
+  String get boardOfferEditNotice;
 
   /// 조건 목록, 조건 올리기
   ///
@@ -445,7 +463,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'눌러서 거래 방 열기'**
+  /// **'눌러서 대화방 열기'**
   String get boardOpenRoomHint;
 
   /// 조건 목록, 거래 요청 첫 인사
@@ -619,7 +637,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'{count}개 방으로 보내는 중이에요'**
+  /// **'일촌 {count}명에게 보내는 중이에요'**
   String boardSendSending(int count);
 
   /// 조건 목록, 조건 올리기
@@ -709,7 +727,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'등록됨 · 일촌 연결 필요'**
+  /// **'등록됨 · 일촌 추가 필요'**
   String get boardStatusNoContacts;
 
   /// 조건 목록, 조건 올리기
@@ -733,7 +751,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'게시판'**
+  /// **'조건 목록'**
   String get boardTitle;
 
   /// 조건 목록, 조건 올리기
@@ -751,19 +769,19 @@ abstract class AppLocalizations {
   /// 매물을 볼 일촌 안내
   ///
   /// In ko, this message translates to:
-  /// **'일촌을 추가해 주세요. 아직 이 매물을 볼 일촌이 없어요.'**
+  /// **'일촌을 추가하면 내 조건을 보낼 수 있어요.'**
   String get boardViewersAdd;
 
   /// 매물을 볼 일촌 안내
   ///
   /// In ko, this message translates to:
-  /// **'보는 사람을 골라 주세요. 아직 이 매물을 볼 일촌이 없어요.'**
+  /// **'받을 일촌 선택'**
   String get boardViewersChoose;
 
   /// 매물을 볼 일촌 안내
   ///
   /// In ko, this message translates to:
-  /// **'이 매물을 볼 일촌 {count}명'**
+  /// **'받을 일촌 {count}명'**
   String boardViewersCount(int count);
 
   /// 조건 목록, 조건 올리기
@@ -787,7 +805,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'내 조건을 받은 일촌의 게시판에서도 사라져요'**
+  /// **'내 조건을 받은 일촌의 조건 목록에서도 사라져요.'**
   String get boardWithdrawBody;
 
   /// 조건 목록, 조건 올리기
@@ -808,16 +826,28 @@ abstract class AppLocalizations {
   /// **'조건을 내렸어요'**
   String get boardWithdrawn;
 
+  /// 조건 목록에서 일촌이 없을 때의 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 만나 QR을 찍어 일촌을 추가하면 서로 조건을 주고받고 거래할 수 있어요.'**
+  String get boardZeroContactsBody;
+
+  /// 조건 목록에서 일촌이 없을 때의 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 추가한 일촌이 없어요'**
+  String get boardZeroContactsTitle;
+
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'상대가 아직 내 QR을 찍지 않았다면 보여 주세요'**
+  /// **'상대가 아직 내 QR을 찍지 않았다면 내 QR을 보여 주세요.'**
   String get connectAlreadyBody;
 
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'이미 추가되어 있어요'**
+  /// **'이미 일촌이에요'**
   String get connectAlreadyTitle;
 
   /// 연결(QR)
@@ -919,13 +949,13 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'이제 서로 올린 거래 조건을 주고받고 대화방에서 거래할 수 있어요'**
+  /// **'이제 서로 조건을 주고받고 대화방에서 거래할 수 있어요.'**
   String get connectDoneBody;
 
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'연결됐어요'**
+  /// **'일촌을 추가했어요'**
   String get connectDoneTitle;
 
   /// 연결(QR)
@@ -937,13 +967,13 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'일촌 QR이 아니에요.\n상대의 일촌 화면에 뜬 QR을 찍어 주세요.'**
+  /// **'일촌 추가용 QR이 아니에요.\n상대의 일촌 추가 화면에 뜬 QR을 찍어 주세요.'**
   String get connectErrInvalid;
 
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'연결하지 못했어요.\n인터넷 연결을 확인하고 다시 시도해 주세요.'**
+  /// **'인터넷 연결을 확인하고 다시 시도해 주세요.'**
   String get connectErrNetwork;
 
   /// 연결(QR)
@@ -961,7 +991,7 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'시간이 지나 연결이 끊겼어요.\n서로 QR을 다시 찍어 주세요.'**
+  /// **'시간이 지났어요.\n서로의 새 QR을 찍어 주세요.'**
   String get connectErrTimeout;
 
   /// 연결(QR)
@@ -973,7 +1003,7 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'연결하지 못했어요'**
+  /// **'일촌을 추가하지 못했어요'**
   String get connectFailedTitle;
 
   /// 연결(QR)
@@ -982,22 +1012,28 @@ abstract class AppLocalizations {
   /// **'내 QR 보여 주기'**
   String get connectGoMine;
 
+  /// 상대 코드 입력란으로 이동하는 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'코드 직접 입력하기'**
+  String get connectJumpPaste;
+
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'직접 만난 자리에서 서로의 QR을 한 번씩 찍어야 연결돼요'**
+  /// **'직접 만나 서로의 QR을 찍어 주세요.'**
   String get connectLead;
 
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'연결하는 중이에요'**
+  /// **'일촌을 추가하고 있어요'**
   String get connectLinking;
 
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'상대가 아직 내 QR을 찍지 않았다면 지금 보여 주세요.\n화면은 닫지 말아 주세요.'**
+  /// **'상대가 아직 내 QR을 찍지 않았다면 지금 보여 주세요.\n추가가 끝날 때까지 기다려 주세요.'**
   String get connectLinkingBody;
 
   /// 연결(QR)
@@ -1006,10 +1042,16 @@ abstract class AppLocalizations {
   /// **'상대에게 이 화면을 보여 주세요'**
   String get connectMineHint;
 
+  /// 일촌 추가 화면에 표시되는 내 QR 이미지의 접근성 이름
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌 추가용 내 QR 코드'**
+  String get connectMyQrImageLabel;
+
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'이 이름은 내 휴대폰에만 저장돼요.\n상대는 볼 수 없어요.'**
+  /// **'나만 보는 이름이에요.\n일촌 목록을 복구하면 이름도 함께 돌아와요.'**
   String get connectNameHelper;
 
   /// 연결(QR)
@@ -1024,6 +1066,12 @@ abstract class AppLocalizations {
   /// **'예: 강남 밋업 민수'**
   String get connectNamePlaceholder;
 
+  /// 일촌 추가 성공 뒤 이름 저장 실패 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌은 추가됐지만 이름을 저장하지 못했어요.\n일촌 정보에서 다시 입력해 주세요.'**
+  String get connectNameSaveFailed;
+
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
@@ -1033,7 +1081,7 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'코드 붙여넣기'**
+  /// **'코드 직접 입력하기'**
   String get connectPaste;
 
   /// 연결(QR)
@@ -1045,13 +1093,13 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'상대가 복사해 준 코드를 붙여넣어도 돼요'**
+  /// **'상대가 복사한 코드를 붙여넣어 주세요.'**
   String get connectPasteHelper;
 
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'카메라가 없나요?'**
+  /// **'상대 코드'**
   String get connectPasteLabel;
 
   /// 연결(QR)
@@ -1063,7 +1111,7 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'이 코드로 연결'**
+  /// **'일촌 추가'**
   String get connectPasteSubmit;
 
   /// 연결(QR)
@@ -1099,7 +1147,7 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'상대 QR을 찍었어요.\n이제 내 QR을 보여 주세요.'**
+  /// **'상대 QR을 확인했어요.\n이제 내 QR을 보여 주세요.'**
   String get connectScanDone;
 
   /// 연결(QR)
@@ -1117,8 +1165,20 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'상대가 내 QR을 찍으면 연결돼요'**
+  /// **'상대가 내 QR을 찍으면 일촌 목록에 추가돼요.'**
   String get connectScannedHint;
+
+  /// 일촌 추가 시 조건 공유 스위치 설명
+  ///
+  /// In ko, this message translates to:
+  /// **'켜면 방금 추가한 일촌에게 현재 내 조건을 바로 보내요. 나중에 ‘받는 일촌’에서도 바꿀 수 있어요.'**
+  String get connectShareOfferHelp;
+
+  /// 일촌을 추가할 때 현재 조건을 함께 보낼지 고르는 스위치
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 올린 내 조건도 보내기'**
+  String get connectShareOfferTitle;
 
   /// 연결(QR)
   ///
@@ -1171,7 +1231,7 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'연결하기'**
+  /// **'일촌 추가'**
   String get connectTitle;
 
   /// 연결(QR)
@@ -1189,14 +1249,26 @@ abstract class AppLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'이 화면을 닫아도, 상대 앱이 확인하면 자동으로 연결되고 일촌 목록에 나타나요.\n상대 쪽에서 연결하지 못했다면 서로 QR을 다시 찍어 주세요.'**
+  /// **'이 화면을 닫아도, 상대가 확인하면 일촌 목록에 추가돼요.\n추가되지 않으면 서로의 새 QR을 찍어 주세요.'**
   String get connectWaitingPeerBody;
+
+  /// 일촌 탭의 진행 중인 대화 목록 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'진행 중인 대화방'**
+  String get contactsActiveTradesTitle;
 
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
   /// **'이름을 붙여 주세요'**
   String get contactsAddName;
+
+  /// 일촌 상세에서 조건 공유 설정 변경 실패 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'조건 공유 설정을 바꾸지 못했어요'**
+  String get contactsAudienceFailed;
 
   /// 일촌 목록
   ///
@@ -1231,7 +1303,7 @@ abstract class AppLocalizations {
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'연결하기'**
+  /// **'일촌 추가'**
   String get contactsConnect;
 
   /// 일촌 목록
@@ -1246,10 +1318,16 @@ abstract class AppLocalizations {
   /// **'일촌 삭제'**
   String get contactsDelete;
 
+  /// 일촌 상세의 삭제 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌 삭제'**
+  String get contactsDeleteAction;
+
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'상대에게는 알리지 않아요. 다시 연결하려면 직접 만나 QR을 서로 찍어야 해요.\n정말 삭제하시겠어요?'**
+  /// **'상대에게 알리지 않고 앞으로 내 조건을 보내지 않아요. 이미 받은 조건은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.'**
   String get contactsDeleteBody;
 
   /// 일촌 목록
@@ -1261,8 +1339,14 @@ abstract class AppLocalizations {
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'삭제하지 못했어요'**
+  /// **'일촌을 삭제하지 못했어요'**
   String get contactsDeleteFailed;
+
+  /// 일촌 삭제 성공 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌을 삭제했어요'**
+  String get contactsDeleteSuccess;
 
   /// 일촌 목록
   ///
@@ -1279,19 +1363,19 @@ abstract class AppLocalizations {
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'일촌은 직접 만나서만 만들 수 있어요.\n서로의 QR을 한 번씩 찍으면 연결돼요.'**
+  /// **'직접 만나 서로의 QR을 찍어 일촌을 추가해요.'**
   String get contactsEmptyBody;
 
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'아직 연결한 사람이 없어요'**
+  /// **'아직 일촌이 없어요'**
   String get contactsEmptyTitle;
 
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'직접 만나 서로 QR을 찍은 사람만 여기에 있어요'**
+  /// **'직접 만나 추가한 일촌을 볼 수 있어요.'**
   String get contactsIntro;
 
   /// 일촌 목록
@@ -1303,7 +1387,7 @@ abstract class AppLocalizations {
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'이 이름은 내 휴대폰에만 저장돼요.\n상대는 볼 수 없어요.'**
+  /// **'나만 보는 이름이에요.\n일촌 목록을 복구하면 이름도 함께 돌아와요.'**
   String get contactsNameHelper;
 
   /// 일촌 목록
@@ -1465,7 +1549,7 @@ abstract class AppLocalizations {
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'{date}부터 연결'**
+  /// **'{date}에 추가'**
   String contactsSince(String date);
 
   /// 일촌 목록
@@ -1479,6 +1563,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'이름 없음'**
   String get contactsUnnamed;
+
+  /// 이 기기에서 아직 보지 않은 메시지 표시
+  ///
+  /// In ko, this message translates to:
+  /// **'새 메시지'**
+  String get contactsUnreadBadge;
+
+  /// 앱 틀(배너, 첫 안내, 시작 화면)
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌 추가'**
+  String get homeActionConnect;
+
+  /// 앱 틀(배너, 첫 안내, 시작 화면)
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 설정'**
+  String get homeActionSettings;
+
+  /// 앱 틀(배너, 첫 안내, 시작 화면)
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌'**
+  String get homeTabContacts;
+
+  /// 앱 틀(배너, 첫 안내, 시작 화면)
+  ///
+  /// In ko, this message translates to:
+  /// **'조건'**
+  String get homeTabOffers;
 
   /// 설치 안내
   ///
@@ -1503,6 +1617,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'링크 복사'**
   String get installCopyLink;
+
+  /// 설치 링크를 복사할 수 없을 때의 대안
+  ///
+  /// In ko, this message translates to:
+  /// **'복사하지 못했어요. 주소창에서 현재 주소를 직접 복사해 주세요.'**
+  String get installCopyUrlFallback;
 
   /// 설치 안내
   ///
@@ -1597,8 +1717,14 @@ abstract class AppLocalizations {
   /// 설치 안내
   ///
   /// In ko, this message translates to:
-  /// **'복사하지 못했어요. 화면의 주소를 직접 입력해 주세요.'**
+  /// **'복사하지 못했어요. 주소창에서 현재 주소를 직접 복사해 주세요.'**
   String get installLinkCopyFailed;
+
+  /// 브라우저에서 앱을 수동 설치하는 방법
+  ///
+  /// In ko, this message translates to:
+  /// **'브라우저 메뉴에서 ‘홈 화면에 추가’를 눌러 설치해 주세요.'**
+  String get installManualStepsPrimary;
 
   /// 잠금, 키 만들기, 12단어
   ///
@@ -1633,7 +1759,7 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰의 패스키로 잠가요.\n패스키를 지우면 초기화하고 12단어로 복구해야 해요.'**
+  /// **'이 기기의 패스키로 잠가요.\n패스키를 지우면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해야 해요.'**
   String get lockChoosePasskeyHelp;
 
   /// 잠금, 키 만들기, 12단어
@@ -1645,7 +1771,7 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰에서는 얼굴 인식이나 지문 잠금을 쓸 수 없어요.\nPIN을 잊으면 초기화하고 12단어로 복구해야 해요.'**
+  /// **'이 기기에서는 얼굴 인식이나 지문 잠금을 쓸 수 없어요.\nPIN을 잊으면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해야 해요.'**
   String get lockChoosePinHelp;
 
   /// 잠금, 키 만들기, 12단어
@@ -1681,7 +1807,7 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'저장된 키가 손상됐어요.\n초기화한 뒤 12단어로 복구해 주세요.'**
+  /// **'저장된 키가 손상됐어요.\n이 기기의 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.'**
   String get lockErrCorrupt;
 
   /// 잠금, 키 만들기, 12단어
@@ -1747,7 +1873,7 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰에서 패스키를 읽지 못했어요.\n패스키를 쓸 수 없다면 초기화한 뒤 12단어로 복구해 주세요.'**
+  /// **'이 기기에서 패스키를 읽지 못했어요.\n패스키를 쓸 수 없다면 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.'**
   String get lockErrPrfUnlock;
 
   /// 잠금, 키 만들기, 12단어
@@ -1759,7 +1885,7 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'초기화를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.'**
+  /// **'앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.'**
   String get lockErrResetFailed;
 
   /// 잠금, 키 만들기, 12단어
@@ -1813,7 +1939,7 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'패스키를 지웠다면 초기화한 뒤 12단어로 복구해 주세요'**
+  /// **'패스키를 지웠다면 이 기기의 일촌 앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.'**
   String get lockPasskeyMissingHint;
 
   /// 잠금, 키 만들기, 12단어
@@ -1837,7 +1963,7 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'키와 일촌 목록을 복구해요.\n지난 대화와 올린 조건은 돌아오지 않아요.'**
+  /// **'키와 백업한 일촌을 복구해요.\n대화와 조건은 돌아오지 않아요.'**
   String get lockPathRestoreHelp;
 
   /// 잠금, 키 만들기, 12단어
@@ -1873,31 +1999,31 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰의 키와 일촌, 대화가 모두 삭제돼요.\n12단어가 있으면 키와 일촌 목록은 복구할 수 있지만, 지난 대화는 돌아오지 않아요.'**
+  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.'**
   String get lockResetBody;
 
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'모두 삭제'**
+  /// **'앱 데이터 삭제'**
   String get lockResetConfirm;
 
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'초기화하지 못했어요'**
+  /// **'앱 데이터를 삭제하지 못했어요'**
   String get lockResetFailed;
 
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰 초기화'**
+  /// **'이 기기의 일촌 앱 데이터 삭제'**
   String get lockResetLink;
 
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰을 초기화할까요?'**
+  /// **'이 기기의 일촌 앱 데이터를 삭제할까요?'**
   String get lockResetTitle;
 
   /// 잠금, 키 만들기, 12단어
@@ -2049,6 +2175,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'12단어를 적어 두세요'**
   String get lockWordsTitle;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'PIN을 잊으셨나요?'**
+  String get pinForgotLink;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 지우기'**
+  String get pinKeypadClear;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get pinKeypadDelete;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'키패드 섞기'**
+  String get pinKeypadShuffle;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'PIN 6자리를 입력해 주세요'**
+  String get pinSetupStep1Title;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번 더 입력해 주세요'**
+  String get pinSetupStep2Title;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'{step} / 2'**
+  String pinStepProgress(int step);
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'PIN 6자리를 입력해 주세요'**
+  String get pinUnlockPrompt;
 
   /// 거래방
   ///
@@ -2218,6 +2392,18 @@ abstract class AppLocalizations {
   /// **'{amount}을 거래 완료로 표시하면 되돌릴 수 없어요.\n정말 표시하시겠어요?'**
   String roomDoneAsk(String amount);
 
+  /// 구매자가 거래 완료 표시 전에 확인할 내역
+  ///
+  /// In ko, this message translates to:
+  /// **'입금 보낸 내역과 비트코인을 받은 지갑 내역을 다시 확인해 주세요.'**
+  String get roomDoneCheckBuyer;
+
+  /// 판매자가 거래 완료 표시 전에 확인할 내역
+  ///
+  /// In ko, this message translates to:
+  /// **'계좌 입금 금액·입금자명과 비트코인 전송 완료 여부를 확인해 주세요.'**
+  String get roomDoneCheckSeller;
+
   /// 거래방
   ///
   /// In ko, this message translates to:
@@ -2230,11 +2416,23 @@ abstract class AppLocalizations {
   /// **'완료로 표시'**
   String get roomDoneConfirm;
 
+  /// 금액은 본문에서 따로 보여 주는 거래 완료 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'완료로 표시'**
+  String get roomDoneConfirmShort;
+
   /// 거래방
   ///
   /// In ko, this message translates to:
   /// **'내 남은 금액 차감'**
   String get roomDoneConsequence;
+
+  /// 내 조건으로 진행한 거래의 금액 차감 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'확인하면 내 조건의 남은 금액에서 차감돼요.'**
+  String get roomDoneDeductMine;
 
   /// 거래방
   ///
@@ -2260,16 +2458,28 @@ abstract class AppLocalizations {
   /// **'일부만 거래했으면 실제 거래액만 입력해 주세요.\n내 남은 금액 {amount}에서 차감되고, 전액 차감되면 조건을 내려요.'**
   String roomDoneHelper(String amount);
 
+  /// 서로 완료로 표시한 금액이 다를 때의 상태
+  ///
+  /// In ko, this message translates to:
+  /// **'금액이 서로 달라요 (내 입력 {mine} / 상대 입력 {peer}). 대화로 맞춰 주세요.'**
+  String roomDoneMismatchStatus(String mine, String peer);
+
+  /// 거래 완료를 확인할 금액의 입력란 이름
+  ///
+  /// In ko, this message translates to:
+  /// **'내가 확인할 거래 금액'**
+  String get roomDoneMyConfirmedLabel;
+
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'이 앱은 돈을 옮기지 않아요.\n원화·달러·엔화는 계좌이체로, 비트코인은 각자의 라이트닝 지갑으로 직접 주고받아요.'**
+  /// **'이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.'**
   String get roomDoneNotice1;
 
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'이 앱은 돈을 옮기지 않아요.\n원화·달러·엔화는 계좌이체로, 비트코인은 각자의 비트코인 지갑으로 직접 주고받아요.'**
+  /// **'이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.'**
   String get roomDoneNotice1Onchain;
 
   /// 거래방
@@ -2283,6 +2493,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'거래 완료로 표시했어요'**
   String get roomDoneOk;
+
+  /// 상대가 완료로 표시한 거래 금액
+  ///
+  /// In ko, this message translates to:
+  /// **'상대가 표시한 금액: {amount}'**
+  String roomDonePeerMarkedLabel(String amount);
 
   /// 거래방
   ///
@@ -2302,11 +2518,35 @@ abstract class AppLocalizations {
   /// **'내가 완료로 표시했어요.\n상대가 표시하면 거래가 끝나요.'**
   String get roomDoneWaiting;
 
+  /// 내가 완료를 표시한 뒤 상대 확인을 기다리는 상태
+  ///
+  /// In ko, this message translates to:
+  /// **'내가 {amount} 완료로 표시했어요 · 상대 확인을 기다리고 있어요'**
+  String roomDoneWaitingStatus(String amount);
+
+  /// 대화 입력창에 미리 채운 초안 설명
+  ///
+  /// In ko, this message translates to:
+  /// **'미리 채워진 첫 인사예요. 바로 보내거나 고쳐서 보낼 수 있어요.'**
+  String get roomDraftHint;
+
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'거래 금액과 가격을 정한 뒤, 비트코인을 받을 사람이 라이트닝 인보이스를 보내 주세요.'**
+  /// **'대화를 시작해 보세요.\n거래 금액과 결제 방식을 정해 주세요.'**
   String get roomEmptyBody;
+
+  /// 결제 방식을 고를 수 있는 거래의 빈 대화방 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 시작해 보세요.\n조건에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.'**
+  String get roomEmptyEither;
+
+  /// 온체인만 허용하는 거래의 빈 대화방 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 시작해 보세요.\n상대 온체인 주소를 받거나 내 주소를 보낼 수 있어요.'**
+  String get roomEmptyOnchain;
 
   /// 거래방
   ///
@@ -2503,7 +2743,7 @@ abstract class AppLocalizations {
   /// 지갑 앱 열기 실패 안내
   ///
   /// In ko, this message translates to:
-  /// **'지갑 앱을 찾지 못했어요'**
+  /// **'지갑 앱이 열렸는지 확인할 수 없어요.\n다시 시도하기 전에 지갑에서 송금 내역을 확인해 주세요.'**
   String get roomInvWalletNotFound;
 
   /// 거래방
@@ -2527,7 +2767,7 @@ abstract class AppLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'인보이스 메시지를 보냈어요.\n결제 여부는 지갑에서 확인해 주세요.'**
+  /// **'지갑에서 만든 라이트닝 인보이스나 받을 온체인 주소를 붙여넣어 주세요.'**
   String get roomInvoiceShared;
 
   /// 거래방
@@ -2620,6 +2860,12 @@ abstract class AppLocalizations {
   /// **'다음 할 일'**
   String get roomNextSteps;
 
+  /// 거래에 사용할 조건이 정해지지 않은 경우의 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'먼저 거래 기준 조건을 고르거나 채팅으로 금액과 방식을 합의해 주세요.'**
+  String get roomNoBasisHint;
+
   /// 거래방
   ///
   /// In ko, this message translates to:
@@ -2637,6 +2883,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'온체인 주소'**
   String get roomOnchainLabel;
+
+  /// 대화방을 열 때의 로딩 상태
+  ///
+  /// In ko, this message translates to:
+  /// **'대화방을 여는 중이에요'**
+  String get roomOpeningLoading;
 
   /// 거래방
   ///
@@ -2698,6 +2950,42 @@ abstract class AppLocalizations {
   /// **'{name}님은 판매자'**
   String roomPeerSeller(String name);
 
+  /// 받을 곳을 공유할 때 붙여넣은 요청에 담긴 금액을 쓴다는 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'붙여넣은 요청에 담긴 금액으로 보낼게요.'**
+  String get roomReceiveEmbeddedAmount;
+
+  /// 라이트닝만 허용하는 조건에 다른 방식을 입력했을 때의 오류
+  ///
+  /// In ko, this message translates to:
+  /// **'이 거래 조건은 라이트닝만 받아요. 라이트닝 인보이스를 붙여넣어 주세요.'**
+  String get roomReceiveMethodMismatchLightning;
+
+  /// 온체인만 허용하는 조건에 다른 방식을 입력했을 때의 오류
+  ///
+  /// In ko, this message translates to:
+  /// **'이 거래 조건은 온체인만 받아요. 온체인 주소를 붙여넣어 주세요.'**
+  String get roomReceiveMethodMismatchOnchain;
+
+  /// 두 결제 방식을 모두 허용하는 받기 화면의 입력 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'지갑에서 만든 라이트닝 인보이스나 받을 온체인 주소를 붙여넣어 주세요.'**
+  String get roomReceivePromptBoth;
+
+  /// 라이트닝 받기 화면의 입력 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'지갑에서 만든 라이트닝 인보이스를 붙여넣어 주세요.'**
+  String get roomReceivePromptLightning;
+
+  /// 온체인 받기 화면의 입력 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'지갑에서 만든 받을 온체인 주소를 붙여넣어 주세요.'**
+  String get roomReceivePromptOnchain;
+
   /// 거래방
   ///
   /// In ko, this message translates to:
@@ -2719,13 +3007,13 @@ abstract class AppLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'bc1… 주소 또는 라이트닝 인보이스'**
+  /// **'라이트닝 인보이스 또는 온체인 주소'**
   String get roomReqAddressHint;
 
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'받을 주소'**
+  /// **'비트코인 받을 곳'**
   String get roomReqAddressLabel;
 
   /// 거래방
@@ -2773,7 +3061,7 @@ abstract class AppLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'비트코인 메인넷 주소가 아니에요'**
+  /// **'비트코인 메인넷 온체인 주소를 확인해 주세요.'**
   String get roomReqErrBadAddress;
 
   /// 거래방
@@ -2803,13 +3091,13 @@ abstract class AppLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'이 방에서 이미 보낸 주소예요.\n지갑에서 새 주소를 받아 주세요.'**
+  /// **'이 대화방에서 이미 보낸 주소예요.\n지갑에서 새 주소를 받아 주세요.'**
   String get roomReqErrReused;
 
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'지금은 이 거래방으로 보낼 수 없어요.\n잠시 뒤 다시 눌러 주세요.'**
+  /// **'지금은 이 대화방으로 보낼 수 없어요.\n잠시 뒤 다시 시도해 주세요.'**
   String get roomReqErrRoom;
 
   /// 거래방
@@ -2919,6 +3207,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'sats'**
   String get roomSatsUnit;
+
+  /// 내 조건을 거래 기준으로 선택하는 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'내 조건으로 진행'**
+  String get roomSelectOfferMine;
+
+  /// 일촌 조건을 거래 기준으로 선택하는 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌 조건으로 진행'**
+  String get roomSelectOfferTheirs;
 
   /// 거래방
   ///
@@ -3166,6 +3466,12 @@ abstract class AppLocalizations {
   /// **'달러'**
   String get roomUSD;
 
+  /// 대화방을 열 수 없을 때의 복귀 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'이 일촌의 대화방을 열 수 없어요. 일촌 목록으로 돌아가 다시 확인해 주세요.'**
+  String get roomUnavailableBody;
+
   /// 거래방
   ///
   /// In ko, this message translates to:
@@ -3178,11 +3484,29 @@ abstract class AppLocalizations {
   /// **'입금자명이 상대 본인인지 꼭 확인해 주세요'**
   String get roomVerifyName;
 
+  /// 지갑 앱 열기 결과를 확인할 수 없을 때의 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'지갑 앱이 열렸는지 확인할 수 없어요.\n지갑에서 먼저 송금 내역을 확인한 뒤 다시 시도하거나 주소를 복사해 주세요.'**
+  String get roomWalletOpenUncertain;
+
+  /// 지갑 앱을 다시 여는 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 열기'**
+  String get roomWalletRetryOpen;
+
   /// 거래방
   ///
   /// In ko, this message translates to:
   /// **'계좌 메시지 쓰기'**
   String get roomWriteAccount;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 설정'**
+  String get settingsAppTitle;
 
   /// 설정
   ///
@@ -3193,7 +3517,7 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'복사했어요'**
+  /// **'복사 완료'**
   String get settingsCopied;
 
   /// 설정
@@ -3207,6 +3531,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'복사하지 못했어요'**
   String get settingsCopyFailed;
+
+  /// 공개키를 접는 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'공개키 숨기기'**
+  String get settingsHideKey;
 
   /// 설정
   ///
@@ -3259,7 +3589,7 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'앱이 이 지갑 서비스에 직접 요청해 주소를 확인하고, 거래방에서 인보이스를 받을 때도 여기에 요청해요. 그 서비스는 내 IP 주소와 요청 시각, 금액을 봐요.\n라이트닝 주소는 일촌에게 보내지 않아요.'**
+  /// **'앱이 이 지갑 서비스에 직접 요청해 주소를 확인하고, 대화방에서 인보이스를 받을 때도 여기에 요청해요. 그 서비스는 내 IP 주소와 요청 시각, 금액을 봐요.\n라이트닝 주소는 일촌에게 보내지 않아요.'**
   String get settingsLnConfirmBody;
 
   /// 설정
@@ -3301,7 +3631,7 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'지갑 앱에 있는 이름@도메인 주소예요.\n넣어 두면 거래방에서 인보이스를 앱이 받아와요.'**
+  /// **'지갑 앱에 있는 이름@도메인 주소예요.\n넣어 두면 대화방에서 인보이스를 앱이 받아와요.'**
   String get settingsLnHelper;
 
   /// 설정
@@ -3607,6 +3937,24 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
+  /// **'연결됨'**
+  String get settingsRelayStatusConnected;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'연결 중'**
+  String get settingsRelayStatusConnecting;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인'**
+  String get settingsRelayStatusOffline;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
   /// **'자동으로 넘어가지 않기'**
   String get settingsRelayStrict;
 
@@ -3673,7 +4021,7 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'앱을 이 시간보다 오래 떠나 있으면 다시 잠겨요.\n잠금을 풀면 보던 화면으로 돌아와요.'**
+  /// **'앱을 떠난 뒤 설정한 시간이 지나면 다시 잠겨요.\n잠금을 풀고 최근 보던 흐름으로 돌아갈 수 있어요.'**
   String get settingsRelockHelp;
 
   /// 설정
@@ -3697,49 +4045,55 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰 초기화'**
+  /// **'이 기기의 일촌 앱 데이터 삭제'**
   String get settingsReset;
 
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'키와 일촌, 대화가 모두 삭제돼요.\n12단어가 있으면 키와 일촌 목록은 복구할 수 있지만, 지난 대화는 돌아오지 않아요.'**
+  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.'**
   String get settingsResetBody;
 
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'모두 삭제'**
+  /// **'앱 데이터 삭제'**
   String get settingsResetConfirm;
 
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'초기화하지 못했어요'**
+  /// **'앱 데이터를 삭제하지 못했어요'**
   String get settingsResetFailed;
 
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'초기화를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.'**
+  /// **'앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.'**
   String get settingsResetFailedTabs;
 
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰의 키, 일촌, 대화, 내 조건을 모두 삭제해요'**
+  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.'**
   String get settingsResetHelp;
 
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰을 초기화할까요?'**
+  /// **'이 기기의 일촌 앱 데이터를 삭제할까요?'**
   String get settingsResetTitle;
+
+  /// 공개키를 펼치는 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'공개키 보기'**
+  String get settingsRevealKey;
 
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'알아둘 점'**
+  /// **'앱 정보'**
   String get settingsSecAbout;
 
   /// 설정
@@ -3751,8 +4105,14 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'초기화'**
+  /// **'앱 데이터 삭제'**
   String get settingsSecDanger;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'화면'**
+  String get settingsSecDisplay;
 
   /// 설정
   ///
@@ -3817,7 +4177,7 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'문제가 생기면 기록을 복사해 만든 사람에게 보내 주세요.\n앱이 스스로 보내지 않고, 기록에는 거래와 일촌 내용 없이 앱 버전과 오류 같은 기술 정보만 담겨요.'**
+  /// **'문제가 생기면 기록을 복사해 전달해 주세요.\n앱이 스스로 보내지 않고, 기록에는 거래와 일촌 내용 없이 앱 상태와 연결 상태 같은 기술 정보만 담겨요.'**
   String get settingsSupportBody;
 
   /// 설정
@@ -3831,6 +4191,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'버전 {v}'**
   String settingsSupportVersion(String v);
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'테마'**
+  String get settingsTheme;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'어두운 테마'**
+  String get settingsThemeDark;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'밝은 테마'**
+  String get settingsThemeLight;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'테마 선택'**
+  String get settingsThemeTitle;
 
   /// 설정
   ///
@@ -3855,6 +4239,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'이 12단어를 본 사람은 누구나 내 행세를 할 수 있어요.\n사진을 찍거나 메신저에 붙여 넣지 마세요.'**
   String get settingsWordsSheetWarn;
+
+  /// 복구 설정을 중단하면 복구 정보를 다시 입력해야 한다는 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'처음으로 돌아가면 복구한 내용을 다시 입력해야 해요.'**
+  String get setupLeaveDiscardRestoreBody;
+
+  /// 설정 중 시작 화면으로 돌아가기 전 확인창 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 돌아가면 입력 내용이 사라져요'**
+  String get setupLeaveDiscardTitle;
+
+  /// 새 키 설정을 중단하면 생성한 12단어가 남지 않는다는 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'처음으로 돌아가면 방금 확인한 12단어는 더 이상 사용할 수 없어요.'**
+  String get setupLeaveDiscardWordsBody;
 
   /// 설정(복원)
   ///
@@ -3883,7 +4285,7 @@ abstract class AppLocalizations {
   /// 설정(복원)
   ///
   /// In ko, this message translates to:
-  /// **'PIN을 정하면 예전 일촌이 돌아와요.\n돌아온 일촌은 내 거래 조건이 가지 않도록 꺼진 채로 시작해요.'**
+  /// **'PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 조건 공유가 꺼져 있어요.'**
   String get setupRestoreFoundBody;
 
   /// 설정(복원)
@@ -3895,7 +4297,7 @@ abstract class AppLocalizations {
   /// 설정(복원)
   ///
   /// In ko, this message translates to:
-  /// **'중계 서버에 닿지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n확인 없이 이어가면 일촌은 돌아오지 않아요.'**
+  /// **'백업을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n확인 없이 이어가면 일촌은 돌아오지 않아요.'**
   String get setupRestoreNetworkBody;
 
   /// 설정(복원)
@@ -3919,7 +4321,7 @@ abstract class AppLocalizations {
   /// 설정(복원)
   ///
   /// In ko, this message translates to:
-  /// **'이 12단어로 만든 백업이 중계 서버에 없어요.\n이대로 이어가면 같은 키로 새로 시작하고, 일촌은 다시 직접 만나야 해요.'**
+  /// **'이 12단어로 만든 백업을 찾지 못했어요.\n계속하면 같은 키로 시작해요. 직접 만났을 때 ‘일촌 추가’에서 서로의 QR을 다시 찍어 주세요.'**
   String get setupRestoreNothingBody;
 
   /// 설정(복원)
@@ -3945,6 +4347,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'중계 서버에서 이 12단어로 만든 백업이 있는지 확인해요.\n화면을 닫지 말고 잠시만 기다려 주세요.'**
   String get setupRestoreSearchingBody;
+
+  /// 일촌 키와 비트코인 지갑의 용도를 구분하는 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌에서 안전하게 대화할 내 키를 만들어요. 비트코인 송금·보관에는 별도 지갑 앱이 필요해요.'**
+  String get setupWalletSeparateNote;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
@@ -4069,7 +4477,7 @@ abstract class AppLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'인터넷에 연결되어 있지 않아요. 연결되면 메시지를 보내고 받아요.'**
+  /// **'오프라인이에요. 연결이 돌아온 뒤 실패한 메시지는 다시 보내 주세요.'**
   String get shellOfflineBanner;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
@@ -4081,7 +4489,7 @@ abstract class AppLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰에서 계속 쓰려면 초기화한 뒤 12단어로 다시 복구해 주세요.\n내가 복구한 적이 없다면 12단어가 새었을 수 있어요.'**
+  /// **'이 기기에서 계속 쓰려면 일촌 앱 데이터를 삭제한 뒤 12단어로 다시 복구해 주세요.\n내가 복구한 적이 없다면 12단어가 새었을 수 있어요.'**
   String get shellReplacedBody;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
@@ -4099,25 +4507,25 @@ abstract class AppLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'이번에도 끝내지 못했어요.\n다른 탭을 모두 닫았는지 확인해 주세요.'**
+  /// **'앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 모두 닫았는지 확인해 주세요.'**
   String get shellResetFailedAgain;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰의 데이터 일부가 아직 남아 있어요.\n다른 탭을 닫고 다시 초기화해 주세요.'**
+  /// **'이 기기에 일촌 앱 데이터 일부가 남아 있어요.\n다른 탭을 닫고 다시 삭제해 주세요.'**
   String get shellResetFailedBody;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'초기화를 끝내지 못했어요'**
+  /// **'앱 데이터 삭제를 끝내지 못했어요'**
   String get shellResetFailedTitle;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'다시 초기화'**
+  /// **'삭제 다시 시도'**
   String get shellResetRetry;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
@@ -4141,7 +4549,7 @@ abstract class AppLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'이 휴대폰에 저장된 내용이 손상됐어요.\n초기화한 뒤 12단어로 복구해 주세요.'**
+  /// **'이 기기에 저장된 일촌 앱 데이터가 손상됐어요.\n앱 데이터를 삭제한 뒤 12단어로 복구해 주세요.'**
   String get shellStorageDamagedBody;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
@@ -4165,13 +4573,13 @@ abstract class AppLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'초기화하기'**
+  /// **'앱 데이터 삭제'**
   String get shellStorageReset;
 
   /// 손상된 저장 공간을 초기화하지 못했을 때 보여 주는 안내
   ///
   /// In ko, this message translates to:
-  /// **'저장 공간을 초기화하지 못했어요.\n다시 초기화해 주세요.'**
+  /// **'앱 데이터를 삭제하지 못했어요.\n다시 시도해 주세요.'**
   String get shellStorageResetFailed;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
@@ -4201,7 +4609,7 @@ abstract class AppLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'게시판'**
+  /// **'조건 목록'**
   String get shellTabBoard;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)

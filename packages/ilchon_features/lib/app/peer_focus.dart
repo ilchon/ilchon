@@ -5,6 +5,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 /// this before it opens a layer for one contact.
 final class PeerFocus extends ChangeNotifier {
   PeerId? _peer;
+  final Map<PeerId, String> _lastSeenEntry = {};
 
   /// The chosen contact, or null before any was chosen.
   PeerId? get peer => _peer;
@@ -27,4 +28,15 @@ final class PeerFocus extends ChangeNotifier {
     _peer = peer;
     notifyListeners();
   }
+
+  /// Records [entryId] as seen in the room with [peer] on this device.
+  void markSeen(PeerId peer, String entryId) {
+    if (_lastSeenEntry[peer] == entryId) return;
+    _lastSeenEntry[peer] = entryId;
+    notifyListeners();
+  }
+
+  /// Whether [lastIncomingEntryId] for [peer] has not been opened on this device yet.
+  bool hasUnread(PeerId peer, String? lastIncomingEntryId) =>
+      lastIncomingEntryId != null && _lastSeenEntry[peer] != lastIncomingEntryId;
 }

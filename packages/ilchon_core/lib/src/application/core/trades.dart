@@ -95,19 +95,30 @@ final class CoreTrades {
   bool done(Map<String, Object?> next, String peer, Money amount) {
     final b = basis(peer);
     if (b == null || amount.minor <= 0) return false;
-    var bound = (b.offer['amountMinor']! as num).toInt();
-    if (b.owner == 'peer') {
-      for (final e in s.history(peer).reversed) {
-        if (e['kind'] == 'offerRef') break;
-        if (e['kind'] != 'done' || e['offerId'] != b.id || e['currency'] != b.offer['currency']) continue;
-        if (e['mine'] == true) break;
-        if (e['basisOfferId'] == b.id) {
-          final completed = (e['amountMinor']! as num).toInt();
-          if (completed > bound) bound = completed;
-          break;
+    final history = s.history(peer);
+    final start = history.lastIndexWhere(
+      (e) => e['kind'] == 'offerRef' && e['offerId'] == b.id && e['owner'] == b.owner,
+    );
+    // Either side can mark first. Consume each confirmation once, even for equal partial amounts.
+    final pendingMine = <int>[];
+    int? pendingPeer;
+    for (final e in history.skip(start + 1)) {
+      if (e['kind'] != 'done' || e['offerId'] != b.id || e['currency'] != b.offer['currency']) continue;
+      final completed = (e['amountMinor']! as num).toInt();
+      if (e['mine'] == true) {
+        if (pendingPeer != completed) pendingMine.add(completed);
+        pendingPeer = null;
+      } else if (e['basisOfferId'] == b.id) {
+        if (pendingMine.isEmpty) {
+          pendingPeer = completed;
+        } else {
+          pendingMine.remove(completed);
         }
       }
     }
+    if (pendingMine.isNotEmpty) return false;
+    var bound = (b.offer['amountMinor']! as num).toInt();
+    if (b.owner == 'peer' && pendingPeer != null && pendingPeer > bound) bound = pendingPeer;
     if (amount.minor > bound) return false;
     final line = {
       ...s.line(peer, 'done'),

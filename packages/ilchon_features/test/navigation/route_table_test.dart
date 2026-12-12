@@ -22,6 +22,14 @@ void main() {
     expect(routeTable, isNotEmpty);
   });
 
+  test('opening a room replaces connect while keeping a valid parent', () {
+    expect(routeTable.where((row) => row.replaces != null).map((row) => row.kind), [LayerKind.room]);
+    final room = _row(LayerKind.room);
+    expect(room.replaces, LayerKind.connect);
+    expect(room.parents, containsAll(_row(LayerKind.connect).parents));
+    expect(room.parents, isNot(contains(const LayerParent(LayerKind.connect))));
+  });
+
   test('ROUTE-03 parents and fallbacks are valid and the rows are the agreed ones', () {
     expect(routeTable, isNotEmpty);
     final kindsInTable = routeTable.map((row) => row.kind).toSet();
@@ -60,6 +68,8 @@ void main() {
       LayerKind.setupWords: ('setup-words', Presentation.screen, RestoreSource.none, FallbackParent.setupStart),
       LayerKind.setupRestore: ('setup-restore', Presentation.screen, RestoreSource.none, FallbackParent.setupStart),
       LayerKind.setupLock: ('setup-lock', Presentation.screen, RestoreSource.none, FallbackParent.setupStart),
+      LayerKind.settings: ('settings', Presentation.screen, RestoreSource.none, FallbackParent.memoTabOrBoard),
+      LayerKind.themeSheet: ('theme', Presentation.sheet, RestoreSource.none, FallbackParent.settings),
     };
     for (final entry in expected.entries) {
       final row = _row(entry.key);
@@ -88,9 +98,11 @@ void main() {
       LayerKind.lockChangeSheet,
       LayerKind.lnAddressSheet,
       LayerKind.wordsCheckSheet,
+      LayerKind.themeSheet,
     ]) {
-      expect(parentsOf(kind), {NavTab.settings}, reason: '$kind');
+      expect(parentsOf(kind), {LayerKind.settings, NavTab.settings}, reason: '$kind');
     }
+    expect(parentsOf(LayerKind.settings), {NavTab.board, NavTab.contacts});
     expect(parentsOf(LayerKind.scamCheckDialog), {LayerKind.room});
     expect(parentsOf(LayerKind.setupWords), {LayerKind.setupStart});
     expect(parentsOf(LayerKind.setupRestore), {LayerKind.setupStart});

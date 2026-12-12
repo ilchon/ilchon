@@ -6,30 +6,16 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
-import '../setup/setup_frame.dart';
 import 'unlock_view_model.dart';
 
 /// Asks for the PIN of a locked vault. After wrong PINs it shows the time left and takes no tries.
-final class UnlockScreen extends StatefulWidget {
+final class UnlockScreen extends StatelessWidget {
   const UnlockScreen({super.key});
-
-  @override
-  State<UnlockScreen> createState() => _UnlockScreenState();
-}
-
-final class _UnlockScreenState extends State<UnlockScreen> {
-  final _pin = TextEditingController();
-
-  @override
-  void dispose() {
-    _pin.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (context) => UnlockViewModel(session: context.read<LockSession>(), clock: context.read<Clock>()),
-    child: _UnlockView(pin: _pin),
+    child: const _UnlockView(),
   );
 }
 
@@ -40,10 +26,22 @@ String _mmss(Duration d) {
   return '$m:$s';
 }
 
-final class _UnlockView extends StatelessWidget {
-  const _UnlockView({required this.pin});
+final class _UnlockView extends StatefulWidget {
+  const _UnlockView();
 
-  final TextEditingController pin;
+  @override
+  State<_UnlockView> createState() => _UnlockViewState();
+}
+
+final class _UnlockViewState extends State<_UnlockView> {
+  static const _pinLength = 6;
+  String _pin = '';
+
+  @override
+  void dispose() {
+    _pin = '';
+    super.dispose();
+  }
 
   String? _error(AppLocalizations l10n, UnlockViewModel model) {
     final wait = model.waitLeft;
@@ -56,11 +54,15 @@ final class _UnlockView extends StatelessWidget {
     };
   }
 
-  /// The PIN leaves the field as soon as it is sent, so a wrong try never leaves digits on screen.
-  Future<void> _submit(UnlockViewModel model) async {
-    final value = pin.text;
-    pin.clear();
-    await model.submit(value);
+  Future<void> _enterDigit(String digit, UnlockViewModel model) async {
+    if (model.blocked || _pin.length >= _pinLength) return;
+    final entered = _pin + digit;
+    if (entered.length < _pinLength) {
+      setState(() => _pin = entered);
+      return;
+    }
+    setState(() => _pin = '');
+    await model.submit(entered);
   }
 
   Future<void> _reset(BuildContext context, UnlockViewModel model) async {
@@ -73,47 +75,67 @@ final class _UnlockView extends StatelessWidget {
       cancelLabel: l10n.uiCancel,
       destructive: true,
     );
-    if (confirmed) await model.reset();
+    if (!confirmed || !mounted) return;
+    setState(() => _pin = '');
+    await model.reset();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final model = context.watch<UnlockViewModel>();
-    final theme = IlchonTheme.of(context);
-    return SetupFrame(
-      title: l10n.lockUnlockTitle,
-      children: [
-        Text(l10n.lockUnlockPinBody, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
-        const SizedBox(height: IlchonSpace.space16),
-        Semantics(
-          liveRegion: true,
-          child: IlchonTextField(
-            label: l10n.lockPin,
-            kind: IlchonTextFieldKind.pin,
-            controller: pin,
-            maxLength: 6,
-            autofocus: true,
-            enabled: !model.blocked,
-            errorText: _error(l10n, model),
-            onSubmitted: (_) => _submit(model),
+    final colors = IlchonTheme.of(context).colors;
+    return ColoredBox(
+      color: colors.bg,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IlchonSpace.page,
+                IlchonSpace.space32,
+                IlchonSpace.page,
+                IlchonSpace.space8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: IlchonBrandMark(size: IlchonBrandMarkSize.md)),
+                  const SizedBox(height: IlchonSpace.space16),
+                  Expanded(
+                    child: IlchonPinPad(
+                      title: l10n.lockUnlockTitle,
+                      subtitle: l10n.pinUnlockPrompt,
+                      pin: _pin,
+                      length: _pinLength,
+                      enabled: !model.blocked,
+                      busy: model.busy,
+                      errorText: _error(l10n, model),
+                      deleteLabel: l10n.pinKeypadDelete,
+                      clearLabel: l10n.pinKeypadClear,
+                      onDigit: (digit) => _enterDigit(digit, model),
+                      onClear: () {
+                        if (!model.blocked && _pin.isNotEmpty) setState(() => _pin = '');
+                      },
+                      onDelete: () {
+                        if (_pin.isNotEmpty) setState(() => _pin = _pin.substring(0, _pin.length - 1));
+                      },
+                      footer: IlchonButton(
+                        label: l10n.pinForgotLink,
+                        variant: IlchonButtonVariant.text,
+                        destructive: true,
+                        expand: false,
+                        onPressed: model.busy ? null : () => _reset(context, model),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: IlchonSpace.space24),
-        IlchonButton(
-          label: l10n.lockResetLink,
-          variant: IlchonButtonVariant.text,
-          destructive: true,
-          onPressed: model.busy ? null : () => _reset(context, model),
-        ),
-      ],
-      footer: [
-        IlchonButton(
-          label: l10n.lockUnlock,
-          loading: model.busy,
-          onPressed: model.blocked ? null : () => _submit(model),
-        ),
-      ],
+      ),
     );
   }
 }

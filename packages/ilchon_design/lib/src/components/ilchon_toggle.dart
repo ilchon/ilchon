@@ -32,6 +32,7 @@ final class IlchonToggle extends StatelessWidget {
             child: Center(
               child: AnimatedContainer(
                 duration: IlchonMotion.durationPress,
+                curve: IlchonMotion.easingOut,
                 width: IlchonSpace.space48,
                 height: IlchonSpace.space28,
                 padding: const EdgeInsets.all(IlchonSpace.space2),

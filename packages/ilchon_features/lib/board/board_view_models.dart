@@ -11,7 +11,7 @@ import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 
 /// Why a board command did not go through, as the screen words it.
-enum BoardProblem { amount, range, post, withdraw, audience }
+enum BoardProblem { amount, range, post, withdraw }
 
 /// The board tab: my offer, the offers my contacts sent me, and where its taps lead.
 final class BoardViewModel extends ChangeNotifier {
@@ -42,6 +42,8 @@ final class BoardViewModel extends ChangeNotifier {
   int get viewerCount => _contacts.where((c) => _audience[c.peer] ?? !c.restored).length;
   bool _disposed = false;
   bool _openingTrade = false;
+  bool _withdrawing = false;
+  bool get withdrawing => _withdrawing;
 
   void _set(void Function() change) {
     if (_disposed) return;
@@ -66,26 +68,32 @@ final class BoardViewModel extends ChangeNotifier {
   void openAudience() => _dispatch(const TapOpen(LayerKind.audienceSheet));
   void connect() => _dispatch(const TapOpen(LayerKind.connect));
 
-  /// Selects the offer and opens the room with [opening] typed in the composer.
-  /// Returns a failure for the board to display when the offer could not be selected.
-  Future<CoreFailure?> startTrade(ContactOfferView offer, String opening) async {
+  /// Selects the same offer from the row and its action. Only the action supplies a draft.
+  Future<CoreFailure?> openRoom(ContactOfferView offer, {String? opening}) async {
     if (_openingTrade) return null;
     _openingTrade = true;
     try {
       final result = await _core.openTrade(offer.peer, offerId: offer.offer.id);
       if (_disposed) return null;
       if (result case Err(:final error)) return error;
-      _focus.prefillOpening(opening);
-      openRoom(offer);
+      if (opening != null) _focus.prefillOpening(opening);
+      _focus.choose(offer.peer);
+      _dispatch(const TapOpen(LayerKind.room));
       return null;
     } finally {
       _openingTrade = false;
     }
   }
 
-  void openRoom(ContactOfferView offer) {
-    _focus.choose(offer.peer);
-    _dispatch(const TapOpen(LayerKind.room));
+  Future<bool> withdraw(OfferNotice offer) async {
+    if (_disposed || _withdrawing || _core.myOffer.current?.offer != offer) return false;
+    _set(() => _withdrawing = true);
+    try {
+      final result = await _core.withdrawOffer();
+      return result is Ok;
+    } finally {
+      _set(() => _withdrawing = false);
+    }
   }
 
   @override
@@ -102,13 +110,16 @@ final class BoardViewModel extends ChangeNotifier {
 final class OfferSheetViewModel extends ChangeNotifier {
   OfferSheetViewModel({required this._core, required this._dispatch, required Currency startCurrency})
     : _current = _core.myOffer.current,
-      _currency = startCurrency {
+      _currency = currencies.contains(startCurrency) ? startCurrency : Currency.usd {
     final mine = _current?.offer;
     if (mine != null) {
       _side = mine.side;
-      _currency = mine.currency;
       _methods = {...mine.methods};
-      amountText = minorToInput(mine.amount.minor, mine.currency);
+      // Never reinterpret a legacy amount in a different currency.
+      if (currencies.contains(mine.currency)) {
+        _currency = mine.currency;
+        amountText = minorToInput(mine.amount.minor, mine.currency);
+      }
       feeText = _feeText(mine.feePct);
     }
   }
@@ -116,6 +127,8 @@ final class OfferSheetViewModel extends ChangeNotifier {
   final IlchonCore _core;
   final NavDispatch _dispatch;
   final MyOfferView? _current;
+
+  static const currencies = [Currency.krw, Currency.usd];
 
   Side _side = Side.buy;
   Currency _currency;
@@ -156,7 +169,7 @@ final class OfferSheetViewModel extends ChangeNotifier {
   });
 
   void chooseCurrency(Currency currency) => _change(() {
-    if (currency == _currency) return;
+    if (!currencies.contains(currency) || currency == _currency) return;
     _currency = currency;
     amountText = '';
     _problem = null;
@@ -268,7 +281,8 @@ final class AudienceSheetViewModel extends ChangeNotifier {
   late final List<StreamSubscription<Object?>> _subs;
   List<ContactView> _contacts;
   Map<PeerId, bool> _audience;
-  BoardProblem? _problem;
+  final _failed = <PeerId>{};
+  final _pending = <PeerId>{};
   bool _disposed = false;
 
   void _set(void Function() change) {
@@ -279,16 +293,23 @@ final class AudienceSheetViewModel extends ChangeNotifier {
 
   List<ContactView> get contacts => _contacts;
   int get viewerCount => _contacts.where(isOn).length;
-  BoardProblem? get problem => _problem;
+  bool failed(PeerId peer) => _failed.contains(peer);
+  bool pending(PeerId peer) => _pending.contains(peer);
 
   /// Whether [contact] receives my offer. A contact the core has not listed yet counts as on, except a
   /// restored one, which starts off.
   bool isOn(ContactView contact) => _audience[contact.peer] ?? !contact.restored;
 
   Future<void> set(ContactView contact, {required bool on}) async {
-    final result = on ? await _core.include(contact.peer) : await _core.exclude(contact.peer);
-    if (_disposed) return;
-    _set(() => _problem = result is Err ? BoardProblem.audience : null);
+    final peer = contact.peer;
+    if (_disposed || !_pending.add(peer)) return;
+    _failed.remove(peer);
+    notifyListeners();
+    final result = on ? await _core.include(peer) : await _core.exclude(peer);
+    _set(() {
+      _pending.remove(peer);
+      if (result is Err) _failed.add(peer);
+    });
   }
 
   @override

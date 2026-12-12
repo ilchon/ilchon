@@ -25,41 +25,68 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
+    final count = segments.length;
+    final selectedIndex = segments.indexWhere((segment) => segment.value == selected);
+    final thumbX = count <= 1 || selectedIndex < 0 ? 0.0 : -1 + 2 * selectedIndex / (count - 1);
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : IlchonMotion.durationBase;
     return DecoratedBox(
       decoration: BoxDecoration(color: colors.segmentedBg, borderRadius: BorderRadius.circular(IlchonRadius.md)),
       child: Padding(
         padding: const EdgeInsets.all(IlchonSpace.space4),
-        child: Row(
+        child: Stack(
           children: [
-            for (final segment in segments)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: segment.value == selected,
-                  label: segment.label,
-                  child: ExcludeSemantics(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onChanged(segment.value),
-                      child: Container(
-                        height: IlchonSize.controlMd - IlchonSpace.space4,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: segment.value == selected ? colors.segmentedSelected : null,
-                          borderRadius: BorderRadius.circular(IlchonRadius.sm),
-                        ),
-                        child: Text(
-                          segment.label,
-                          style: theme.text.body2.copyWith(
-                            color: segment.value == selected ? colors.segmentedSelectedText : colors.segmentedText,
-                            fontWeight: theme.typography.weightBold,
-                          ),
-                        ),
+            if (count > 0 && selectedIndex >= 0)
+              Positioned.fill(
+                child: AnimatedAlign(
+                  alignment: Alignment(thumbX, 0),
+                  duration: duration,
+                  curve: IlchonMotion.easingOut,
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / count,
+                    heightFactor: 1,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.segmentedSelected,
+                        borderRadius: BorderRadius.circular(IlchonRadius.sm),
                       ),
                     ),
                   ),
                 ),
               ),
+            Row(
+              children: [
+                for (final segment in segments)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: segment.value == selected,
+                      label: segment.label,
+                      child: ExcludeSemantics(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onChanged(segment.value),
+                          child: SizedBox(
+                            height: IlchonSize.controlMd - IlchonSpace.space4,
+                            child: Center(
+                              child: AnimatedDefaultTextStyle(
+                                duration: duration,
+                                curve: IlchonMotion.easingOut,
+                                style: theme.text.body2.copyWith(
+                                  color: segment.value == selected
+                                      ? colors.segmentedSelectedText
+                                      : colors.segmentedText,
+                                  fontWeight: theme.typography.weightBold,
+                                ),
+                                child: Text(segment.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

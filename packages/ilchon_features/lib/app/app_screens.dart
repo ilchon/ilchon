@@ -5,6 +5,7 @@ import '../connect/connect_screen.dart';
 import '../connect/qr_camera.dart';
 import '../contacts/contact_sheet.dart';
 import '../contacts/contacts_tab.dart';
+import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../navigation/screen_table.dart';
 import '../room/done_sheet.dart';
@@ -13,6 +14,7 @@ import '../room/room_screen.dart';
 import '../room/room_view_models.dart' show OpenLink;
 import '../settings/reset_dialog.dart';
 import '../settings/settings_tab.dart';
+import '../settings/theme_sheet.dart';
 import '../settings/words_sheet.dart';
 import '../setup/setup_screens.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
@@ -29,6 +31,14 @@ ScreenTable appScreens(NavDispatch dispatch, {OpenLink? openLink, QrCamera? qrCa
       NavTab.settings => SettingsTab(dispatch: dispatch),
     },
   ),
+  ownAppBarLayers: const {
+    LayerKind.setupWords,
+    LayerKind.setupRestore,
+    LayerKind.setupLock,
+    LayerKind.settings,
+    LayerKind.connect,
+    LayerKind.room,
+  },
   layers: {
     LayerKind.setupStart: (context) => StartScreen(dispatch: dispatch),
     LayerKind.setupWords: (context) => SetupWordsScreen(dispatch: dispatch),
@@ -43,5 +53,8 @@ ScreenTable appScreens(NavDispatch dispatch, {OpenLink? openLink, QrCamera? qrCa
     LayerKind.doneSheet: (context) => DoneSheet(dispatch: dispatch),
     LayerKind.wordsSheet: (context) => WordsSheet(dispatch: dispatch),
     LayerKind.confirmDialog: (context) => ResetDialog(dispatch: dispatch),
+    LayerKind.settings: (context) =>
+        SettingsTab(dispatch: dispatch, onBack: () => dispatch(const Close(LayerKind.settings))),
+    LayerKind.themeSheet: (context) => ThemeSheet(dispatch: dispatch),
   },
 );

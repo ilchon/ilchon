@@ -3,6 +3,42 @@
 일촌 웹 앱의 진입점입니다. `lib/main.dart`에서 빌드 종류를 읽고
 `lib/composition_root.dart`에서 앱을 시작합니다.
 
+## 로고와 아이콘
+
+웹 빌드는 [`web/brand/`](web/brand/)의 이미지 파일을 `/brand/`로 제공합니다.
+워드마크의 `i` 점과 설치 아이콘에는 같은 사탕을 씁니다.
+
+| 사용처 | 파일과 규격 |
+| --- | --- |
+| 워드마크 | [기본 SVG](web/brand/ilchon-wordmark.svg) · [어두운 배경용 SVG](web/brand/ilchon-wordmark-inverse.svg) · [먹색 단색 SVG](web/brand/ilchon-wordmark-monochrome.svg) · [흰색 단색 SVG](web/brand/ilchon-wordmark-monochrome-inverse.svg) |
+| 투명 PNG 워드마크 | [기본 1200px](web/brand/ilchon-wordmark-1200.png) · [어두운 배경용 1200px](web/brand/ilchon-wordmark-inverse-1200.png) |
+| 사탕 심볼 | [컬러 SVG](web/brand/ilchon-mark.svg) · [투명 PNG 512px](web/brand/ilchon-mark-512.png) · [먹색 단색 SVG](web/brand/ilchon-mark-monochrome.svg) · [흰색 단색 SVG](web/brand/ilchon-mark-monochrome-inverse.svg) |
+| 브라우저 탭 | [심볼 SVG](web/brand/ilchon-mark.svg) · [ICO 16·32·48px](web/favicon.ico) |
+| 웹 앱 설치 | [일반 192px](web/icons/icon-192.png) · [일반 512px](web/icons/icon-512.png) · [마스크용 512px](web/icons/icon-maskable-512.png) · [iOS 홈 화면 180px](web/icons/apple-touch-icon.png) |
+| 앱 아이콘 원본 | [흰 바탕 SVG](web/brand/ilchon-app-icon.svg) · [흰 바탕 PNG 1024px](web/brand/ilchon-app-icon-1024.png) · [투명 전경 PNG 1024px](web/brand/ilchon-app-icon-foreground-1024.png) |
+| Android 적응형 아이콘 | [투명 전경](web/brand/ilchon-android-adaptive-foreground-432.png) · [단색 테마 레이어](web/brand/ilchon-android-adaptive-monochrome-432.png), 각각 432px(108dp의 4배)이고 배경색은 `#FFFFFF` |
+| 사이트 링크 공유 | [1200×630 PNG](web/brand/ilchon-social-1200x630.png) |
+
+흰 바탕의 설치 이미지는 모서리까지 채운 정사각형입니다. 홈 화면의 둥근
+모서리는 기기가 적용합니다. PWA 마스크용 이미지와 Android 적응형 전경은
+원형 안전 영역에 사탕 전체가 들어가도록 여백을 더 뒀습니다.
+
+### 최소 크기와 주변 여백
+
+크기는 화면에 표시되는 이미지 상자의 CSS 픽셀 기준입니다. Flutter에서는
+논리 픽셀로 같은 값을 씁니다.
+
+| 자산 | 화면 표시 기준 | 적용 |
+| --- | --- | --- |
+| 워드마크 | 너비 **128px** 이상, 높이 약 **36px** | 글자와 `i` 위의 사탕 형태를 함께 읽는 기준입니다. 사탕 안쪽 곡선까지 보여주려면 너비 **224px** 이상을 씁니다. |
+| 단독 사탕 심볼 | **32×32px** 이상 | 워드마크에 필요한 공간이 부족한 화면이나 버튼에 씁니다. 먹색 테두리와 바탕색이 겹치면 흰색 단색 SVG를 사용합니다. |
+| 파비콘 | **16×16px** | 브라우저 탭에서 사탕의 바깥 형태를 알아볼 수 있는 예외 크기입니다. |
+
+사탕 몸통의 둥근 테두리 지름을 기준으로, 로고의 보이는 가장자리에서
+가까운 글자·아이콘·화면 경계까지 네 방향 모두 **그 지름의 절반 이상**을
+비웁니다. 너비 128px 워드마크의 경우 약 **5px**, 32px 심볼은 약 **8px**입니다.
+홈 화면의 설치 아이콘에는 위의 마스크용 여백을 적용한 파일을 사용합니다.
+
 저장소 루트에서 `pnpm build:core-js:web`을 실행한 뒤 이 디렉터리에서
 배포용 웹 빌드를 실행합니다. `MDK_FACADE_DIST` 아래 `release/`에
 `ilchon_mdk_wasm.js`와 `ilchon_mdk_wasm_bg.wasm`이 있어야 합니다.

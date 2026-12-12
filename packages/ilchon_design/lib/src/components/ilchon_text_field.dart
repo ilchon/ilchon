@@ -7,7 +7,7 @@ import '../theme/ilchon_theme.dart';
 import '../tokens/tokens.g.dart';
 
 enum IlchonTextFieldKind {
-  /// Single-line free text.
+  /// Free text: one line unless the caller asks for more lines.
   text,
 
   /// Obscured digits only, for PIN entry.
@@ -15,6 +15,12 @@ enum IlchonTextFieldKind {
 
   /// Multi-line entry for pasting or typing recovery words: no autocorrect, no suggestions.
   words,
+
+  /// Plain digits, such as an amount in whole units; shown in the clear.
+  number,
+
+  /// A signed decimal number, such as a premium percentage; shown in the clear.
+  decimal,
 }
 
 /// Text input wrapping the platform text field; [label] is its accessible name.
@@ -35,6 +41,7 @@ final class IlchonTextField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.textInputAction,
+    this.clearLabel = '지우기',
   });
 
   final String label;
@@ -52,12 +59,40 @@ final class IlchonTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final TextInputAction? textInputAction;
 
+  /// Accessible name of the clear button shown in text and number fields that have a [controller] and content.
+  final String clearLabel;
+
   @override
   Widget build(BuildContext context) {
+    final controller = this.controller;
+    if (controller == null) return _field(context, null);
+    final clearable = enabled && kind != IlchonTextFieldKind.pin && kind != IlchonTextFieldKind.words;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) => _field(
+        context,
+        !clearable || value.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: clearLabel,
+                icon: Icon(Icons.cancel, size: IlchonSpace.space20, color: IlchonTheme.of(context).colors.textFaint),
+                onPressed: () {
+                  controller.clear();
+                  onChanged?.call('');
+                },
+              ),
+      ),
+    );
+  }
+
+  Widget _field(BuildContext context, Widget? suffixIcon) {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final isPin = kind == IlchonTextFieldKind.pin;
     final isWords = kind == IlchonTextFieldKind.words;
+    final effectiveMinLines = isPin ? 1 : (isWords ? (minLines ?? 3) : (minLines ?? 1));
+    final effectiveMaxLines = isPin ? 1 : (isWords ? maxLines : (maxLines ?? effectiveMinLines));
+    final isMultiline = !isPin && (effectiveMaxLines == null || effectiveMaxLines > 1);
 
     OutlineInputBorder border(Color color, [double width = IlchonStroke.regular]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(IlchonRadius.md),
@@ -75,18 +110,19 @@ final class IlchonTextField extends StatelessWidget {
       autocorrect: !isPin && !isWords,
       enableIMEPersonalizedLearning: !isPin && !isWords,
       autofillHints: null,
-      keyboardType: isPin
-          ? TextInputType.number
-          : isWords
-          ? TextInputType.multiline
-          : TextInputType.text,
-      textInputAction: textInputAction ?? (isWords ? TextInputAction.newline : TextInputAction.done),
+      keyboardType: switch (kind) {
+        IlchonTextFieldKind.pin || IlchonTextFieldKind.number => TextInputType.number,
+        IlchonTextFieldKind.decimal => const TextInputType.numberWithOptions(decimal: true, signed: true),
+        _ when isMultiline => TextInputType.multiline,
+        _ => TextInputType.text,
+      },
+      textInputAction: textInputAction ?? (isMultiline ? TextInputAction.newline : TextInputAction.done),
       inputFormatters: [
         if (isPin) FilteringTextInputFormatter.digitsOnly,
         if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
       ],
-      minLines: isWords ? (minLines ?? 3) : 1,
-      maxLines: isWords ? maxLines : 1,
+      minLines: effectiveMinLines,
+      maxLines: effectiveMaxLines,
       style: (isPin ? theme.text.heading3Numeric : theme.text.body1).copyWith(color: colors.text),
       cursorColor: colors.text,
       onChanged: onChanged,
@@ -96,7 +132,8 @@ final class IlchonTextField extends StatelessWidget {
         hintText: hintText,
         errorText: errorText,
         filled: true,
-        fillColor: enabled ? colors.bg : colors.disabledBg,
+        fillColor: enabled ? colors.inputSurface : colors.disabledBg,
+        suffixIcon: suffixIcon,
         constraints: const BoxConstraints(minHeight: IlchonSize.input),
         contentPadding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
         labelStyle: theme.text.body2.copyWith(color: colors.textDim),

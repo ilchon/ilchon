@@ -29,6 +29,8 @@ enum LayerKind {
   setupLock,
   wordsCheckSheet,
   scamCheckDialog,
+  settings,
+  themeSheet,
 }
 
 /// What a layer may be opened on: another layer, a tab, or the bare root.
@@ -79,6 +81,7 @@ final class LayerSpec {
     required this.parents,
     required this.restoreFrom,
     required this.fallbackParent,
+    this.replaces,
   });
 
   final LayerKind kind;
@@ -87,9 +90,15 @@ final class LayerSpec {
   final List<Parent> parents;
   final RestoreSource restoreFrom;
   final FallbackParent fallbackParent;
+
+  /// The top layer this route may replace in its current history entry.
+  final LayerKind? replaces;
 }
 
 const List<Parent> _allTabs = [TabParent(NavTab.board), TabParent(NavTab.contacts), TabParent(NavTab.settings)];
+
+/// Settings rows open on the settings screen layer, or on the settings tab that older roots still show.
+const List<Parent> _settingsParents = [LayerParent(LayerKind.settings), TabParent(NavTab.settings)];
 
 const List<LayerSpec> routeTable = [
   LayerSpec(
@@ -99,6 +108,7 @@ const List<LayerSpec> routeTable = [
     parents: [..._allTabs, LayerParent(LayerKind.contactSheet)],
     restoreFrom: RestoreSource.memoPlace,
     fallbackParent: FallbackParent.memoTabOrBoard,
+    replaces: LayerKind.connect,
   ),
   LayerSpec(
     kind: LayerKind.connect,
@@ -152,7 +162,7 @@ const List<LayerSpec> routeTable = [
     kind: LayerKind.wordsSheet,
     token: 'words',
     presentation: Presentation.sheet,
-    parents: [TabParent(NavTab.settings)],
+    parents: _settingsParents,
     restoreFrom: RestoreSource.none,
     fallbackParent: FallbackParent.settings,
   ),
@@ -160,7 +170,7 @@ const List<LayerSpec> routeTable = [
     kind: LayerKind.lockChangeSheet,
     token: 'lock-change',
     presentation: Presentation.sheet,
-    parents: [TabParent(NavTab.settings)],
+    parents: _settingsParents,
     restoreFrom: RestoreSource.none,
     fallbackParent: FallbackParent.settings,
   ),
@@ -168,7 +178,7 @@ const List<LayerSpec> routeTable = [
     kind: LayerKind.lnAddressSheet,
     token: 'ln-address',
     presentation: Presentation.sheet,
-    parents: [TabParent(NavTab.settings)],
+    parents: _settingsParents,
     restoreFrom: RestoreSource.none,
     fallbackParent: FallbackParent.settings,
   ),
@@ -176,7 +186,7 @@ const List<LayerSpec> routeTable = [
     kind: LayerKind.wordsCheckSheet,
     token: 'words-check',
     presentation: Presentation.sheet,
-    parents: [TabParent(NavTab.settings)],
+    parents: _settingsParents,
     restoreFrom: RestoreSource.none,
     fallbackParent: FallbackParent.settings,
   ),
@@ -201,6 +211,8 @@ const List<LayerSpec> routeTable = [
       LayerParent(LayerKind.setupLock),
       LayerParent(LayerKind.wordsCheckSheet),
       LayerParent(LayerKind.scamCheckDialog),
+      LayerParent(LayerKind.settings),
+      LayerParent(LayerKind.themeSheet),
       ..._allTabs,
       RootParent(),
     ],
@@ -214,6 +226,22 @@ const List<LayerSpec> routeTable = [
     parents: [LayerParent(LayerKind.room)],
     restoreFrom: RestoreSource.none,
     fallbackParent: FallbackParent.room,
+  ),
+  LayerSpec(
+    kind: LayerKind.settings,
+    token: 'settings',
+    presentation: Presentation.screen,
+    parents: [TabParent(NavTab.board), TabParent(NavTab.contacts)],
+    restoreFrom: RestoreSource.none,
+    fallbackParent: FallbackParent.memoTabOrBoard,
+  ),
+  LayerSpec(
+    kind: LayerKind.themeSheet,
+    token: 'theme',
+    presentation: Presentation.sheet,
+    parents: _settingsParents,
+    restoreFrom: RestoreSource.none,
+    fallbackParent: FallbackParent.settings,
   ),
   LayerSpec(
     kind: LayerKind.setupStart,

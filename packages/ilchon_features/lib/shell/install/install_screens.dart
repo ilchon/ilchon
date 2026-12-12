@@ -8,6 +8,7 @@ import '../../settings/settings_view_models.dart' show copyToClipboard;
 import '../../setup/setup_frame.dart';
 import '../../setup/setup_view_models.dart' show CopyText;
 import '../single_screen_app.dart';
+import '../theme_controller.dart';
 
 /// Which guidance the person sees before the app opens.
 enum InstallScreenKind {
@@ -38,6 +39,8 @@ final class InstallGuidanceApp extends StatelessWidget {
     this.onInstall,
     this.qrEncode,
     this.copy = copyToClipboard,
+    this.themeController,
+    this.locale,
   });
 
   final InstallScreenKind kind;
@@ -47,9 +50,17 @@ final class InstallGuidanceApp extends StatelessWidget {
   final QrEncode? qrEncode;
   final CopyText copy;
 
+  /// The appearance the person chose; null draws the light default.
+  final IlchonThemeController? themeController;
+
+  /// The language to show; null follows the device and falls back to Korean.
+  final Locale? locale;
+
   @override
   Widget build(BuildContext context) => SingleScreenApp(
     pageKey: 'install-${kind.name}',
+    themeController: themeController,
+    locale: locale,
     child: InstallGuidanceScreen(
       kind: kind,
       link: link,
@@ -61,7 +72,7 @@ final class InstallGuidanceApp extends StatelessWidget {
   );
 }
 
-final class InstallGuidanceScreen extends StatelessWidget {
+final class InstallGuidanceScreen extends StatefulWidget {
   const InstallGuidanceScreen({
     super.key,
     required this.kind,
@@ -80,13 +91,30 @@ final class InstallGuidanceScreen extends StatelessWidget {
   final CopyText copy;
 
   @override
+  State<InstallGuidanceScreen> createState() => _InstallGuidanceScreenState();
+}
+
+final class _InstallGuidanceScreenState extends State<InstallGuidanceScreen> {
+  /// Set once copying failed, so the link is shown for the person to select by hand.
+  bool _copyFailed = false;
+  final FocusNode _linkFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _linkFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final kind = widget.kind;
+    final link = widget.link;
     final l10n = AppLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final dim = theme.text.body2.copyWith(color: theme.colors.textDim);
-    final onContinue = this.onContinue;
-    final onInstall = this.onInstall;
-    final qrModules = switch (kind == InstallScreenKind.phoneOnly ? qrEncode?.call(link) : null) {
+    final onContinue = widget.onContinue;
+    final onInstall = widget.onInstall;
+    final qrModules = switch (kind == InstallScreenKind.phoneOnly ? widget.qrEncode?.call(link) : null) {
       final modules? when modules.isNotEmpty => modules,
       _ => null,
     };
@@ -97,17 +125,39 @@ final class InstallGuidanceScreen extends StatelessWidget {
       label: l10n.installCopyLink,
       variant: kind == InstallScreenKind.inAppBrowser ? IlchonButtonVariant.primary : IlchonButtonVariant.secondary,
       onPressed: () async {
-        final copied = await copy(link);
+        final copied = await widget.copy(link);
         if (!context.mounted) return;
+        if (!copied && kind == InstallScreenKind.inAppBrowser) {
+          setState(() => _copyFailed = true);
+          return;
+        }
         showIlchonToast(context, copied ? l10n.installLinkCopied : l10n.installLinkCopyFailed);
       },
     );
+    final selectableLink = SelectableRegion(
+      focusNode: _linkFocus,
+      selectionControls: emptyTextSelectionControls,
+      child: Text(
+        link,
+        textAlign: TextAlign.center,
+        style: theme.text.body1.copyWith(color: theme.colors.text),
+      ),
+    );
+    final brandHeader = <Widget>[
+      Align(
+        alignment: Alignment.centerLeft,
+        child: IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: l10n.lockAppName),
+      ),
+      const SizedBox(height: IlchonSpace.space20),
+    ];
     return switch (kind) {
       InstallScreenKind.androidInstall => SetupFrame(
         title: l10n.shellInstallAndroidTitle,
         children: [
+          ...brandHeader,
           _Body(l10n.installAndroidBody),
           const SizedBox(height: IlchonSpace.space16),
+          if (onInstall == null) ...[_Body(l10n.installManualStepsPrimary), const SizedBox(height: IlchonSpace.space8)],
           Text(l10n.installAndroidManual, style: dim),
         ],
         footer: [
@@ -118,6 +168,7 @@ final class InstallGuidanceScreen extends StatelessWidget {
       InstallScreenKind.iosAddToHome => SetupFrame(
         title: l10n.installIosTitle,
         children: [
+          ...brandHeader,
           _Step(1, l10n.installIosStep1),
           _Step(2, l10n.installIosStep2),
           _Step(3, l10n.installIosStep3),
@@ -129,9 +180,10 @@ final class InstallGuidanceScreen extends StatelessWidget {
       InstallScreenKind.phoneOnly => SetupFrame(
         title: l10n.installGateTitle,
         children: [
-          _Body(l10n.installGateBody),
-          const SizedBox(height: IlchonSpace.space24),
-          if (qrModules case final modules?)
+          ...brandHeader,
+          if (qrModules case final modules?) ...[
+            _Body(l10n.installGateBody),
+            const SizedBox(height: IlchonSpace.space24),
             Center(
               child: Semantics(
                 label: l10n.installGateTitle,
@@ -139,16 +191,20 @@ final class InstallGuidanceScreen extends StatelessWidget {
                 child: QrView(modules: modules, size: 220),
               ),
             ),
-          const SizedBox(height: IlchonSpace.space12),
-          Center(
-            child: Text(link, textAlign: TextAlign.center, style: dim),
-          ),
+            const SizedBox(height: IlchonSpace.space12),
+            Center(
+              child: Text(link, textAlign: TextAlign.center, style: dim),
+            ),
+          ] else
+            // Without a QR the link itself is the way over: shown large and selectable to type or copy.
+            Center(child: selectableLink),
         ],
         footer: [copyLink],
       ),
       InstallScreenKind.inAppBrowser => SetupFrame(
         title: l10n.installInappTitle,
         children: [
+          ...brandHeader,
           _Body(l10n.installInappBody),
           const SizedBox(height: IlchonSpace.space16),
           _Step(1, l10n.installInappStep1),
@@ -156,6 +212,18 @@ final class InstallGuidanceScreen extends StatelessWidget {
           _Step(3, l10n.installInappStep3),
           const SizedBox(height: IlchonSpace.space16),
           Text(l10n.installInappMenuHint, style: dim),
+          if (_copyFailed) ...[
+            const SizedBox(height: IlchonSpace.space16),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                l10n.installCopyUrlFallback,
+                style: theme.text.body2.copyWith(color: theme.colors.dangerText),
+              ),
+            ),
+            const SizedBox(height: IlchonSpace.space8),
+            selectableLink,
+          ],
         ],
         footer: [copyLink],
       ),

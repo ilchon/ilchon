@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
+import 'package:ilchon_features/app/root_tabs.dart';
 import 'package:ilchon_features/connect/connect_screen.dart';
 import 'package:ilchon_features/contacts/contact_sheet.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
@@ -22,6 +23,7 @@ final class _Stream<T> implements ViewStream<T> {
 
   @override
   T current;
+  bool get hasListener => _ctl.hasListener;
   final _ctl = StreamController<T>.broadcast();
 
   void push(T value) {
@@ -33,7 +35,37 @@ final class _Stream<T> implements ViewStream<T> {
   Stream<T> get changes => _ctl.stream;
 }
 
-final class _FakeCore implements IlchonCore, ContactRenaming {
+final class _FakeCore implements IlchonCore, ContactRenaming, ContactDeleting {
+  final rooms = <PeerId, _Stream<TradeView?>>{};
+  final deleted = <PeerId>[];
+  bool deleteResult = true;
+  bool shareResult = true;
+
+  @override
+  final openRelays = _Stream(1);
+
+  @override
+  _Stream<TradeView?> tradeView(PeerId peer) => rooms.putIfAbsent(peer, () => _Stream<TradeView?>(null));
+
+  @override
+  Future<bool> remove(PeerId peer) async {
+    deleted.add(peer);
+    if (deleteResult) contactsStream.push(contactsStream.current.where((contact) => contact.peer != peer).toList());
+    return deleteResult;
+  }
+
+  @override
+  Future<Result<void, IlchonFailure>> include(PeerId peer) => _setSharing(peer, true);
+
+  @override
+  Future<Result<void, IlchonFailure>> exclude(PeerId peer) => _setSharing(peer, false);
+
+  Future<Result<void, IlchonFailure>> _setSharing(PeerId peer, bool value) async {
+    if (!shareResult) return const Err(IlchonFailure.notSaved);
+    audienceStream.push({...audienceStream.current, peer: value});
+    return const Ok(null);
+  }
+
   final _relockDelay = _Stream(RelockDelay.fiveMinutes);
 
   @override
@@ -57,6 +89,7 @@ final class _FakeCore implements IlchonCore, ContactRenaming {
   final connectStream = _Stream<ConnectView>(const ConnectIdle());
   final contactsStream = _Stream<List<ContactView>>(const []);
   final audienceStream = _Stream<Map<PeerId, bool>>(const {});
+  final myOfferStream = _Stream<MyOfferView?>(null);
   final calls = <String>[];
 
   @override
@@ -67,6 +100,9 @@ final class _FakeCore implements IlchonCore, ContactRenaming {
 
   @override
   ViewStream<Map<PeerId, bool>> get audience => audienceStream;
+
+  @override
+  ViewStream<MyOfferView?> get myOffer => myOfferStream;
 
   @override
   Future<Result<void, IlchonFailure>> startConnect() async {
@@ -118,6 +154,7 @@ Future<void> _host(
   required List<NavEvent> events,
   PeerFocus? focus,
   QrEncode? qr,
+  IlchonThemeMode themeMode = IlchonThemeMode.light,
 }) async {
   tester.view.physicalSize = const Size(390, 1200);
   tester.view.devicePixelRatio = 1;
@@ -131,7 +168,9 @@ Future<void> _host(
         if (qr != null) Provider<QrEncode>.value(value: qr),
       ],
       child: IlchonApp.router(
+        locale: const Locale('ko'),
         routerDelegate: _Delegate(screen(events.add)),
+        themeMode: themeMode,
         routeInformationParser: const IlchonRouteParser(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -150,6 +189,168 @@ ContactView _contact(PeerId peer, String name, {ChannelView channel = ChannelVie
     ContactView(peer: peer, name: name, since: _now, channel: channel, restored: restored);
 
 void main() {
+  testWidgets('contacts renders in dark mode', (tester) async {
+    await _host(
+      tester,
+      core: _FakeCore(),
+      events: [],
+      themeMode: IlchonThemeMode.dark,
+      screen: (dispatch) => ContactsTab(dispatch: dispatch),
+    );
+
+    expect(find.text(_l10n.contactsIntro), findsNothing);
+    expect(find.text('일촌 추가'), findsOneWidget);
+    expect(find.text(_l10n.contactsEmptyBody), findsOneWidget);
+    expect(find.text(_l10n.contactsEmptyTitle), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
+  testWidgets('rooms sort by latest activity and open directly with local unread state', (tester) async {
+    final core = _FakeCore();
+    final ana = _contact(_ana, 'Ana');
+    final bo = _contact(_bo, 'Bo');
+    core.contactsStream.current = [ana, bo];
+    final done = DoneLine(
+      id: 'd',
+      mine: true,
+      at: const Instant(1),
+      amount: Money.fromMinor(50000)!,
+      currency: Currency.krw,
+      isForCurrentTrade: true,
+    );
+    core.tradeView(_ana).current = TradeView(peer: ana, entries: [done]);
+    core.tradeView(_bo).current = TradeView(
+      peer: bo,
+      entries: const [
+        ChatLine(id: 'in', at: Instant(2), mine: false, text: 'Hi'),
+        ChatLine(id: 'out', at: Instant(3), mine: true, text: 'Hello'),
+      ],
+    );
+    final focus = PeerFocus();
+    final events = <NavEvent>[];
+    await _host(
+      tester,
+      core: core,
+      focus: focus,
+      events: events,
+      screen: (d) => RootTabs(
+        tab: NavTab.contacts,
+        dispatch: d,
+        child: ContactsTab(dispatch: d),
+      ),
+    );
+    expect(find.text(_l10n.contactsActiveTradesTitle), findsOneWidget);
+    expect(find.text(_l10n.contactsConnect), findsOneWidget);
+    expect(find.text('Ana'), findsNWidgets(2));
+    expect(find.text('Bo'), findsNWidgets(2));
+    expect(tester.getTopLeft(find.text('Bo').first).dy, lessThan(tester.getTopLeft(find.text('Ana').first).dy));
+    expect(find.text(_l10n.contactsUnreadBadge), findsOneWidget);
+    expect(find.textContaining(_l10n.contactsUnreadBadge), findsNWidgets(2));
+    await tester.tap(find.text('Bo').first);
+    expect(focus.peer, _bo);
+    expect(events.single, isA<TapOpen>().having((e) => e.kind, 'kind', LayerKind.room));
+
+    focus.markSeen(_bo, 'in');
+    await tester.pumpAndSettle();
+    expect(find.textContaining(_l10n.contactsUnreadBadge), findsNothing);
+    core
+        .tradeView(_ana)
+        .push(
+          TradeView(
+            peer: ana,
+            entries: [
+              done,
+              const ChatLine(id: 'new', at: Instant(4), mine: false, text: 'Hi'),
+            ],
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Ana').first).dy, lessThan(tester.getTopLeft(find.text('Bo').first).dy));
+    expect(find.text(_l10n.contactsUnreadBadge), findsOneWidget);
+
+    core.contactsStream.push([bo]);
+    await tester.pumpAndSettle();
+    expect(core.tradeView(_ana).hasListener, isFalse);
+    expect(find.text('Ana'), findsNothing);
+    expect(find.textContaining(_l10n.contactsUnreadBadge), findsNothing);
+    core.tradeView(_bo).push(TradeView(peer: bo, entries: const []));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.contactsActiveTradesTitle), findsNothing);
+    expect(find.text('Bo'), findsOneWidget);
+    await _unmount(tester);
+    expect(core.tradeView(_bo).hasListener, isFalse);
+  });
+
+  testWidgets('sharing follows the core and a failed change keeps the previous value', (tester) async {
+    final core = _FakeCore();
+    core.contactsStream.current = [_contact(_ana, 'Ana', restored: true)];
+    await _host(
+      tester,
+      core: core,
+      focus: PeerFocus()..choose(_ana),
+      events: [],
+      screen: (d) => ContactSheet(dispatch: d),
+    );
+    final toggle = find.byType(IlchonToggle);
+    expect(find.text(_l10n.contactsNameHelper), findsOneWidget);
+    expect(tester.widget<IlchonToggle>(toggle).value, isFalse);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(core.audience.current[_ana], isTrue);
+    expect(tester.widget<IlchonToggle>(toggle).value, isTrue);
+
+    core.shareResult = false;
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.contactsAudienceFailed), findsOneWidget);
+    expect(tester.widget<IlchonToggle>(toggle).value, isTrue);
+    core.shareResult = true;
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(core.audience.current[_ana], isFalse);
+    expect(tester.widget<IlchonToggle>(toggle).value, isFalse);
+    await _unmount(tester);
+  });
+
+  for (final success in [true, false]) {
+    testWidgets('deleting requires confirmation and closes only on success ($success)', (tester) async {
+      final core = _FakeCore()..deleteResult = success;
+      core.contactsStream.current = [_contact(_ana, 'Ana')];
+      final events = <NavEvent>[];
+      await _host(
+        tester,
+        core: core,
+        focus: PeerFocus()..choose(_ana),
+        events: events,
+        screen: (d) => ContactSheet(dispatch: d),
+      );
+      await tester.tap(find.text(_l10n.contactsDeleteAction));
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.contactsDeleteBody), findsOneWidget);
+      expect(tester.widget<IlchonConfirmDialog>(find.byType(IlchonConfirmDialog)).destructive, isTrue);
+      await tester.tap(find.text(_l10n.uiCancel));
+      await tester.pumpAndSettle();
+      expect(core.deleted, isEmpty);
+      expect(events, isEmpty);
+
+      await tester.tap(find.text(_l10n.contactsDeleteAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_l10n.contactsDeleteConfirm));
+      await tester.pumpAndSettle();
+      expect(core.deleted, [_ana]);
+      if (success) {
+        expect(find.text(_l10n.contactsDeleteSuccess), findsOneWidget);
+        expect(events.single, isA<Close>().having((e) => e.kind, 'kind', LayerKind.contactSheet));
+      } else {
+        expect(find.text(_l10n.contactsDeleteFailed), findsOneWidget);
+        expect(find.byType(ContactSheet), findsOneWidget);
+        expect(events, isEmpty);
+      }
+      await _unmount(tester);
+    });
+  }
+
   group('contacts search and naming', () {
     testWidgets('the name field filters the list and says when nobody matches', (tester) async {
       final core = _FakeCore();

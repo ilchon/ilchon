@@ -15,10 +15,11 @@ open the page on your phone, with a QR code to scan.
 1. **Connect in person.** Two people scan each other's one-time QR codes. Only mutual scans create a
    contact ("ilchon", a first-degree connection). Each user names the contact; the name stays on that
    device.
-2. **Post an offer.** Buy or sell, in KRW, USD or JPY, an amount, a premium over the market price
+2. **Post an offer.** Buy or sell, in KRW or USD, an amount, a premium over the market price
    (−50% to +50%) and the payment methods you accept (Lightning, on-chain).
 3. **Choose who sees it.** The offer goes to all of your active contacts by default. You can exclude
-   specific contacts before or after posting.
+   specific contacts before or after posting. A contact you add while an offer is up is left out of it
+   until you turn them on.
 4. **See your contacts' offers.** Offers from your contacts appear on your board, sorted by closest
    amount or best premium.
 5. **Trade.** Open a private two-person room with the contact. Fiat goes by bank transfer, bitcoin by

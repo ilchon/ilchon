@@ -36,12 +36,14 @@ final class IlchonLayerBody extends StatelessWidget {
     required this.child,
     required this.closeLabel,
     required this.onClose,
+    this.header,
     this.fill = false,
   });
 
   final Widget child;
   final String closeLabel;
   final VoidCallback? onClose;
+  final Widget? header;
 
   /// Whether [child] takes all remaining height (a full screen) or only what it needs (a sheet or dialog).
   final bool fill;
@@ -49,10 +51,12 @@ final class IlchonLayerBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onClose = this.onClose;
+    final header = this.header;
     return Column(
       mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?header,
         if (onClose != null)
           Align(
             alignment: AlignmentDirectional.centerEnd,

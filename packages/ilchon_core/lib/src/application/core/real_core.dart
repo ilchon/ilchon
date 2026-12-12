@@ -136,7 +136,6 @@ base class RealCore implements IlchonCore {
   bool _lockHeld = false;
   bool _hidden = false;
   bool _pageHidden = false;
-  int? _secretCheckedAt;
   int _lastTick = 0;
   final _strand = <String, int>{};
   Cancelable? _timer;
@@ -1014,13 +1013,10 @@ base class RealCore implements IlchonCore {
   @override
   Future<Result<void, IlchonFailure>> openSecretView({required String pin}) => _serial(() async {
     if (!_ready) return const Err(IlchonFailure.notSaved);
+    _secretWords.set(null);
     try {
-      final age = _secretCheckedAt == null ? -1 : _state.now - _secretCheckedAt!;
-      if (age < 0 || age >= 60000) {
-        _session = await _vault.unlock(pin);
-        _state.kv = _session!.kv;
-        _secretCheckedAt = _state.now;
-      }
+      _session = await _vault.unlock(pin);
+      _state.kv = _session!.kv;
       _secretWords.set(List.unmodifiable((_state.record('id:record')!['words']! as String).split(' ')));
       return const Ok(null);
     } on VaultException catch (error) {
@@ -1095,7 +1091,6 @@ base class RealCore implements IlchonCore {
 
   void _clearProfileView(CoreBoot target) {
     _secretWords.set(null);
-    _secretCheckedAt = null;
     _session?.close();
     _session = null;
     _state.kv = null;
@@ -1106,8 +1101,11 @@ base class RealCore implements IlchonCore {
   }
 
   @override
-  Future<String> supportLog() async =>
-      'profile=${_boot.current.name}\nnetwork=${(_gate.activeNetwork?.status.myOpen ?? 0) > 0 ? 'open' : 'offline'}\n';
+  Future<String> supportLog() async {
+    final count = _openRelays.current;
+    return 'appState=${_boot.current.name}\nopenRelays=$count\nnetworkState=${count > 0 ? 'open' : 'offline'}\n';
+  }
+
   @override
   Future<Result<void, IlchonFailure>> resetAll() => _serial(() async {
     if (_disposed) return const Err(IlchonFailure.resetFailed);
@@ -1139,7 +1137,6 @@ base class RealCore implements IlchonCore {
       _updateRelockDelay(RelockDelay.fiveMinutes);
       _prepared = null;
       _secretWords.set(null);
-      _secretCheckedAt = null;
       _connect.set(const ConnectIdle());
       _channels.showing = false;
       _bootFailure = null;
