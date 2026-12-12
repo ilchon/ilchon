@@ -10,7 +10,20 @@ node --test --test-concurrency=2 tool/e2e_web/measurement.test.mjs
 npx tsc -p tool/e2e_web/tsconfig.json
 ```
 
-새 패키지는 사용하지 않는다. 기존 `@playwright/test`, `vite`, `tsx`와 Node 24 내장 HTTP/WebSocket을 사용한다. Browser plugin not available: Playwright로 실제 Chromium을 구동한다.
+기존 `@playwright/test`, `vite`, `tsx`와 Node 24 내장 HTTP/WebSocket을 사용한다. 기본 브라우저는 Chromium이다.
+
+## WebKit에서 첫 거래 확인
+
+Flutter 작업 공간의 의존성과 Playwright용 WebKit이 준비된 환경에서 저장소 루트에서 실행한다. `MDK_FACADE_DIST`는 빌드한 [통신 모듈](https://github.com/ilchon/ilchon-mdk-wasm)의 `release/`를 담은 디렉터리다.
+
+```bash
+E2E_CORE=real E2E_BROWSER=webkit MDK_FACADE_DIST=../ilchon-mdk-wasm/dist \
+  pnpm exec playwright test -c tool/e2e_web/playwright.config.ts --grep 'R1 '
+```
+
+R1은 두 프로필의 상호 등록, 매물 수신, 대화, 받을 곳의 금액과 복사한 주소, 양쪽 완료 표시를 확인한다. WebKit에서는 키보드 초점 순서로 이름 칸을 선택한다. 서비스 워커가 페이지를 제어한 뒤에도 같은 시험 시세가 적용되도록 지정된 시세 조회에만 고정 응답을 사용한다.
+
+WebKit 실행은 단계별 JSON을 기록하며 화면 캡처와 접근성 트리 본문을 남기지 않는다. Chromium의 개발자 도구 프로토콜을 쓰는 강제 종료와 사이트 데이터 초기화는 Chromium에서 별도로 확인한다. WebKit R1 결과만으로 실제 iPhone 설치와 카메라 동작을 판정할 수 없다.
 
 ## 실행과 증거
 
