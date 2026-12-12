@@ -65,7 +65,7 @@ export async function payment(a: Profile, b: Profile, tag: string, amount = '100
   const address = paymentAddress(tag);
   await b.openReceive();
   await b.input('받을 금액', amount);
-  await b.input('받을 주소', address);
+  await b.input('비트코인 받을 곳', address);
   await expect(b.button('보내기')).toBeEnabled();
   await b.button('보내기').click();
   await expect(b.field('메시지 입력')).toBeVisible();
@@ -91,7 +91,7 @@ export async function done(a: Profile, b: Profile, amount = '10000') {
     await expect(peer.button('거래 완료')).toBeEnabled();
   }
   await a.complete(amount);
-  await expect(a.text(/내가 완료로 표시했어요/)).toBeVisible();
+  await expect(a.text(new RegExp(`내가 ${displayAmount} 완료로 표시했어요`))).toBeVisible();
   await expect(b.text(peerMark)).toHaveCount(1);
   await expect(b.button(`나도 ${displayAmount} 완료로 표시`)).toBeEnabled();
   await b.complete(amount);

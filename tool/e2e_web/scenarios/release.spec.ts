@@ -62,7 +62,7 @@ test('R1 서로 등록 → 매물 수신 → 거래방 대화 → 받을 곳 →
       if (message.text() === 'ILCHON_TEST_MDK_SIGNED_450') signedProofs++;
     });
     await peer.install(peer === a ? pins.A : pins.B);
-    await expect(peer.button('게시판')).toBeVisible();
+    await expect(peer.button('조건')).toBeVisible();
     await writeEvidence(`R1-ready-${peer.name}`, { coreReadyAfterPin: true, signedKind450: signedProofs });
     expect(signedProofs, '첫 PIN 설치 중 실제 계정이 kind 450 신원 증명을 서명').toBe(1);
   }
@@ -202,21 +202,24 @@ test('R7 지운 프로필의 12단어 복구와 수신자 재선택', async ({ s
   const beforeRestore = await relayEvents(session);
   await a.restore(words, restoredPin, true);
   expect(await a.contactCount()).toBe(contacts);
-  await a.board();
-  await a.button('받는 일촌').click();
+  await a.openAudience();
   for (const name of ['B', 'C']) {
     const recipient = a.page.getByRole('switch', { name: new RegExp(`^${name}(?:\\s|$)`) });
     await expect(recipient).toBeVisible();
     await expect(recipient).toBeChecked({ checked: false });
   }
   await a.evidence('복구한 수신자 제외');
-  await a.page.goBack();
-  await a.button('일촌').click();
   for (const name of ['B', 'C']) {
-    const contact = a.button(new RegExp(`^${name}(?:\\s|$)`));
+    await a.openContacts();
+    const contact = a.contact(name);
     await expect(contact).toBeVisible();
+    await contact.click();
+    await expect(a.page.getByRole('heading', { name, exact: true })).toBeVisible();
     // 복구한 일촌의 새 통로가 열려야 상대 화면에서 옛 방의 매물이 사라진다.
-    await expect(contact).not.toHaveAccessibleName(/다시 여는 중/, { timeout: 90_000 });
+    await expect(a.page.locator('flt-semantics-host')).toMatchAriaSnapshot(
+      '- text: /연결 상태 연결됨/', { timeout: 90_000 },
+    );
+    await a.evidence(`복구한 일촌 ${name} 연결`);
   }
   await b.board();
   await c.board();
@@ -225,7 +228,7 @@ test('R7 지운 프로필의 12단어 복구와 수신자 재선택', async ({ s
   const before = await relayEvents(session);
   const duringRelaySnapshot = a.wire.published.slice(sentBefore[0]).filter(event => event.kind === 445);
   await a.postOffer('160000');
-  await expect(a.page.getByRole('group', { name: /^내 조건 .*아직 이 매물을 볼 일촌이 없어요\.$/ })).toBeVisible();
+  await expect(a.button('받을 일촌 선택')).toBeVisible();
   // A negative delivery assertion needs an observation window after the send state has settled.
   await a.page.waitForTimeout(2000);
   const afterNoAudience = await relayEvents(session);
@@ -288,6 +291,7 @@ test('R7 지운 프로필의 12단어 복구와 수신자 재선택', async ({ s
   expect(selectedProof.unclassified).toEqual([]);
   await b.acceptReceived('A', '구매');
   await a.openRoom('B');
+  await expect(a.text(/(?:^|\s)연결됨(?:\s|$)/)).toBeVisible({ timeout: 90_000 });
   const beforeBChat = b.wire.published.length;
   const beforeAReceive = a.wire.received.length;
   await dialogue(a, b, 'R7-복구');

@@ -87,17 +87,27 @@ export class Profile {
     await this.field(name).click();
     await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await this.field(name).press('ControlOrMeta+A');
-    if (name === '카메라가 없나요?') await this.page.keyboard.insertText(value);
+    if (name === '상대 코드') await this.page.keyboard.insertText(value);
     else await this.field(name).pressSequentially(value, { delay: 20 });
     await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    if (name === '받을 주소') {
+    if (name === '비트코인 받을 곳') {
       // The receive sheet announces a valid preview and the flow checks the exact copied address after sending.
       await expect(this.text(/붙여넣었어요/)).toBeVisible();
       return;
     }
     // Flutter's autofocus can keep the named semantic input stale while a separate active editor holds the text.
     const editing = this.page.getByRole('textbox').and(this.page.locator(':focus'));
-    if (['금액', '거래한 금액', '받을 금액'].includes(name)) {
+    if (name === '상대 코드') {
+      // Flutter moves the pasted value from the active editor to the semantic field on blur.
+      const field = this.field(name);
+      await expect.poll(async () => {
+        const editorValue = await editing.evaluateAll(nodes => (nodes[0] as HTMLInputElement | undefined)?.value);
+        if (editorValue === value) return true;
+        return (await field.getAttribute('aria-label'))?.split(/\s+/).includes(value) === true;
+      }, { message: '붙여넣은 상대 코드가 입력과 일치해야 함' }).toBe(true);
+      return;
+    }
+    if (['금액', '내가 확인할 거래 금액', '받을 금액'].includes(name)) {
       await expect.poll(async () => (await editing.inputValue()).replaceAll(',', '')).toBe(value);
     } else await expect(editing).toHaveValue(value);
   }
@@ -126,33 +136,37 @@ export class Profile {
     const words = await this.page.evaluate(() => navigator.clipboard.readText());
     expect(words.trim().split(/\s+/)).toHaveLength(12);
     await this.evidence('12단어');
-    await this.button('다음').click();
-    await expect(this.page.locator('flt-semantics-host').getByText('적어 두었다고 체크해 주세요', { exact: true })).toBeVisible();
+    const next = this.button('다음');
+    await expect(next).toBeDisabled();
     const acknowledged = this.page.getByRole('checkbox', { name: '12단어를 순서대로 적어 두었어요', exact: true });
     await acknowledged.click();
     await expect(acknowledged).toBeChecked();
-    await this.button('다음').click();
+    await next.click();
     await this.choosePin(pin);
     return words;
   }
+  private async pressPinDigits(digits: string) {
+    for (const digit of digits) await this.button(digit).click();
+  }
   async choosePin(pin: string) {
     await expect(this.page.getByRole('heading', { name: '6자리 PIN으로 잠그기' })).toBeVisible();
-    await this.input('PIN 6자리', pin);
-    await this.input('PIN 한 번 더', pin);
-    await this.button('잠그고 시작하기').click();
-    await expect(this.button('게시판')).toBeVisible({ timeout: 30_000 });
+    await expect(this.page.getByRole('heading', { name: 'PIN 6자리를 입력해 주세요', exact: true })).toBeVisible();
+    await this.pressPinDigits(pin);
+    await expect(this.page.getByRole('heading', { name: '한 번 더 입력해 주세요', exact: true })).toBeVisible();
+    await this.pressPinDigits(pin);
+    await expect(this.button('조건')).toBeVisible({ timeout: 30_000 });
     await this.evidence('설치완료');
   }
   async beginUnlock(pin = '583927') {
     await expect(this.page.getByRole('heading', { name: '잠겨 있어요' })).toBeVisible();
-    await this.input('PIN 6자리', pin);
+    await this.pressPinDigits(pin.slice(0, -1));
     const submittedAt = performance.now();
-    await this.button('잠금 해제').click();
+    await this.button(pin.slice(-1)).click();
     return submittedAt;
   }
   async unlock(pin = '583927') {
     const submittedAt = await this.beginUnlock(pin);
-    await expect(this.button('게시판')).toBeVisible({ timeout: 30_000 });
+    await expect(this.button('조건')).toBeVisible({ timeout: 30_000 });
     const unlockMs = Math.round(performance.now() - submittedAt);
     await this.evidence('잠금해제');
     return unlockMs;
@@ -179,18 +193,20 @@ export class Profile {
     await this.button('다음').click();
     if (requireBackup) {
       await expect(this.page.locator('flt-semantics-host')).toMatchAriaSnapshot('- group: /^백업을 찾았어요(?:\\s|$)/');
+      await this.button('이대로 이어가기').click();
+    } else {
+      const continueButton = this.button(/^(이대로 이어가기|확인 없이 이어가기)$/);
+      const pinHeading = this.page.getByRole('heading', { name: '6자리 PIN으로 잠그기' });
+      await expect(pinHeading.or(continueButton).first()).toBeVisible();
+      if (!await pinHeading.isVisible()) await continueButton.click();
     }
-    const continueButton = this.page.getByRole('button', { name: /^(이대로 이어가기|확인 없이 이어가기)$/ });
-    const pinHeading = this.page.getByRole('heading', { name: '6자리 PIN으로 잠그기' });
-    await expect(pinHeading.or(continueButton).first()).toBeVisible();
-    if (!await pinHeading.isVisible()) await continueButton.click();
     await this.choosePin(pin);
     await this.evidence('12단어복구');
   }
   async openConnect() {
-    await this.button('일촌').click();
-    await this.button('연결하기').click();
-    await expect(this.field('카메라가 없나요?')).toBeVisible();
+    // The home action comes before the duplicate action in the tab content.
+    await this.button('일촌 추가').first().click();
+    await expect(this.page.getByRole('heading', { name: '일촌 추가', exact: true })).toBeVisible();
   }
   async copyCode() {
     await this.button('코드 복사').click();
@@ -199,17 +215,18 @@ export class Profile {
     return code;
   }
   async submitCode(code: string) {
-    await this.input('카메라가 없나요?', code);
-    await this.button('이 코드로 연결').click();
+    await this.button('코드 직접 입력하기').click();
+    await this.input('상대 코드', code);
+    await this.button('일촌 추가').click();
   }
   async waitForConnection(timeout = 30_000) {
-    await expect(this.page.locator('flt-semantics-host').getByText(/(?:^|\s)연결됐어요(?:\s|$)/)).toBeVisible({ timeout });
+    await expect(this.text(/(?:^|\s)일촌을 추가했어요(?:\s|$)/)).toBeVisible({ timeout });
   }
   async nameContact(name: string) {
     await this.evidence('연결성공');
     await this.input('이 사람을 뭐라고 부를까요?', name);
     await this.button('저장하고 닫기').click();
-    await expect(this.button('게시판')).toBeVisible();
+    await expect(this.button('조건')).toBeVisible();
     await this.evidence('일촌등록');
   }
   async pasteCode(code: string, name: string) {
@@ -217,9 +234,13 @@ export class Profile {
     await this.waitForConnection();
     await this.nameContact(name);
   }
+  async openAudience() {
+    await this.board();
+    await this.button(/^(받는 일촌|받을 일촌 (선택|\d+명))$/).click();
+    await expect(this.page.getByRole('heading', { name: '내 조건을 받을 일촌', exact: true })).toBeVisible();
+  }
   async selectAudience(name: string, on: boolean) {
-    await this.button('게시판').click();
-    await this.button('받는 일촌').click();
+    await this.openAudience();
     await this.evidence('받는일촌열기');
     const toggle = this.page.getByRole('switch', { name: new RegExp(name) });
     if ((await toggle.getAttribute('aria-checked')) !== String(on)) await toggle.click();
@@ -269,7 +290,9 @@ export class Profile {
     await this.button(/^(조건 올리기|수정하기)$/).click();
     await expect(this.page.getByRole('heading', { name: '일촌이 올린 조건', exact: true })).toBeVisible();
     const price = Number(amount).toLocaleString('ko-KR');
-    await expect(this.page.getByRole('group', { name: new RegExp(`^내 조건 ${side} · 원화 ₩${price}(?:\\s|$)`) })).toBeVisible();
+    const delivery = '(?: 일촌 \\d+명에게 보내는 중이에요| 고른 일촌에게 모두 보냈어요)?';
+    const offer = this.page.getByRole('group', { name: new RegExp(`^내 조건${delivery} ₩${price} ${side} · 원화 · `) });
+    await expect(offer).toBeVisible();
     await this.evidence('매물게시');
   }
   receivedOffer(name: string) { return this.page.getByRole('button', { name: new RegExp(`^${name} ·`) }); }
@@ -303,12 +326,17 @@ export class Profile {
   async openReceive() {
     await this.button('비트코인 받을 곳 보내기').click();
     await expect(this.field('받을 금액')).toBeVisible();
+    await expect(this.field('비트코인 받을 곳')).toBeVisible();
     await this.evidence('받을곳');
   }
   async complete(amount = '10000') {
     await this.button(/^(거래 완료|나도 .* 완료로 표시)$/).click();
-    await this.input('거래한 금액', amount);
-    await this.button(/^(완료로 표시|나도 .* 완료로 표시)$/).click();
+    await this.input('내가 확인할 거래 금액', amount);
+    await this.button('완료로 표시').click();
+    const price = Number(amount).toLocaleString('ko-KR');
+    await expect(this.page.getByRole('group', {
+      name: `₩${price}을 거래 완료로 표시하면 되돌릴 수 없어요. 정말 표시하시겠어요?`, exact: true,
+    })).toBeVisible();
     const message = '거래 완료로 표시했어요';
     const announcement = this.page.locator('flt-semantics-host, flt-announcement-host')
       .getByText(message, { exact: true }).or(this.page.getByLabel(message, { exact: true }));
@@ -319,9 +347,9 @@ export class Profile {
     await this.evidence('거래완료');
   }
   async resetFromLock() {
-    await this.button('이 휴대폰 초기화').click();
+    await this.button('PIN을 잊으셨나요?').click();
     const navigation = this.page.waitForEvent('framenavigated', frame => frame === this.page.mainFrame());
-    await this.button('모두 삭제').click();
+    await this.button('앱 데이터 삭제').click();
     await navigation;
     await this.page.waitForLoadState('load');
     await enableSemantics(this.page);
@@ -330,8 +358,8 @@ export class Profile {
   }
   text(value: string | RegExp) { return this.page.locator('flt-semantics-host').getByText(value, { exact: typeof value === 'string' }); }
   async board() {
-    const board = this.button('게시판');
-    const close = this.button('닫기');
+    const board = this.button('조건');
+    const close = this.page.locator('[flt-semantics-identifier="nav-close"]').filter({ visible: true });
     const navigation = board.or(close).filter({ visible: true }).first();
     for (let i = 0; i < 6; i++) {
       await navigation.waitFor({ state: 'visible' });
@@ -341,19 +369,28 @@ export class Profile {
       await this.page.waitForTimeout(450);
     }
     await board.click();
-    await expect(this.page.getByRole('heading', { name: '일촌이 올린 조건', exact: true })).toBeVisible();
+    await expect(board).toHaveAttribute('aria-current', 'true');
   }
   async waitForOpenRelays(connected: boolean) {
     await this.board();
-    await this.button('설정').click();
+    await this.button('앱 설정').click();
     const count = connected ? '[1-9]\\d*' : '0';
-    await expect(this.text(new RegExp(`^연결된 중계 서버\\s+${count}$`))).toBeVisible({ timeout: 60_000 });
+    const status = connected ? '연결됨' : '연결 중';
+    await expect(this.text(new RegExp(`^${status}\\s+연결된 중계 서버\\s+${count}$`))).toBeVisible({ timeout: 60_000 });
+  }
+  async openContacts() {
+    await this.board();
+    const contacts = this.button(/^일촌(?: · 새 메시지)?$/);
+    await contacts.click();
+    await expect(contacts).toHaveAttribute('aria-current', 'true');
+  }
+  contact(name: string) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return this.button(new RegExp(`^${escaped}, \\d{4}\\.\\d{2}\\.\\d{2}에 추가$`));
   }
   async openRoom(name: string) {
-    await this.board();
-    await this.button('일촌').click();
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    await this.button(new RegExp(`^${escaped}(?:\\s|$)`)).click();
+    await this.openContacts();
+    await this.contact(name).click();
     await expect(this.page.getByRole('heading', { name, exact: true })).toBeVisible();
     // The app ignores a second navigation push for 400 ms after opening the contact sheet.
     await this.page.waitForTimeout(450);
@@ -361,18 +398,22 @@ export class Profile {
     await expect(this.field('메시지 입력')).toBeVisible();
   }
   async contactCount() {
-    await this.board();
-    await this.button('일촌').click();
-    const count = this.text(/^\d+명$/);
-    await expect(count).toBeVisible();
-    return Number((await count.innerText()).replace('명', ''));
+    await this.openContacts();
+    const heading = this.page.getByRole('heading', { name: /^일촌\s+\d+명$/ });
+    await expect(heading).toBeVisible();
+    const rows = this.button(/, \d{4}\.\d{2}\.\d{2}에 추가$/);
+    await expect(rows.first()).toBeVisible();
+    const count = await rows.count();
+    await expect(heading).toHaveAccessibleName(`일촌 ${count}명`);
+    return count;
   }
   async withdraw() {
     await this.board();
-    await this.button('수정').click();
     await this.button('내리기').click();
-    await expect(this.text('조건을 내릴까요?')).toBeVisible();
-    await this.button('내리기').click();
+    const title = this.page.getByRole('heading', { name: '조건을 내릴까요?', exact: true });
+    const dialog = this.page.getByRole('dialog').filter({ has: title });
+    await expect(title).toBeVisible();
+    await dialog.getByRole('button', { name: '내리기', exact: true }).click();
     await expect(this.page.getByRole('group', { name: /^내 조건 올려 둔 조건이 없어요/ })
       .getByRole('button', { name: '조건 올리기', exact: true })).toBeVisible();
   }

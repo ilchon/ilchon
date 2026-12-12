@@ -3,10 +3,12 @@ import { paymentAddress } from '../flows';
 
 const pin = '583927';
 
-test('DEMO-INSTALL 설치 → 12단어 확인 → PIN → 게시판', async ({ profile }) => {
+test('DEMO-INSTALL 설치 → 12단어 확인 → PIN → 조건', async ({ profile }) => {
   const a = await profile('install');
   await a.install(pin);
-  await expect(a.page.getByRole('heading', { name: '게시판', exact: true })).toBeVisible();
+  const board = a.button('조건');
+  await expect(board).toBeVisible();
+  await expect(board).toHaveAttribute('aria-current', 'true');
 });
 
 test('DEMO-PROFILES 두 프로필 저장소 분리와 등록 텍스트 경로', async ({ profile }) => {
@@ -21,13 +23,13 @@ test('DEMO-PROFILES 두 프로필 저장소 분리와 등록 텍스트 경로', 
   await b.openConnect();
   const codeB = await b.copyCode();
   await Promise.all([a.pasteCode(codeB, '화면시험 B'), b.pasteCode(codeA, '화면시험 A')]);
-  await expect(a.page.getByRole('button', { name: /화면시험 B/ })).toBeVisible();
-  await expect(b.page.getByRole('button', { name: /화면시험 A/ })).toBeVisible();
+  await Promise.all([a.openContacts(), b.openContacts()]);
+  await expect(a.contact('화면시험 B')).toBeVisible();
+  await expect(b.contact('화면시험 A')).toBeVisible();
   await a.reload();
   await a.unlock(pin);
   await b.reload();
-  await b.input('PIN 6자리', pin);
-  await b.button('잠금 해제').click();
+  await b.beginUnlock(pin);
   await expect(b.page.locator('flt-semantics-host').getByText('PIN이 맞지 않아요', { exact: true })).toBeVisible();
   await b.unlock('746291');
 });
@@ -39,7 +41,9 @@ test('DEMO-TRADE 한 프로필 대상 선택 → 매물 → 받은 매물 → �
   await a.selectAudience('김민준', false);
   await a.selectAudience('김민준', true);
   await a.postOffer('120000', '구매');
-  await expect(a.page.getByRole('group', { name: /^내 조건 구매 · 원화 ₩120,000/ })).toBeVisible();
+  await expect(a.page.getByRole('group', {
+    name: /^내 조건(?: 일촌 \d+명에게 보내는 중이에요| 고른 일촌에게 모두 보냈어요)? ₩120,000 구매 · 원화 · /,
+  })).toBeVisible();
   await a.openReceived('김민준');
   await a.chat('화면 시험 대화 한 줄');
   await a.openReceive();
@@ -56,9 +60,9 @@ test('DEMO-TRADE-REOPEN 다시 열린 받을 곳 시트에서 새 주소 입력'
   for (const tag of ['R6c-first', 'R6c-second']) {
     await a.openReceive();
     await a.input('받을 금액', '10000');
-    await a.input('받을 주소', paymentAddress(tag));
+    await a.input('비트코인 받을 곳', paymentAddress(tag));
     await a.page.goBack();
-    await expect(a.field('받을 주소')).toHaveCount(0);
+    await expect(a.field('비트코인 받을 곳')).toHaveCount(0);
   }
 });
 
@@ -88,7 +92,7 @@ test('FAULT-TABS 같은 프로필 두 탭 잠금', async ({ profile }) => {
   await a.openTab();
   await a.evidence('두번째탭');
   await expect(a.page.getByRole('heading', { name: /다른.*(탭|창)|한.*탭/ })).toBeVisible();
-  await expect(a.field('PIN 6자리')).toBeHidden();
+  await expect(a.button('1')).toBeHidden();
   await first.close();
   await a.reload();
   await a.unlock(pin);
