@@ -217,6 +217,8 @@ The phone-only prompt does not appear on localhost, so you can develop in a desk
 
 ## Scripts
 
+For a focused test, the CI sequence, and what to include in a pull request, see [Testing ilchon](TESTING.md).
+
 `pnpm check` (`scripts/check-all.sh`, the one place that lists the steps) runs the steps in this order, with no network (the same as CI, which also runs `pnpm build`). It prints each step's time at the end and stops at the first failure with that step's exit code. Fast checks come first and the slow ones (`check:boot`, `check:guard`, `check:engine`) come last, so the table below is by topic, not by run order:
 
 | Command | What it checks |
