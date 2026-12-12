@@ -137,7 +137,11 @@ final class _InstallGuidanceScreenState extends State<InstallGuidanceScreen> {
     final selectableLink = SelectableRegion(
       focusNode: _linkFocus,
       selectionControls: emptyTextSelectionControls,
-      child: Text(link, textAlign: TextAlign.center, style: theme.text.body1.copyWith(color: theme.colors.text)),
+      child: Text(
+        link,
+        textAlign: TextAlign.center,
+        style: theme.text.body1.copyWith(color: theme.colors.text),
+      ),
     );
     final brandHeader = <Widget>[
       Align(
@@ -153,10 +157,7 @@ final class _InstallGuidanceScreenState extends State<InstallGuidanceScreen> {
           ...brandHeader,
           _Body(l10n.installAndroidBody),
           const SizedBox(height: IlchonSpace.space16),
-          if (onInstall == null) ...[
-            _Body(l10n.installManualStepsPrimary),
-            const SizedBox(height: IlchonSpace.space8),
-          ],
+          if (onInstall == null) ...[_Body(l10n.installManualStepsPrimary), const SizedBox(height: IlchonSpace.space8)],
           Text(l10n.installAndroidManual, style: dim),
         ],
         footer: [

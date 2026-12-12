@@ -184,7 +184,13 @@ void main() {
     testWidgets('pin and words kinds show no clear button', (tester) async {
       for (final kind in [IlchonTextFieldKind.pin, IlchonTextFieldKind.words]) {
         await tester.pumpWidget(
-          host(IlchonTextField(label: '입력', kind: kind, controller: TextEditingController(text: '1'))),
+          host(
+            IlchonTextField(
+              label: '입력',
+              kind: kind,
+              controller: TextEditingController(text: '1'),
+            ),
+          ),
         );
         expect(find.byTooltip('지우기'), findsNothing, reason: '$kind');
       }

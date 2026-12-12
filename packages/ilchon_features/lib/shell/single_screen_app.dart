@@ -8,13 +8,7 @@ import 'theme_controller.dart';
 /// An app that shows one screen under the design theme and nothing else: the shape of every screen that
 /// stands in place of the app.
 final class SingleScreenApp extends StatelessWidget {
-  const SingleScreenApp({
-    super.key,
-    required this.pageKey,
-    required this.child,
-    this.themeController,
-    this.locale,
-  });
+  const SingleScreenApp({super.key, required this.pageKey, required this.child, this.themeController, this.locale});
 
   final String pageKey;
   final Widget child;

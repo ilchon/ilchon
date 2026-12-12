@@ -540,10 +540,7 @@ final class _LockViewState extends State<_LockView> {
                     ),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: IlchonSpace.page,
-                          vertical: IlchonSpace.space8,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.page, vertical: IlchonSpace.space8),
                         child: IlchonPinPad(
                           title: _step == 1 ? l10n.pinSetupStep1Title : l10n.pinSetupStep2Title,
                           subtitle: _step == 1 && _lastReportedProblem == null ? l10n.lockLockScope : null,
@@ -629,7 +626,10 @@ final class _LeaveConfirm extends StatelessWidget {
             child: Semantics(
               button: true,
               label: cancelLabel,
-              child: GestureDetector(onTap: onCancel, child: ColoredBox(color: colors.backdrop)),
+              child: GestureDetector(
+                onTap: onCancel,
+                child: ColoredBox(color: colors.backdrop),
+              ),
             ),
           ),
           Center(

@@ -433,8 +433,14 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
   @override
   Future<bool> remove(PeerId peer) async {
     if (_disposed || !_isContact(peer)) return false;
-    _contacts.set([for (final c in _contacts.current) if (c.peer != peer) c]);
-    _contactOffers.set([for (final o in _contactOffers.current) if (o.peer != peer) o]);
+    _contacts.set([
+      for (final c in _contacts.current)
+        if (c.peer != peer) c,
+    ]);
+    _contactOffers.set([
+      for (final o in _contactOffers.current)
+        if (o.peer != peer) o,
+    ]);
     _audience.set({..._audience.current}..remove(peer));
     _rooms.remove(peer);
     _tradeSelections.remove(peer);

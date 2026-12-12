@@ -59,13 +59,7 @@ Future<void> runIlchon(
         showApp: showApp,
         themeController: themeController,
       )
-    : _runIlchon(
-        buildKind,
-        push: push,
-        showApp: showApp,
-        demoForClock: _demoPorts,
-        theme: themeController,
-      );
+    : _runIlchon(buildKind, push: push, showApp: showApp, demoForClock: _demoPorts, theme: themeController);
 
 /// Starts the deployment build through an entry point the compiler can tree-shake independently.
 Future<void> runDeployIlchon({
