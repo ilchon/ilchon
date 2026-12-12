@@ -2309,6 +2309,7 @@ final class _Step {
 
   Future<void> finishEffects() async {
     final ack = <String>{};
+    final latePublications = <(String, String)>{};
     for (final effect in effects) {
       final room = effect['room_id'] as String?;
       switch (effect['type']) {
@@ -2336,6 +2337,9 @@ final class _Step {
               );
             }
             if (next == 'published' && own['obligation_id'] is String) ack.add(own['obligation_id']! as String);
+          } else if (effect['type'] == 'own_published' && room != null) {
+            // Secondary replication can finish after the local receipt's retention window.
+            latePublications.add((room, effect['app_event_id']! as String));
           }
         case 'room_changed':
           if (room != null) (meta['epoch_since']! as JsonMap)[room] = epochTimes[room] ?? host._now ~/ 1000;
@@ -2347,6 +2351,16 @@ final class _Step {
           }
         case 'room_removed':
           if (room != null) removedRooms.add(room);
+      }
+    }
+    if (latePublications.isNotEmpty) {
+      for (final o in _maps(await host._call('obligations'))) {
+        if (o['kind'] == 'app' &&
+            o['complete'] == true &&
+            latePublications.contains((o['room_id'], o['app_event_id'])) &&
+            _maps(o['targets']).any((target) => target['status'] == 'accepted')) {
+          ack.add(o['id']! as String);
+        }
       }
     }
     if (ack.isNotEmpty) await host._call('app_published_ack', {'event_ids': ack.toList()});
