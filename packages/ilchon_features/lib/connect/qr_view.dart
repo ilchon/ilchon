@@ -15,12 +15,8 @@ final class QrView extends StatelessWidget {
   final String? semanticLabel;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: semanticLabel,
-    image: true,
-    excludeSemantics: true,
-    child: _image(),
-  );
+  Widget build(BuildContext context) =>
+      Semantics(label: semanticLabel, image: true, excludeSemantics: true, child: _image());
 
   Widget _image() => FittedBox(
     fit: BoxFit.scaleDown,

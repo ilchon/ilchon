@@ -75,7 +75,8 @@ final class _FakeCore implements IlchonCore {
            entries: entries,
            theirOffer: theirOffer,
            myOffer: myOffer,
-           basis: basis ??
+           basis:
+               basis ??
                (!selectTheirs || theirOffer == null
                    ? null
                    : (offer: theirOffer, mySide: Side.buy, paymentAvailable: true)),
@@ -440,7 +441,13 @@ void main() {
     final drafts = RoomDrafts();
     final pending = Completer<void>();
     final core = _FakeCore([])..sending = pending;
-    await _host(tester, core, RoomScreen(dispatch: (_) {}), peerFocus: focus, drafts: drafts);
+    await _host(
+      tester,
+      core,
+      RoomScreen(dispatch: (_) {}),
+      peerFocus: focus,
+      drafts: drafts,
+    );
     expect(find.text(_l10n.roomDraftHint), findsOneWidget);
     final input = tester.widget<EditableText>(_field(0));
     expect(input.minLines, 1);

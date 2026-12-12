@@ -6,7 +6,6 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/connect/connect_screen.dart';
 import 'package:ilchon_features/connect/qr_view.dart';
-import 'package:ilchon_features/contacts/contact_renaming.dart';
 import 'package:ilchon_features/contacts/contact_sheet.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
 import 'package:ilchon_features/ilchon_features.dart';

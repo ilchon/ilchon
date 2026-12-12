@@ -70,8 +70,9 @@ final class _DoneViewState extends State<_DoneView> {
   String? _problemText(AppLocalizations l10n, DoneViewModel model) => switch (model.problem) {
     null => null,
     DoneProblem.notPositive => l10n.roomDoneErrPositive,
-    DoneProblem.tooMuch when model.deductsMine =>
-      l10n.roomDoneErrTooMuch(formatMoney(model.remaining!.minor, model.currency)),
+    DoneProblem.tooMuch when model.deductsMine => l10n.roomDoneErrTooMuch(
+      formatMoney(model.remaining!.minor, model.currency),
+    ),
     DoneProblem.tooMuch => l10n.roomTradableShort(formatMoney(model.remaining!.minor, model.currency)),
     DoneProblem.failed => l10n.roomDoneFailed,
   };

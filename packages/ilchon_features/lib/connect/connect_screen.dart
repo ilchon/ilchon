@@ -433,11 +433,7 @@ final class _ShowingState extends State<_Showing> {
               Center(
                 child: encode == null
                     ? Text(view.payload, style: theme.text.body3.copyWith(color: colors.text))
-                    : QrView(
-                        modules: encode(view.payload),
-                        size: 240,
-                        semanticLabel: l10n.connectMyQrImageLabel,
-                      ),
+                    : QrView(modules: encode(view.payload), size: 240, semanticLabel: l10n.connectMyQrImageLabel),
               ),
               const SizedBox(height: IlchonSpace.space8),
               Center(child: ContactBadge(label: l10n.connectRotatesIn(seconds))),
