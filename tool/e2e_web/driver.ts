@@ -216,6 +216,7 @@ export class Profile {
   }
   async submitCode(code: string) {
     await this.button('코드 직접 입력하기').click();
+    await this.waitForStableBox(this.field('상대 코드'));
     await this.input('상대 코드', code);
     await this.button('일촌 추가').click();
   }
