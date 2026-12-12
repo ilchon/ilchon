@@ -13,18 +13,19 @@ import 'build_kind.dart';
 @JS('navigator.standalone')
 external JSBoolean? get _navigatorStandalone;
 
+/// Returns the actual install state on entry, or null when the gate blocks entry.
 /// [loadQrEncode] is called only for the phone-only screen, which shows the page as a QR to scan with the phone.
 /// [themeController] draws the guidance in the appearance the person chose.
-Future<bool> passInstallGate(
+Future<InstallState?> passInstallGate(
   BuildKind buildKind,
   Uri page, {
   Future<QrEncode?> Function()? loadQrEncode,
   IlchonThemeController? themeController,
 }) async {
-  final installed = resolveInstallState((
+  final state = resolveInstallState((
     displayMode: web.window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'browser',
     navigatorStandalone: _navigatorStandalone?.toDart ?? false,
-  )).installed;
+  ));
   final build = switch (buildKind) {
     BuildKind.deploy => InstallBuild.deploy,
     BuildKind.test => InstallBuild.test,
@@ -32,10 +33,10 @@ Future<bool> passInstallGate(
   };
   final override = resolveBuildOverride(
     build: build,
-    installed: installed,
+    installed: state.installed,
     testTokens: build == InstallBuild.test ? page.queryParameters['ilchon_test'] : null,
   );
-  if (override.skipGate || override.installed) return true;
+  if (override.skipGate || override.installed) return state;
 
   final navigator = web.window.navigator;
   final userAgent = navigator.userAgent;
@@ -47,7 +48,7 @@ Future<bool> passInstallGate(
     Platform.desktop when needsPhoneGate(userAgent, touchPoints, page.host) => InstallScreenKind.phoneOnly,
     Platform.desktop => null,
   };
-  if (kind == null) return true;
+  if (kind == null) return state;
 
   final canContinue = kind == InstallScreenKind.iosAddToHome || kind == InstallScreenKind.androidInstall;
   final continued = Completer<void>();
@@ -65,6 +66,7 @@ Future<bool> passInstallGate(
       themeController: themeController,
     ),
   );
-  if (canContinue) await continued.future;
-  return canContinue;
+  if (!canContinue) return null;
+  await continued.future;
+  return state;
 }
