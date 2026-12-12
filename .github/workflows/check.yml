@@ -16,9 +16,11 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -27,12 +29,35 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The Flutter SDK pinned in .fvmrc; `pnpm check` runs the Dart and Flutter checks too (check:dart, check:flutter).
       - uses: kuhnroyal/flutter-fvm-config-action/setup@v3
+      # Build outside the app so its checks never scan the Rust workspace.
+      - name: Prepare the pinned MDK release for Flutter browser tests
+        timeout-minutes: 15
+        working-directory: ${{ runner.temp }}
+        env:
+          FACADE_REV: e6ea9c68445b9997421e87533d9076429c5aa78d
+        run: |
+          set -euo pipefail
+          git init --quiet facade
+          cd facade
+          git fetch --depth 1 https://github.com/ilchon/ilchon-mdk-wasm.git "$FACADE_REV"
+          git checkout --detach "$FACADE_REV"
+          if ! command -v rg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ripgrep
+          fi
+          rustup show
+          cargo install --locked wasm-bindgen-cli --version 0.2.118 --root "$RUNNER_TEMP/wasm-bindgen"
+          export PATH="$RUNNER_TEMP/wasm-bindgen/bin:$PATH"
+          bash tool/build_wasm.sh
+          sha256sum -c dist/release/SHA256SUMS
+          node tests/wasm_smoke.mjs release
       # Typecheck, private matching, currency, translation, key lock, invoice, relay, profile and engine checks. No network needed.
       - run: pnpm check
         env:
           # tool/pinned.sh runs the Dart and Flutter of this SDK; the setup step exports FLUTTER_ROOT.
           # Pub needs the Flutter SDK to resolve `sdk: flutter` packages, which a plain Dart SDK lacks.
           ILCHON_FLUTTER_ROOT: ${{ env.FLUTTER_ROOT }}
+          MDK_FACADE_DIST: ${{ runner.temp }}/facade/dist
       - run: pnpm build
       # scripts/e2e.ts and scripts/smoke-marmot.ts talk to real Nostr relays,
       # so they are run by hand, not in CI.
