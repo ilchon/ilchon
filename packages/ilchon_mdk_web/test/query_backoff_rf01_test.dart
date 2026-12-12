@@ -56,9 +56,17 @@ void main() {
 
   void respond(int socket, Object? subscription, {bool includeEvent = false}) {
     if (includeEvent) {
-      harness.sink.add(['send', socket, ['EVENT', subscription, eventJson]]);
+      harness.sink.add([
+        'send',
+        socket,
+        ['EVENT', subscription, eventJson],
+      ]);
     }
-    harness.sink.add(['send', socket, ['EOSE', subscription]]);
+    harness.sink.add([
+      'send',
+      socket,
+      ['EOSE', subscription],
+    ]);
   }
 
   setUp(() async {
