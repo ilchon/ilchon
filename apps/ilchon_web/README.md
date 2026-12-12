@@ -54,6 +54,28 @@ env NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1 \
 만듭니다. `sw.js`는 앱을 처음 그린 뒤 등록하며, MDK 파일은 앱이 처음 요청할
 때 보관합니다. `--output`으로 출력 경로를 바꿀 수 있습니다.
 
+설치 안내의 시험용 설정은 개발·시험 진입점에서만 읽습니다. 배포 빌드 후 아래 명령으로
+앱의 JavaScript와 Wasm 양쪽에 시험용 문자열이 남지 않았는지 확인합니다.
+이 검사는 앱 진입점만 대상으로 하며 별도 통신 부품의 검증은 포함하지 않습니다.
+
+```sh
+node --input-type=module <<'JS'
+import { readdirSync, readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const files = readdirSync('build/web');
+for (const extension of ['js', 'wasm']) {
+  const matches = files.filter(name => /^main\.dart\.[0-9a-f]+\.(?:js|wasm)$/.test(name) && name.endsWith('.' + extension));
+  assert.equal(matches.length, 1, extension);
+  const bytes = readFileSync('build/web/' + matches[0]);
+  for (const marker of ['ilchon_test', 'nolock', 'NoLock', '__ilchonTest', 'ILCHON_BUILD=dev']) {
+    for (const encoding of ['utf8', 'utf16le']) {
+      assert(!bytes.includes(Buffer.from(marker, encoding)), matches[0] + ' ' + marker);
+    }
+  }
+}
+JS
+```
+
 배포용 빌드는 Flutter 3.50에 고정된 Noto 대체 글꼴 묶음을 처음 한 번 받아
 SHA-256을 확인합니다. `curl`, `shasum`, `unzip`을 사용하며, ZIP은
 `${XDG_CACHE_HOME:-$HOME/.cache}/ilchon/flutter-fallback-fonts/`에 둡니다.
