@@ -8,13 +8,22 @@ import 'theme_controller.dart';
 /// An app that shows one screen under the design theme and nothing else: the shape of every screen that
 /// stands in place of the app.
 final class SingleScreenApp extends StatelessWidget {
-  const SingleScreenApp({super.key, required this.pageKey, required this.child, this.themeController});
+  const SingleScreenApp({
+    super.key,
+    required this.pageKey,
+    required this.child,
+    this.themeController,
+    this.locale,
+  });
 
   final String pageKey;
   final Widget child;
 
   /// The appearance the person chose; null draws the light default.
   final IlchonThemeController? themeController;
+
+  /// The language to show; null follows the device and falls back to Korean.
+  final Locale? locale;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +40,7 @@ final class SingleScreenApp extends StatelessWidget {
     routeInformationParser: const IlchonRouteParser(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    locale: locale,
     themeMode: appearance == IlchonAppearance.dark ? IlchonThemeMode.dark : IlchonThemeMode.light,
   );
 }

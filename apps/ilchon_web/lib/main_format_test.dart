@@ -4,6 +4,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:web/web.dart' as web;
 
 import 'adapters/page_web.dart';
+import 'adapters/theme_pref_web.dart';
 import 'composition_root.dart';
 import 'run_with_crash_screen.dart';
 
@@ -11,9 +12,12 @@ const _probeKey = 'ui:memo';
 const _pauseKey = 'ilchon-e2e-pause-migration';
 
 void main() {
+  final theme = createWebThemeController();
   runWithCrashScreen(
+    themeController: theme,
     start: (showApp) => runDeployIlchon(
       showApp: showApp,
+      themeController: theme,
       domainStorage: (
         target: 2,
         registry: {

@@ -9,6 +9,7 @@ void runWithCrashScreen({
   required Future<void> Function(void Function(Widget) showApp) start,
   required VoidCallback reload,
   required bool logErrors,
+  IlchonThemeController? themeController,
 }) {
   late final Zone appZone;
   var hasCrashed = false;
@@ -19,6 +20,7 @@ void runWithCrashScreen({
       hasCrashed = true;
       final crashApp = SingleScreenApp(
         pageKey: 'crash',
+        themeController: themeController,
         child: CrashScreen(onReload: reload),
       );
       // The zone error handler runs in the parent zone, and a framework error can occur mid-build.

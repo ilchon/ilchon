@@ -1,4 +1,5 @@
 import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_features/contacts/contact_renaming.dart' show contactDeletingOf;
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:ilchon_web/demo/demo_core.dart';
 import 'package:test/test.dart';
@@ -24,6 +25,16 @@ void main() {
     for (final c in restored) {
       expect(core.audience.current[c.peer], isFalse);
     }
+  });
+
+  test('the demo core offers contact deletion, which drops the contact and its audience entry', () async {
+    final deleting = contactDeletingOf(core);
+    expect(deleting, isNotNull);
+    final peer = firstPeer();
+    expect(await deleting!.remove(peer), isTrue);
+    expect(core.contacts.current.map((c) => c.peer), isNot(contains(peer)));
+    expect(core.audience.current.containsKey(peer), isFalse);
+    expect(await deleting.remove(peer), isFalse);
   });
 
   test('demo invoice and onchain request are accepted by the repo parser', () {

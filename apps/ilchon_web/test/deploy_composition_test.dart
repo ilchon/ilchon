@@ -331,6 +331,12 @@ Future<void> _unlock(WidgetTester tester, String pin) async {
 }
 
 void main() {
+  // These tests read the Korean copy; the test device is en-US by default.
+  setUp(() {
+    final dispatcher = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
+    dispatcher.localeTestValue = const Locale('ko');
+    addTearDown(dispatcher.clearLocaleTestValue);
+  });
   testWidgets('a future storage format stops before PIN and preserves the profile', (tester) async {
     final platform = _Platform();
     final lock = MemoryLockStore(platform.vault.kv)..seedSchema(encodeRecord('meta:schema', 2));
@@ -539,6 +545,7 @@ void main() {
     (shell.history as _History).onPopState = shell.controller.onPopState;
     expect(shell.core, isA<RealCore>());
     expect(shell.core, isNot(isA<DemoCore>()));
+    expect(contactDeletingOf(shell.core!), isNotNull);
     final core = shell.core! as RealCore;
     expect(platform.networkPeers, isEmpty);
     expect(shell.qrEncode?.call('QR test'), const [

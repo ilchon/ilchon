@@ -238,6 +238,9 @@ final class SetupLockViewModel extends ChangeNotifier {
 
   SetupLockProblem? get problem => _problem;
 
+  /// Whether the words being locked were typed in to restore a key.
+  bool get restoring => _flow.restored;
+
   /// Checks the two PINs, writes the vault and, when that works, tells the router that setup is done.
   /// Returns whether it worked. The PINs are used for this call only and are not kept.
   Future<bool> submit(String pin, String confirm) async {

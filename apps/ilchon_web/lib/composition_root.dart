@@ -51,9 +51,21 @@ Future<void> runIlchon(
   MessagingNetwork Function(PeerId)? networkForIdentity,
   PushPort? push,
   void Function(Widget) showApp = runApp,
+  IlchonThemeController? themeController,
 }) => buildKind == BuildKind.deploy
-    ? runDeployIlchon(networkForIdentity: networkForIdentity, push: push, showApp: showApp)
-    : _runIlchon(buildKind, push: push, showApp: showApp, demoForClock: _demoPorts);
+    ? runDeployIlchon(
+        networkForIdentity: networkForIdentity,
+        push: push,
+        showApp: showApp,
+        themeController: themeController,
+      )
+    : _runIlchon(
+        buildKind,
+        push: push,
+        showApp: showApp,
+        demoForClock: _demoPorts,
+        theme: themeController,
+      );
 
 /// Starts the deployment build through an entry point the compiler can tree-shake independently.
 Future<void> runDeployIlchon({
@@ -61,12 +73,14 @@ Future<void> runDeployIlchon({
   PushPort? push,
   void Function(Widget) showApp = runApp,
   DomainStorageOptions? domainStorage,
+  IlchonThemeController? themeController,
 }) {
   if (networkForIdentity != null) {
     return _runIlchon(
       BuildKind.deploy,
       push: push,
       showApp: showApp,
+      theme: themeController,
       open: (theme) => _openWebPorts(BuildKind.deploy, domainStorage: domainStorage, themeController: theme),
       networkForIdentity: (peer, _) => networkForIdentity(peer),
     );
@@ -77,6 +91,7 @@ Future<void> runDeployIlchon({
     BuildKind.deploy,
     push: push,
     showApp: showApp,
+    theme: themeController,
     open: (theme) => _openWebPorts(
       BuildKind.deploy,
       domainStorage: domainStorage,
@@ -96,9 +111,10 @@ Future<void> _runIlchon(
   DeployNetworkFactory? networkForIdentity,
   Future<void> Function()? prepareNetwork,
   DemoPorts Function(Clock)? demoForClock,
+  IlchonThemeController? theme,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final themeController = createWebThemeController();
+  final themeController = theme ?? createWebThemeController();
   final preview = buildKind == BuildKind.deploy ? null : await _previewApp(Uri.base, themeController);
   if (preview != null) {
     showApp(preview);

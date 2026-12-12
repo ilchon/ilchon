@@ -9,6 +9,9 @@ import 'package:provider/provider.dart';
 import '../setup/setup_harness.dart';
 import 'nav_harness.dart';
 
+/// Tests read the Korean copy; the test device is en-US by default.
+const _ko = Locale('ko');
+
 final _l10n = lookupAppLocalizations(const Locale('ko'));
 
 /// A router delegate that shows one page in a Navigator without the page-only observer, the way the
@@ -60,6 +63,7 @@ Future<void> _host(
         Provider<Clock>.value(value: h.clock),
       ],
       child: IlchonApp.router(
+        locale: _ko,
         routerDelegate: delegate,
         routeInformationParser: const IlchonRouteParser(),
         routeInformationProvider: history,
@@ -108,7 +112,7 @@ void main() {
       expect(h.events, [const TapOpen(LayerKind.setupWords), const TapOpen(LayerKind.setupRestore)]);
     });
 
-    testWidgets('next without the tick shows the red notice, with the tick it goes on', (tester) async {
+    testWidgets('next stays off until the tick, then goes on', (tester) async {
       final h = await SetupHarness.open();
       await _host(tester, h, (d) => SetupWordsScreen(dispatch: d, copy: (_) async => true));
       for (final word in h.flow.draftNewWords()) {
@@ -116,11 +120,9 @@ void main() {
       }
 
       await _tapText(tester, _l10n.lockNext);
-      expect(find.text(_l10n.lockWordsCheckRequired), findsOneWidget);
       expect(h.events, isEmpty);
 
       await _tapText(tester, _l10n.lockWordsSaved);
-      expect(find.text(_l10n.lockWordsCheckRequired), findsNothing);
       await _tapText(tester, _l10n.lockNext);
       expect(h.events, [const TapOpen(LayerKind.setupLock)]);
     });
@@ -184,6 +186,17 @@ void main() {
       expect(h.events, isEmpty);
     });
 
+    testWidgets('a weak PIN is refused on the first step', (tester) async {
+      final h = await openLock(tester);
+
+      await _enterPin(tester, '111111');
+
+      expect(find.text(_l10n.lockErrWeakPin), findsOneWidget);
+      expect(find.text(_l10n.pinStepProgress(1)), findsOneWidget);
+      expect(tester.widget<IlchonPinPad>(find.byType(IlchonPinPad)).pin, isEmpty);
+      expect(h.events, isEmpty);
+    });
+
     testWidgets('back from confirmation restarts PIN entry and keeps the words', (tester) async {
       final h = await openLock(tester);
       await _enterPin(tester, goodPin);
@@ -195,8 +208,25 @@ void main() {
       expect(tester.widget<IlchonPinPad>(find.byType(IlchonPinPad)).pin, isEmpty);
       expect(h.flow.hasWords, isTrue);
       expect(h.events, isEmpty);
+    });
+
+    testWidgets('back on the first step asks before it drops the words', (tester) async {
+      final h = await openLock(tester);
 
       await tester.tap(find.byTooltip(_l10n.lockBack));
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.setupLeaveDiscardTitle), findsOneWidget);
+      expect(find.text(_l10n.setupLeaveDiscardWordsBody), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(IlchonButton, _l10n.uiCancel));
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.setupLeaveDiscardTitle), findsNothing);
+      expect(h.flow.hasWords, isTrue);
+      expect(h.events, isEmpty);
+
+      await tester.tap(find.byTooltip(_l10n.lockBack));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(IlchonButton, _l10n.uiBack));
       await tester.pumpAndSettle();
       expect(h.flow.hasWords, isFalse);
       expect(h.events, [const Close(LayerKind.setupLock)]);

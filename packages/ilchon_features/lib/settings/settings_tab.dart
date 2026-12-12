@@ -69,13 +69,6 @@ final class _SettingsView extends StatelessWidget {
     final colors = theme.colors;
     final isDark = isDarkAppearance(context);
     final back = onBack;
-    final limits = [
-      l10n.settingsLimit1,
-      l10n.settingsLimit2,
-      l10n.settingsLimit3,
-      l10n.settingsLimit4,
-      l10n.settingsLimit5,
-    ];
     Widget icon(IlchonIconKind kind) => IlchonIcon(kind, size: IlchonSpace.space20, color: colors.textDim);
     return ColoredBox(
       color: colors.homeBg,
@@ -116,19 +109,6 @@ final class _SettingsView extends StatelessWidget {
                       IlchonSpace.space32,
                     ),
                     children: [
-                      IlchonCard(
-                        color: colors.surfaceMuted,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
-                            const SizedBox(width: IlchonSpace.space8),
-                            Expanded(
-                              child: Text(l10n.shellBanner, style: theme.text.body2.copyWith(color: colors.text)),
-                            ),
-                          ],
-                        ),
-                      ),
                       _Section(l10n.settingsSecDisplay),
                       IlchonButtonGroup(
                         children: [
@@ -138,31 +118,6 @@ final class _SettingsView extends StatelessWidget {
                             valueText: isDark ? l10n.settingsThemeDark : l10n.settingsThemeLight,
                             showChevron: true,
                             onTap: () => dispatch(const TapOpen(LayerKind.themeSheet)),
-                          ),
-                        ],
-                      ),
-                      _Section(l10n.settingsSecKey),
-                      IlchonButtonGroup(
-                        children: [
-                          ViewStreamBuilder<MeView?>(
-                            stream: model.core.me,
-                            builder: (context, me) => IlchonGroupRow(
-                              title: l10n.settingsNpub,
-                              subtitle: me?.npub,
-                              leading: icon(IlchonIconKind.key),
-                              trailing: icon(IlchonIconKind.copy),
-                              onTap: me == null ? null : () => _toast(context, model.copyNpub(me.npub)),
-                            ),
-                          ),
-                          ViewStreamBuilder<int>(
-                            stream: model.core.openRelays,
-                            builder: (context, count) => IlchonGroupRow(
-                              title: l10n.settingsRelayCount,
-                              subtitle: count > 0
-                                  ? l10n.settingsRelayStatusConnected
-                                  : l10n.settingsRelayStatusConnecting,
-                              trailing: Text('$count', style: theme.text.body1Numeric.copyWith(color: colors.text)),
-                            ),
                           ),
                         ],
                       ),
@@ -214,6 +169,27 @@ final class _SettingsView extends StatelessWidget {
                           ],
                         ),
                       ),
+                      _Section(l10n.settingsSecKey),
+                      IlchonButtonGroup(
+                        children: [
+                          ViewStreamBuilder<MeView?>(
+                            stream: model.core.me,
+                            builder: (context, me) => _KeyRow(
+                              npub: me?.npub,
+                              icon: icon(IlchonIconKind.key),
+                              onCopy: me == null ? null : () => _toast(context, model.copyNpub(me.npub)),
+                            ),
+                          ),
+                          ViewStreamBuilder<int>(
+                            stream: model.core.openRelays,
+                            builder: (context, count) => IlchonGroupRow(
+                              title: count > 0 ? l10n.settingsRelayStatusConnected : l10n.settingsRelayStatusConnecting,
+                              subtitle: l10n.settingsRelayCount,
+                              trailing: Text('$count', style: theme.text.body1Numeric.copyWith(color: colors.text)),
+                            ),
+                          ),
+                        ],
+                      ),
                       _Section(l10n.settingsSecSupport),
                       IlchonCard(
                         color: colors.homeSurface,
@@ -233,27 +209,11 @@ final class _SettingsView extends StatelessWidget {
                       _Section(l10n.settingsSecAbout),
                       IlchonCard(
                         color: colors.homeSurface,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              '${l10n.lockAppName} · ${l10n.settingsSupportVersion(_appVersion)}',
-                              style: theme.text.body1.copyWith(color: colors.text),
-                            ),
-                            const SizedBox(height: IlchonSpace.space12),
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                l10n.settingsLimitsTitle,
-                                style: theme.text.heading4.copyWith(color: colors.text),
-                              ),
-                            ),
-                            for (final line in limits)
-                              Padding(
-                                padding: const EdgeInsets.only(top: IlchonSpace.space8),
-                                child: Text(line, style: theme.text.body2.copyWith(color: colors.textDim)),
-                              ),
-                          ],
+                        child: Text(
+                          _appVersion == 'dev'
+                              ? l10n.lockAppName
+                              : '${l10n.lockAppName} · ${l10n.settingsSupportVersion(_appVersion)}',
+                          style: theme.text.body1.copyWith(color: colors.text),
                         ),
                       ),
                       _Section(l10n.settingsSecDanger),
@@ -276,6 +236,54 @@ final class _SettingsView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// My npub, shortened until the person asks to see all of it; tapping the row copies the full key.
+final class _KeyRow extends StatefulWidget {
+  const _KeyRow({required this.npub, required this.icon, required this.onCopy});
+
+  final String? npub;
+  final Widget icon;
+  final VoidCallback? onCopy;
+
+  @override
+  State<_KeyRow> createState() => _KeyRowState();
+}
+
+final class _KeyRowState extends State<_KeyRow> {
+  bool _revealed = false;
+
+  static String _shorten(String npub) =>
+      npub.length <= 20 ? npub : '${npub.substring(0, 12)}…${npub.substring(npub.length - 6)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = IlchonTheme.of(context).colors;
+    final npub = widget.npub;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IlchonGroupRow(
+          title: l10n.settingsNpub,
+          subtitle: npub == null ? null : (_revealed ? npub : _shorten(npub)),
+          leading: widget.icon,
+          trailing: IlchonIcon(IlchonIconKind.copy, size: IlchonSpace.space20, color: colors.textDim),
+          onTap: widget.onCopy,
+        ),
+        if (npub != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: IlchonButton(
+              label: _revealed ? l10n.settingsHideKey : l10n.settingsRevealKey,
+              variant: IlchonButtonVariant.text,
+              expand: false,
+              onPressed: () => setState(() => _revealed = !_revealed),
+            ),
+          ),
+      ],
     );
   }
 }

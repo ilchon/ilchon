@@ -12,6 +12,9 @@ import 'package:ilchon_features/settings/theme_sheet.dart';
 import 'package:ilchon_features/settings/words_sheet.dart';
 import 'package:provider/provider.dart';
 
+/// Tests read the Korean copy; the test device is en-US by default.
+const _ko = Locale('ko');
+
 final _l10n = lookupAppLocalizations(const Locale('ko'));
 
 final class _Stream<T> implements ViewStream<T> {
@@ -118,6 +121,7 @@ Future<void> _host(WidgetTester tester, _FakeCore core, Widget child, {IlchonThe
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final app = IlchonApp.router(
+    locale: _ko,
     routerDelegate: _Delegate(child),
     routeInformationParser: const IlchonRouteParser(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -198,13 +202,44 @@ void main() {
     final core = _FakeCore();
     final events = <NavEvent>[];
     await _host(tester, core, SettingsTab(dispatch: events.add, copy: (_) async => true));
-    expect(find.text(_l10n.shellBanner), findsOneWidget);
+    expect(find.text(_l10n.shellBanner), findsNothing);
+    expect(find.text(_l10n.settingsLimitsTitle), findsNothing);
     await tester.tap(find.text(_l10n.settingsSecretWords));
     await tester.scrollUntilVisible(find.text(_l10n.settingsReset), 300);
     await tester.ensureVisible(find.text(_l10n.settingsReset));
     await tester.pumpAndSettle();
     await tester.tap(find.text(_l10n.settingsReset));
     expect(events, [const TapOpen(LayerKind.wordsSheet), const TapOpen(LayerKind.confirmDialog)]);
+  });
+
+  testWidgets('the key shows shortened until the person asks to see all of it', (tester) async {
+    const npub = 'npub1abcdefghijklmnopqrstuvwxyz0123456789';
+    final core = _FakeCore()..meStream.set(const MeView(pubkey: PeerId('aa'), npub: npub));
+    await _host(tester, core, SettingsTab(dispatch: (_) {}, copy: (_) async => true));
+    await tester.scrollUntilVisible(find.text(_l10n.settingsRevealKey), 200);
+    await tester.pumpAndSettle();
+
+    expect(find.text(npub), findsNothing);
+    expect(find.text('npub1abcdefg…456789'), findsOneWidget);
+
+    await tester.tap(find.text(_l10n.settingsRevealKey));
+    await tester.pumpAndSettle();
+    expect(find.text(npub), findsOneWidget);
+    expect(find.text(_l10n.settingsHideKey), findsOneWidget);
+
+    await tester.tap(find.text(_l10n.settingsHideKey));
+    await tester.pumpAndSettle();
+    expect(find.text(npub), findsNothing);
+  });
+
+  testWidgets('a build without a version shows only the app name', (tester) async {
+    final core = _FakeCore();
+    await _host(tester, core, SettingsTab(dispatch: (_) {}, copy: (_) async => true));
+    await tester.scrollUntilVisible(find.text(_l10n.settingsReset), 300);
+    await tester.pumpAndSettle();
+
+    expect(find.text(_l10n.lockAppName), findsWidgets);
+    expect(find.textContaining('dev'), findsNothing);
   });
 
   testWidgets('app settings has a back button and opens the theme picker', (tester) async {
@@ -276,10 +311,10 @@ void main() {
   });
 
   testWidgets('the two new start failures show their own text', (tester) async {
-    await tester.pumpWidget(const StartFailedApp(failure: StartFailure.storeNewer));
+    await tester.pumpWidget(const StartFailedApp(locale: _ko, failure: StartFailure.storeNewer));
     await tester.pumpAndSettle();
     expect(find.textContaining(_l10n.shellStoreNewerTitle), findsOneWidget);
-    await tester.pumpWidget(const StartFailedApp(failure: StartFailure.replaced));
+    await tester.pumpWidget(const StartFailedApp(locale: _ko, failure: StartFailure.replaced));
     await tester.pumpAndSettle();
     expect(find.textContaining(_l10n.shellReplacedTitle), findsOneWidget);
   });

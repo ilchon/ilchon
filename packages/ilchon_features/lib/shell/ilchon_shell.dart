@@ -57,6 +57,7 @@ final class IlchonShell extends StatefulWidget {
     this.online,
     this.rates = const ReferenceRates.none(),
     this.themeController,
+    this.locale,
   });
 
   final SetupFlow flow;
@@ -83,6 +84,9 @@ final class IlchonShell extends StatefulWidget {
 
   /// The appearance the app draws in, which the settings screen changes. Null starts a light one owned by the shell.
   final IlchonThemeController? themeController;
+
+  /// The language to show; null follows the device and falls back to Korean.
+  final Locale? locale;
 
   @override
   State<IlchonShell> createState() => _IlchonShellState();
@@ -127,6 +131,7 @@ final class _IlchonShellState extends State<IlchonShell> {
         routeInformationParser: const IlchonRouteParser(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        locale: widget.locale,
         themeMode: appearance == IlchonAppearance.dark ? IlchonThemeMode.dark : IlchonThemeMode.light,
         builder: (context, child) {
           final cover = ValueListenableBuilder<bool>(
@@ -138,13 +143,7 @@ final class _IlchonShellState extends State<IlchonShell> {
           );
           final online = widget.online;
           if (online == null) return cover;
-          return Stack(
-            fit: StackFit.passthrough,
-            children: [
-              cover,
-              Positioned.fill(child: OfflineBanner(online: online)),
-            ],
-          );
+          return OfflineLayout(online: online, child: cover);
         },
       ),
     ),

@@ -3,6 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 
 void main() {
+  // These tests read the Korean copy; the test device is en-US by default.
+  setUp(() {
+    final dispatcher = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
+    dispatcher.localeTestValue = const Locale('ko');
+    addTearDown(dispatcher.clearLocaleTestValue);
+  });
   testWidgets('single-tab-blocked shows the existing notice and retries through reload', (tester) async {
     var reloads = 0;
     await tester.pumpWidget(SingleTabBlockedApp(onReload: () => reloads++));

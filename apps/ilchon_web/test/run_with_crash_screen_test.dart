@@ -84,6 +84,24 @@ void main() {
     expect(reloads, 1);
   });
 
+  _testWithCrashScreen('the crash screen keeps the chosen dark appearance', (tester) async {
+    final theme = IlchonThemeController(IlchonAppearance.dark);
+    addTearDown(theme.dispose);
+    runWithCrashScreen(
+      reload: () {},
+      logErrors: false,
+      themeController: theme,
+      start: (showApp) async => showApp(const CrashPreviewApp()),
+    );
+    await tester.pumpAndSettle();
+
+    final title = find.text(_l10n.shellCrashTitle);
+    expect(title, findsOneWidget);
+    final crashApp = tester.widget<SingleScreenApp>(find.byType(SingleScreenApp));
+    expect(crashApp.pageKey, 'crash');
+    expect(crashApp.themeController, same(theme));
+  });
+
   _testWithCrashScreen('a platform error is handled without showing its message or stack', (tester) async {
     runWithCrashScreen(reload: () {}, logErrors: false, start: (showApp) async => showApp(_ready));
     await tester.pumpAndSettle();

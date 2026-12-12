@@ -8,6 +8,9 @@ import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import '../setup/setup_harness.dart';
 import 'nav_harness.dart';
 
+/// Tests read the Korean copy; the test device is en-US by default.
+const _ko = Locale('ko');
+
 final _l10n = lookupAppLocalizations(const Locale('ko'));
 
 const _room = 'room-screen';
@@ -30,6 +33,7 @@ Future<void> _pumpShell(
   addTearDown(h.lock.dispose);
   await tester.pumpWidget(
     IlchonShell(
+      locale: _ko,
       flow: h.flow,
       lock: h.lock,
       clock: h.clock,
@@ -138,6 +142,7 @@ void main() {
     await _type(tester, goodPin);
     await tester.pumpWidget(
       SingleScreenApp(
+        locale: _ko,
         pageKey: 'crash',
         child: CrashScreen(onReload: () {}),
       ),
