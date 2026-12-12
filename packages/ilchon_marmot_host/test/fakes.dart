@@ -634,7 +634,12 @@ final class FakeEngine implements FacadeEngine {
   }
 }
 
-final class FakePool implements RelayPool {
+final class FakePool implements RelayPool, RelayReconnect {
+  int wakeCount = 0;
+
+  @override
+  void wakeDisconnectedRelays() => wakeCount++;
+
   final controller = StreamController<RelaySignal>.broadcast(sync: true);
   final open = <String>{};
   final published = <(String, NostrEvent)>[];

@@ -1077,7 +1077,10 @@ final class MarmotNetwork implements MessagingNetwork {
         return;
       }
     }
-    if (signal.kind == LifecycleKind.online) await _step((s) => s.call('connectivity_restored', {'now_ms': _now}));
+    if (signal.kind == LifecycleKind.online) {
+      await _step((s) => s.call('connectivity_restored', {'now_ms': _now}));
+      if (relays case final RelayReconnect pool) pool.wakeDisconnectedRelays();
+    }
     await relays.connect({...writeRelays, for (final room in _rooms) ..._relaysOf(room)});
     await _wake();
   }

@@ -405,6 +405,20 @@ void main() {
     release();
     await pending;
   });
+  test('only network recovery interrupts socket backoff', () async {
+    await r.start();
+    r.lifecycle.controller.add(const LifecycleSignal(LifecycleKind.visible));
+    await r.settle();
+    expect(r.pool.wakeCount, 0);
+    final before = r.factory.calls.length;
+    r.lifecycle.controller.add(const LifecycleSignal(LifecycleKind.online));
+    await r.settle();
+    expect(r.pool.wakeCount, 1);
+    expect(r.factory.calls.skip(before).where((c) => c.$1 == 'connectivity_restored'), hasLength(1));
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    expect(r.pool.wakeCount, 1);
+  });
   test('T-TMR-04 connectivity calls F30 before any EOSE', () async {
     await r.start();
     final before = r.factory.calls.length;

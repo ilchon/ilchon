@@ -22,6 +22,8 @@ await lifecycle.dispose();
 `configuredRelays` is the set of addresses supplied by the application.
 `connect` starts connection attempts. `RelayOpened` signals when a socket is
 ready and the host can install subscriptions, including its catch-up filters.
+`wakeDisconnectedRelays` interrupts pending reconnect delays when the browser
+comes back online. Ordinary calls to `connect` keep those delays intact.
 `close` releases sockets and timers. The pool can be used again by calling
 `connect`.
 
