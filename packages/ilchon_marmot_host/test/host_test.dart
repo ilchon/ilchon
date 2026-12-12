@@ -405,6 +405,26 @@ void main() {
     release();
     await pending;
   });
+  for (final failure in ['connectivity_restored', 'storage', 'wake_plan']) {
+    test('RF-15A a single $failure error during reconnect restores the engine once', () async {
+      await r.start();
+      final before = r.factory.engines.length;
+      if (failure == 'storage') {
+        r.kv.failNextWrite();
+      } else {
+        r.factory.errors[failure] = ['internal'];
+      }
+      r.lifecycle.controller.add(const LifecycleSignal(LifecycleKind.online));
+      await r.settle();
+      final wakesBeforeRetry = failure == 'wake_plan' ? 1 : 0;
+      expect(r.pool.wakeCount, wakesBeforeRetry);
+      expect(r.factory.engines, hasLength(before + 1));
+      r.lifecycle.controller.add(const LifecycleSignal(LifecycleKind.online));
+      await r.settle();
+      expect(r.pool.wakeCount, wakesBeforeRetry + 1);
+      expect(r.factory.engines, hasLength(before + 1));
+    });
+  }
   test('only network recovery interrupts socket backoff', () async {
     await r.start();
     r.lifecycle.controller.add(const LifecycleSignal(LifecycleKind.visible));

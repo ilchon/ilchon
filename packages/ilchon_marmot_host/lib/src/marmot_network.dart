@@ -221,12 +221,14 @@ final class MarmotNetwork implements MessagingNetwork {
 
   Future<void> _backgroundStep(Future<void> Function() action) => _enqueue(() async {
     if (!_running || _stopping) return;
+    // A failed transactional step can already have reopened the saved state.
+    final originalEngine = _engine;
     try {
       await action();
     } on StorageException {
-      await _recover();
+      if (identical(_engine, originalEngine)) await _recover();
     } on _FacadeFailure catch (e) {
-      if (e.code == 'internal' || e.code == 'closed') await _recover();
+      if (identical(_engine, originalEngine) && (e.code == 'internal' || e.code == 'closed')) await _recover();
     } on Object {
       _running = false;
       await relays.close();
