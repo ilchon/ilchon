@@ -10,6 +10,8 @@ dependencies:
     sdk: flutter
   ilchon_core: any
   ilchon_features: any
+  ilchon_marmot_host: any
+  ilchon_mdk_web: any
   web: 1.1.2
 dev_dependencies:
   flutter_test:
@@ -17,3 +19,19 @@ dev_dependencies:
   ilchon_testkit: any
   stream_channel: 2.1.4
   test: 1.32.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Pretendard
+      fonts:
+        - asset: fonts/Pretendard-Regular.woff2
+        - asset: fonts/Pretendard-Bold.woff2
+          weight: 700
+    - family: SpaceGrotesk
+      fonts:
+        - asset: fonts/SpaceGrotesk-Regular.woff2
+        - asset: fonts/SpaceGrotesk-Medium.woff2
+          weight: 500
+        - asset: fonts/SpaceGrotesk-Bold.woff2
+          weight: 700

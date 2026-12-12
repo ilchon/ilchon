@@ -2,7 +2,6 @@
 library;
 
 import 'package:ilchon_core/ilchon_core.dart';
-import 'package:ilchon_core/src/domain/protection/protection.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:test/test.dart';
 

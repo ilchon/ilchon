@@ -170,5 +170,112 @@ final class RelockCancelTimer extends RelockEffect {
 /// The state after an event, and what to do, in order.
 typedef RelockStep = ({RelockState state, List<RelockEffect> effects});
 
+/// A blur this soon after a tap in the page is treated as the app's own system sheet, not leaving.
+const _tapGraceMs = 1000;
+
+/// On return without focus, how long the cover waits before coming off anyway.
+const _focusWait = Duration(milliseconds: 1000);
+
 /// What [event] does to [state] under [conditions].
-RelockStep relockStep(RelockState state, RelockEvent event, RelockConditions conditions) => throw UnimplementedError();
+RelockStep relockStep(RelockState state, RelockEvent event, RelockConditions conditions) {
+  if (state.locked) return (state: state, effects: const []);
+
+  var hiddenAt = state.hiddenAt;
+  var coverAwaitsFocus = state.coverAwaitsFocus;
+  var locked = state.locked;
+  var lastTap = state.lastTap;
+  final timers = Set<RelockTimer>.of(state.timers);
+  final effects = <RelockEffect>[];
+
+  void cancelTimer(RelockTimer timer) {
+    if (timers.remove(timer)) effects.add(RelockCancelTimer(timer));
+  }
+
+  void setTimer(RelockTimer timer, Duration after) {
+    timers.add(timer);
+    effects.add(RelockSetTimer(timer, after));
+  }
+
+  void lockNow() {
+    if (locked) return;
+    locked = true;
+    effects.add(const RelockLock());
+  }
+
+  void softOff() {
+    if (!coverAwaitsFocus || locked || hiddenAt != null || conditions.hidden) return;
+    coverAwaitsFocus = false;
+    cancelTimer(RelockTimer.focus);
+    effects.add(const RelockUncover());
+  }
+
+  switch (event) {
+    case RelockHide():
+      if (conditions.armed) {
+        coverAwaitsFocus = false;
+        cancelTimer(RelockTimer.focus);
+        effects.add(const RelockCover());
+        // A second hide (pagehide after visibilitychange) keeps the first moment and wait.
+        if (hiddenAt == null) {
+          hiddenAt = conditions.now;
+          setTimer(RelockTimer.lock, conditions.lockAfter);
+        }
+      }
+    case RelockShow():
+      if (hiddenAt != null) {
+        cancelTimer(RelockTimer.lock);
+        final awayMs = conditions.now.epochMs - hiddenAt.epochMs;
+        hiddenAt = null;
+        // A negative elapsed time means the wall clock went back, so lock defensively.
+        if (conditions.armed && (awayMs < 0 || awayMs >= conditions.lockAfter.inMilliseconds)) {
+          lockNow();
+          break;
+        }
+      }
+      if (conditions.focused) {
+        coverAwaitsFocus = false;
+        cancelTimer(RelockTimer.focus);
+        effects.add(const RelockUncover());
+      } else {
+        coverAwaitsFocus = true;
+        cancelTimer(RelockTimer.focus);
+        setTimer(RelockTimer.focus, _focusWait);
+      }
+    case RelockBlur():
+      if (hiddenAt == null && !conditions.hidden && conditions.blurCovers && conditions.armed) {
+        final sinceMs = lastTap == null ? null : conditions.now.epochMs - lastTap.epochMs;
+        if (sinceMs == null || sinceMs < 0 || sinceMs >= _tapGraceMs) {
+          coverAwaitsFocus = true;
+          effects.add(const RelockCover());
+        }
+      }
+    case RelockFocus():
+      softOff();
+    case RelockTap(:final handsOff):
+      lastTap = handsOff ? null : conditions.now;
+      softOff();
+    case RelockTouch():
+      softOff();
+    case RelockTimerFired(:final timer):
+      // Ignore a stale notification for a timer that was already cancelled or never set.
+      if (timers.remove(timer)) {
+        switch (timer) {
+          case RelockTimer.lock:
+            if (conditions.hidden && conditions.armed) lockNow();
+          case RelockTimer.focus:
+            softOff();
+        }
+      }
+  }
+
+  return (
+    state: RelockState(
+      hiddenAt: hiddenAt,
+      coverAwaitsFocus: coverAwaitsFocus,
+      locked: locked,
+      lastTap: lastTap,
+      timers: Set.unmodifiable(timers),
+    ),
+    effects: List.unmodifiable(effects),
+  );
+}

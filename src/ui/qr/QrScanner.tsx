@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Scanner from 'qr-scanner'
 import './qr.css'
-import { cameraContext, cameraReason, type CameraReason } from './camera-reason'
+import { cameraContext, cameraReason, type CameraReason } from '../../../core_js/src/qr/camera-reason'
 
 export interface QrScannerProps {
   active: boolean

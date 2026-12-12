@@ -3,7 +3,7 @@
   { "url": "https://price.example.com/v1/btc.json", "hash": "00000002", "size": 1, "urlHashed": false },
   { "url": "https://wallet.example.com/.well-known/lnurlp/alice", "hash": "00000003", "size": 1, "urlHashed": false },
   { "url": "https://profiles.example.com/icons/avatar.png", "hash": "00000004", "size": 1, "urlHashed": true },
-  { "url": "https://mdk.example.com/ilchon_mdk_facade.0a0a0a0a.js", "hash": "0a0a0a0a", "size": 1, "urlHashed": true },
+  { "url": "https://mdk.example.com/ilchon_mdk_wasm.0a0a0a0a.js", "hash": "0a0a0a0a", "size": 1, "urlHashed": true },
   { "url": "//cdn.example.com/lib.js", "hash": "00000005", "size": 1, "urlHashed": false },
   { "url": "\\\\cdn.example.com\\lib.js", "hash": "00000006", "size": 1, "urlHashed": false },
   { "url": "data:text/javascript,void0", "hash": "00000007", "size": 1, "urlHashed": false },

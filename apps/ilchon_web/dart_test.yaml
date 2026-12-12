@@ -1,0 +1,6 @@
+# Tests tagged `web` also run in a real browser, compiled to JavaScript and to Wasm:
+#   flutter test --platform chrome -t web test/test_realtime
+#   flutter test --platform chrome --wasm -t web test/test_realtime
+tags:
+  web:
+    description: The core_js boundary through the real bundle, identical under dart2js and dart2wasm.

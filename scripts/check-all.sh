@@ -17,6 +17,9 @@ STEPS=(
   check:bolt11
   check:relays
   check:nostr-profile
+  check:kv
+  check:signer
+  check:records
   check:history
   check:i18n
   check:i18n-table

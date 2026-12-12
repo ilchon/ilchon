@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toAsciiDigits } from '../../lib/money'
-import { normalizeWords, wordProblems } from '../../lib/seed'
+import { normalizeWords, wordProblems } from '../../../core_js/src/seed'
 
 /**
  * Error code from an engine action -> i18n key in the 'lock' namespace. The codes

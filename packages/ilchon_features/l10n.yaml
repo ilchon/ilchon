@@ -1,0 +1,7 @@
+arb-dir: lib/l10n
+template-arb-file: app_ko.arb
+output-dir: lib/l10n/generated
+use-escaping: true
+required-resource-attributes: true
+# gen-l10n still emits the delegates from flutter_localizations, which the decoupled Material and Cupertino packages deprecate.
+header: "// ignore_for_file: deprecated_member_use"

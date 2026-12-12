@@ -15,3 +15,11 @@ final next = entropy.bytes(16); // the bytes after them: calls share one stream,
 
 `SeededEntropy` is repeatable, not random: use it only in tests. The vector helpers (`VectorFile` and
 its cases) are also exported from this library.
+
+## Virtual time
+
+`VirtualClock(Instant(0))` implements the `Clock` port from `package:ilchon_core/ilchon_core.dart`; its methods are documented in the source.
+
+Suites under `integration_test/` and `test_realtime/` can import
+`lib/src/realtime/wait_until.dart` directly and call
+`await waitUntil(condition, timeout)` to poll against a real-time deadline.

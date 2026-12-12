@@ -1,0 +1,324 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_core/testing.dart';
+import 'package:ilchon_marmot_host/ilchon_marmot_host.dart';
+import 'package:test/test.dart';
+
+import 'fakes.dart';
+import 'host_test.dart' show send;
+
+void main() {
+  late Rig r;
+  setUp(() {
+    r = Rig();
+  });
+  tearDown(() async {
+    await r.dispose();
+  });
+
+  (String, String, JsonMap) groupSubscription(String server) =>
+      r.pool.subscriptions.lastWhere((sub) => sub.$1 == server && (sub.$3['kinds']! as List).contains(445));
+
+  void groupEvent((String, String, JsonMap) sub, int id, int time) {
+    r.pool.emit(RelayReceived(sub.$1, sub.$2, NostrEvent.fromJson(event(id, time: time))));
+  }
+
+  test('storage upgrade preserves the pre-migration compressed snapshot as state.prev', () async {
+    await r.start();
+    await send(r);
+    await r.network.stop();
+    final previous = await r.kv.get('mdk/state');
+    r.factory.commit = '1' * 40;
+    r.fresh();
+    await r.network.start(lockHeld: true);
+    expect(await r.kv.get('mdk/state.prev'), previous);
+  });
+  test('H16 internal command discards facade memory without retrying F18', () async {
+    await r.start();
+    final engines = r.factory.engines.length;
+    r.factory.errors['app_send'] = ['internal'];
+    expect(await send(r), isA<Err<SendReceipt, NetFailure>>());
+    expect(r.factory.engines.length, engines + 1);
+    expect(r.factory.calls.where((c) => c.$1 == 'app_send'), hasLength(1));
+  });
+  test('a storage lock during background recovery stops quietly and permits restart after unlock', () async {
+    final uncaught = <Object>[];
+    r.hostStore = CrashKv(r.kv)
+      ..beforeGet = (_) {
+        if (!r.identity.unlocked) throw const StorageException(StorageFailure.locked);
+      };
+    r.fresh();
+    final started = runZonedGuarded(() => r.network.start(lockHeld: true), (error, stack) => uncaught.add(error));
+    expect(await started, const Ok<void, NetFailure>(null));
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    expect(r.network.status.myOpen, 1);
+
+    r.identity.unlocked = false;
+    r.lifecycle.controller.add(const LifecycleSignal(LifecycleKind.visible));
+    await r.settle();
+    await Future<void>(() {});
+    expect(uncaught, isEmpty);
+    expect(r.network.status.myOpen, 0);
+
+    r.identity.unlocked = true;
+    expect(await r.network.start(lockHeld: true), const Ok<void, NetFailure>(null));
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    expect(r.network.status.myOpen, 1);
+  });
+  test('a failed F34 cannot persist the preceding F15 in the next step', () async {
+    await r.start();
+    const room = RoomId('ab');
+    final before = await r.kv.get('mdk/state');
+    r.factory.errors['commit_refusals_ack'] = ['bad_input'];
+    await expectLater(r.network.forget(room, mintRoomOpTicketForTest()), throwsException);
+
+    await r.network.dropResend(SendReceipt(hexId(90)));
+    expect(await r.kv.get('mdk/state'), before);
+    expect((await r.network.rooms()).map((entry) => entry.id), [room]);
+  });
+
+  test('state corruption never deletes the saved snapshot or falls through to subscriptions', () async {
+    await r.start();
+    await r.network.stop();
+    final state = await r.kv.get('mdk/state');
+    r.factory.errors['open'] = ['state_corrupt'];
+    r.fresh();
+    expect(await r.network.start(lockHeld: true), const Err<void, NetFailure>(NetFailure.storageCorrupt));
+    expect(await r.kv.get('mdk/state'), state);
+    expect(r.pool.published, isEmpty);
+  });
+  test('R-REV admission outside an engine step rejects a foreign write token', () async {
+    await r.start();
+    await r.kv.write([Put(wtokenKey, Uint8List.fromList(List.filled(16, 7)))]);
+    r.pool.emit(RelayReceived(relay, 'group:ab', NostrEvent.fromJson(event(60))));
+    await r.settle();
+    expect(await r.kv.get('mdk/in/${hexId(60)}'), isNull);
+    expect(r.factory.calls.where((c) => c.$1 == 'ingest'), isEmpty);
+    expect(await r.network.start(lockHeld: true), const Err<void, NetFailure>(NetFailure.reloadRequired));
+  });
+  test('RF-18 pages keep catchup unchanged until the final non-full EOSE page', () async {
+    r.fresh(pageLimit: 2);
+    await r.network.start(lockHeld: true);
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    final first = r.pool.subscriptions.last.$2;
+    r.pool.emit(RelayReceived(relay, first, NostrEvent.fromJson(event(70, time: 300))));
+    r.pool.emit(RelayReceived(relay, first, NostrEvent.fromJson(event(71, time: 200))));
+    await r.settle();
+    expect(((await r.json('mdk/meta'))['catchup']! as JsonMap)['ab'], 0);
+    r.pool.emit(RelayEose(relay, first));
+    await r.settle();
+    final next = r.pool.subscriptions.last;
+    expect(next.$3['until'], 200);
+    expect(r.pool.unsubscriptions, isNot(contains((relay, first))));
+    r.pool.emit(RelayReceived(relay, first, NostrEvent.fromJson(event(73, time: 400))));
+    r.pool.emit(RelayReceived(relay, next.$2, NostrEvent.fromJson(event(72, time: 100))));
+    await r.settle();
+    r.pool.emit(RelayEose(relay, next.$2));
+    await r.settle();
+    expect(((await r.json('mdk/meta'))['catchup']! as JsonMap)['ab'], 400);
+    expect(r.pool.unsubscriptions, contains((relay, next.$2)));
+    expect(r.pool.unsubscriptions, isNot(contains((relay, first))));
+    r.pool.emit(RelayReceived(relay, first, NostrEvent.fromJson(event(74, time: 500))));
+    await r.settle();
+    expect(await r.kv.get('mdk/seen/${hexId(74)}'), isNotNull);
+    expect(((await r.json('mdk/meta'))['catchup']! as JsonMap)['ab'], 500);
+  });
+  test('RF-18 each relay keeps its own page boundary and its unbounded subscription', () async {
+    r.fresh(pageLimit: 2);
+    await r.network.start(lockHeld: true);
+    await r.clock.advance(const Duration(hours: 3));
+    r.pool.emit(const RelayOpened(relay));
+    r.pool.emit(const RelayOpened(relay2));
+    await r.settle();
+    final a = groupSubscription(relay);
+    final b = groupSubscription(relay2);
+    groupEvent(a, 80, 9000);
+    groupEvent(a, 81, 8000);
+    groupEvent(b, 82, 5000);
+    groupEvent(b, 83, 4000);
+    r.pool.emit(RelayEose(relay, a.$2));
+    r.pool.emit(RelayEose(relay2, b.$2));
+    await r.settle();
+
+    final olderA = groupSubscription(relay);
+    final olderB = groupSubscription(relay2);
+    expect(olderA.$3['until'], 8000);
+    expect(olderB.$3['until'], 4000);
+    groupEvent(olderA, 84, 7000);
+    groupEvent(olderB, 85, 3000);
+    r.pool.emit(RelayEose(relay, olderA.$2));
+    r.pool.emit(RelayEose(relay2, olderB.$2));
+    await r.settle();
+
+    expect(await r.kv.get('mdk/seen/${hexId(84)}'), isNotNull);
+    expect(await r.kv.get('mdk/seen/${hexId(85)}'), isNotNull);
+    expect(r.pool.unsubscriptions, containsAll([(relay, olderA.$2), (relay2, olderB.$2)]));
+    expect(r.pool.unsubscriptions, isNot(contains((relay, a.$2))));
+    expect(r.pool.unsubscriptions, isNot(contains((relay2, b.$2))));
+  });
+  test('RF-18 a relay lost before EOSE keeps its older range through catchup and restart', () async {
+    r.fresh(pageLimit: 2);
+    await r.network.start(lockHeld: true);
+    await r.clock.advance(const Duration(hours: 3));
+    r.pool.emit(const RelayOpened(relay));
+    r.pool.emit(const RelayOpened(relay2));
+    await r.settle();
+    final a = groupSubscription(relay);
+    final b = groupSubscription(relay2);
+    groupEvent(a, 80, 9000);
+    groupEvent(a, 81, 8000);
+    groupEvent(b, 82, 7000);
+    r.pool.emit(RelayEose(relay, a.$2));
+    await r.settle();
+
+    final olderA = groupSubscription(relay);
+    expect(olderA.$3['until'], 8000);
+    r.pool.emit(const RelayDisconnected(relay2));
+    r.pool.emit(RelayEose(relay2, b.$2));
+    groupEvent(olderA, 83, 6000);
+    r.pool.emit(RelayEose(relay, olderA.$2));
+    await r.settle();
+    expect(((await r.json('mdk/meta'))['catchup']! as JsonMap)['ab'], 9000);
+
+    await r.network.stop();
+    r.fresh(pageLimit: 2);
+    await r.network.start(lockHeld: true);
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    final restoredA = groupSubscription(relay);
+    expect(restoredA.$3['since'], 5400);
+    r.pool.emit(RelayEose(relay, restoredA.$2));
+    r.pool.emit(const RelayOpened(relay2));
+    await r.settle();
+    final restoredB = groupSubscription(relay2);
+    expect(restoredB.$3['since'], b.$3['since']);
+    expect(restoredB.$3['since']! as int, lessThan(1100));
+    groupEvent(restoredB, 84, 1100);
+    r.pool.emit(RelayEose(relay2, restoredB.$2));
+    await r.settle();
+    expect(await r.kv.get('mdk/seen/${hexId(84)}'), isNotNull);
+    expect(((await r.json('mdk/meta'))['catchup']! as JsonMap)['ab'], 9000);
+  });
+  test('RF-19 a denied relay can retry and disconnect without reopening a healthy relay', () async {
+    await r.start();
+    r.pool.emit(const RelayOpened(relay));
+    r.pool.emit(const RelayOpened(relay2));
+    await r.settle();
+    final a = groupSubscription(relay);
+    final b = groupSubscription(relay2);
+    r.pool.emit(RelayEose(relay, a.$2));
+    r.pool.emit(RelayClosed(relay2, b.$2, 'restricted'));
+    await r.settle();
+
+    await r.clock.advance(const Duration(seconds: 5));
+    await r.settle();
+    final retry = groupSubscription(relay2);
+    expect(retry.$2, isNot(b.$2));
+    expect(groupSubscription(relay), a);
+    r.pool.emit(RelayClosed(relay2, retry.$2, 'restricted'));
+    r.pool.emit(const RelayDisconnected(relay2));
+    await r.settle();
+
+    await r.clock.advance(const Duration(seconds: 15));
+    groupEvent(a, 86, 1100);
+    await r.settle();
+    expect(groupSubscription(relay), a);
+    expect(r.pool.unsubscriptions, isNot(contains((relay, a.$2))));
+    expect(await r.kv.get('mdk/seen/${hexId(86)}'), isNotNull);
+  });
+  test('RF-19 persistent subscription denial becomes stuck then recovers after EOSE', () async {
+    await r.start();
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    final sub = r.pool.subscriptions.last.$2;
+    r.pool.emit(RelayClosed(relay, sub, 'restricted'));
+    await r.settle();
+    expect(r.network.health(const RoomId('ab')), RoomHealth.ok);
+    await r.clock.advance(const Duration(seconds: 5));
+    await r.settle();
+    expect(r.network.health(const RoomId('ab')), RoomHealth.stuck);
+    r.pool.emit(RelayEose(relay, r.pool.subscriptions.last.$2));
+    await r.settle();
+    expect(r.network.health(const RoomId('ab')), RoomHealth.ok);
+    final recovered = r.pool.subscriptions.length;
+    await r.clock.advance(const Duration(seconds: 15));
+    await r.settle();
+    expect(r.pool.subscriptions, hasLength(recovered));
+  });
+  test('rate-limited relay hint extends facade retry without persisting rejection text', () async {
+    await r.start();
+    r.pool.open.add(relay);
+    await send(r);
+    await r.settle();
+    r.pool.emit(RelayOk(relay, hexId(10), false, 'rate-limited: secret', retryAfterMs: 8000));
+    await r.settle();
+    await r.clock.advance(const Duration(milliseconds: 7999));
+    await r.settle();
+    expect(r.pool.published, hasLength(1));
+    await r.clock.advance(const Duration(milliseconds: 1));
+    await r.settle();
+    expect(r.pool.published, hasLength(2));
+  });
+  test('fanout connects to configured lookup relays only for relay lists', () async {
+    const recipient = 'wss://recipient.example';
+    r.fresh(writeRelays: [relay2]);
+    r.factory.initial['obligations'] = [
+      obligation(5, kind: 'welcome', relays: [recipient]),
+      obligation(6, kind: 'relay_list', roomId: null, relays: [relay]),
+    ];
+    await r.network.start(lockHeld: true);
+    expect(r.pool.connections.any((targets) => targets.contains(recipient)), isFalse);
+    expect(r.pool.connections.any((targets) => targets.contains(relay)), isTrue);
+  });
+  test('identity check requires an unknown same-slot event to be newer than our local package', () async {
+    await r.start();
+    r.pool.open.add(relay);
+    final slot = ((await r.json('mdk/meta'))['kp']! as JsonMap)['slot_d']! as String;
+    r.pool.reads.add(
+      RelayRead([
+        NostrEvent.fromJson(
+          event(
+            91,
+            kind: 30443,
+            time: 999,
+            tags: [
+              ['d', slot],
+            ],
+          ),
+        ),
+      ], completed: true),
+    );
+    expect(await r.network.identityUsedElsewhere(since: const Instant(998000)), isFalse);
+    r.pool.reads.add(
+      RelayRead([
+        NostrEvent.fromJson(
+          event(
+            92,
+            kind: 30443,
+            time: 1001,
+            tags: [
+              ['d', slot],
+            ],
+          ),
+        ),
+      ], completed: true),
+    );
+    expect(await r.network.identityUsedElsewhere(since: const Instant(998000)), isTrue);
+  });
+  test('epoch_since uses the confirmed commit timestamp even when its clock is older', () async {
+    final commit = obligation(5, kind: 'commit');
+    (commit['event']! as JsonMap)['created_at'] = 100;
+    r.factory.initial['obligations'] = [commit];
+    await r.start();
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    r.pool.emit(RelayOk(relay, hexId(5), true, ''));
+    await r.settle();
+    expect(((await r.json('mdk/meta'))['epoch_since']! as JsonMap)['ab'], 100);
+  });
+}

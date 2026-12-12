@@ -1,0 +1,245 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_design/ilchon_design.dart';
+import 'package:ilchon_features/ilchon_features.dart';
+import 'package:ilchon_features/l10n/generated/app_localizations.dart';
+import 'package:provider/provider.dart';
+
+import '../setup/setup_harness.dart';
+import 'nav_harness.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('ko'));
+
+/// A router delegate that shows one page in a Navigator without the page-only observer, the way the
+/// lock cover sits above the router's own Navigator.
+final class _CoverDelegate extends RouterDelegate<Object> with ChangeNotifier {
+  _CoverDelegate(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+    pages: [ScreenPage<void>(key: const ValueKey('cover'), child: child, closeLabel: 'close')],
+    onDidRemovePage: (_) {},
+  );
+
+  @override
+  Future<void> setNewRoutePath(Object configuration) async {}
+
+  @override
+  Future<bool> popRoute() async => false;
+}
+
+/// Hosts one first-run screen in IlchonApp, with the flow, lock session and clock provided.
+/// [cover] puts it outside the router's Navigator, which refuses imperative routes such as dialogs.
+Future<void> _host(
+  WidgetTester tester,
+  SetupHarness h,
+  Widget Function(NavDispatch dispatch) screen, {
+  bool cover = false,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final history = FakeHistory();
+  final controller = NavController(history: history, activation: FakeActivation(), clock: h.clock)
+    ..boot(serial: 0, token: null, place: const MemoPlace(), hasIdentity: true);
+  final RouterDelegate<Object> delegate = cover
+      ? _CoverDelegate(screen(h.dispatch))
+      : IlchonRouterDelegate(
+          controller: controller,
+          history: history,
+          screens: ScreenTable(root: (context, tab) => screen(h.dispatch)),
+        );
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        Provider<SetupFlow>.value(value: h.flow),
+        Provider<LockSession>.value(value: h.lock),
+        Provider<Clock>.value(value: h.clock),
+      ],
+      child: IlchonApp.router(
+        routerDelegate: delegate,
+        routeInformationParser: const IlchonRouteParser(),
+        routeInformationProvider: history,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapText(WidgetTester tester, String text) async {
+  await tester.tap(find.text(text));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _type(WidgetTester tester, int field, String text) async {
+  await tester.enterText(find.byType(EditableText).at(field), text);
+  await tester.pumpAndSettle();
+}
+
+String _typed(WidgetTester tester, int field) =>
+    tester.widget<EditableText>(find.byType(EditableText).at(field)).controller.text;
+
+void main() {
+  group('start and words', () {
+    testWidgets('the two paths open the words and restore screens', (tester) async {
+      final h = await SetupHarness.open();
+      await _host(tester, h, (d) => StartScreen(dispatch: d));
+
+      await _tapText(tester, _l10n.lockPathNew);
+      await _tapText(tester, _l10n.lockPathRestore);
+
+      expect(h.events, [const TapOpen(LayerKind.setupWords), const TapOpen(LayerKind.setupRestore)]);
+    });
+
+    testWidgets('next without the tick shows the red notice, with the tick it goes on', (tester) async {
+      final h = await SetupHarness.open();
+      await _host(tester, h, (d) => SetupWordsScreen(dispatch: d, copy: (_) async => true));
+      for (final word in h.flow.draftNewWords()) {
+        expect(find.text(word), findsWidgets);
+      }
+
+      await _tapText(tester, _l10n.lockNext);
+      expect(find.text(_l10n.lockWordsCheckRequired), findsOneWidget);
+      expect(h.events, isEmpty);
+
+      await _tapText(tester, _l10n.lockWordsSaved);
+      expect(find.text(_l10n.lockWordsCheckRequired), findsNothing);
+      await _tapText(tester, _l10n.lockNext);
+      expect(h.events, [const TapOpen(LayerKind.setupLock)]);
+    });
+  });
+
+  group('restore', () {
+    testWidgets('an unlisted word, a short list and a bad checksum are each refused', (tester) async {
+      final h = await SetupHarness.open();
+      await _host(tester, h, (d) => SetupRestoreScreen(dispatch: d));
+
+      await _type(tester, 0, 'zzzzzz abandon');
+      expect(find.text(_l10n.lockRestoreNotInList('1')), findsOneWidget);
+
+      await _type(tester, 0, 'abandon abandon');
+      await _tapText(tester, _l10n.lockNext);
+      expect(find.text(_l10n.lockRestoreCount(2)), findsOneWidget);
+
+      await _type(tester, 0, List.filled(12, 'abandon').join(' '));
+      await _tapText(tester, _l10n.lockNext);
+      expect(find.text(_l10n.lockErrMnemonic), findsOneWidget);
+      expect(h.flow.hasWords, isFalse);
+      expect(h.events, isEmpty);
+    });
+
+    testWidgets('right words are adopted, the field is cleared and the lock screen is next', (tester) async {
+      final h = await SetupHarness.open();
+      await _host(tester, h, (d) => SetupRestoreScreen(dispatch: d));
+
+      await _type(tester, 0, restoreWords());
+      await _tapText(tester, _l10n.lockNext);
+
+      expect(h.flow.hasWords, isTrue);
+      expect(h.events, [const TapOpen(LayerKind.setupLock)]);
+      expect(_typed(tester, 0), isEmpty);
+    });
+  });
+
+  group('lock', () {
+    Future<SetupHarness> openLock(WidgetTester tester) async {
+      final h = await SetupHarness.open();
+      h.flow.draftNewWords();
+      await _host(tester, h, (d) => SetupLockScreen(dispatch: d));
+      return h;
+    }
+
+    testWidgets('PINs that differ show the notice and clear both fields', (tester) async {
+      final h = await openLock(tester);
+
+      await _type(tester, 0, goodPin);
+      await _type(tester, 1, otherPin);
+      await _tapText(tester, _l10n.lockLockAction);
+
+      expect(find.text(_l10n.lockErrPinMismatch), findsOneWidget);
+      expect(_typed(tester, 0), isEmpty);
+      expect(_typed(tester, 1), isEmpty);
+      expect(h.flow.hasWords, isTrue);
+      expect(h.events, isEmpty);
+    });
+
+    testWidgets('matching PINs make the vault, forget the words and send SetupDone', (tester) async {
+      final h = await openLock(tester);
+
+      await _type(tester, 0, goodPin);
+      await _type(tester, 1, goodPin);
+      await _tapText(tester, _l10n.lockLockAction);
+
+      expect(h.flow.hasWords, isFalse);
+      expect(h.lock.state, isA<Unlocked>());
+      expect(h.events, [const SetupDone()]);
+    });
+  });
+
+  group('unlock', () {
+    Future<SetupHarness> openUnlock(WidgetTester tester) async {
+      final h = await SetupHarness.open();
+      await h.lock.create(goodPin, initial: const []);
+      h.lock.lock();
+      await _host(tester, h, (_) => const UnlockScreen(), cover: true);
+      return h;
+    }
+
+    testWidgets('a wrong PIN shows the notice and the right one opens the vault', (tester) async {
+      final h = await openUnlock(tester);
+
+      await _type(tester, 0, otherPin);
+      await _tapText(tester, _l10n.lockUnlock);
+      expect(find.text(_l10n.lockErrWrongPin), findsOneWidget);
+
+      await _type(tester, 0, goodPin);
+      await _tapText(tester, _l10n.lockUnlock);
+      expect(h.lock.state, isA<Unlocked>());
+    });
+
+    testWidgets('five wrong PINs show the countdown and block tries until it ends', (tester) async {
+      final h = await openUnlock(tester);
+      for (var i = 0; i < 5; i++) {
+        await _type(tester, 0, otherPin);
+        await _tapText(tester, _l10n.lockUnlock);
+      }
+      expect(find.text(_l10n.lockErrPinWait('0:30')), findsOneWidget);
+      final seen = h.vault.pinsSeen.length;
+
+      await tester.tap(find.text(_l10n.lockUnlock), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(h.vault.pinsSeen, hasLength(seen));
+
+      await h.clock.advance(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.lockErrPinWait('0:20')), findsOneWidget);
+
+      await h.clock.advance(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.lockErrPinWait('0:00')), findsNothing);
+      expect(find.text(_l10n.lockErrPinWait('0:20')), findsNothing);
+      await _type(tester, 0, goodPin);
+      await _tapText(tester, _l10n.lockUnlock);
+      expect(h.lock.state, isA<Unlocked>());
+    });
+
+    testWidgets('erase everything wipes the device, a failed wipe shows the notice', (tester) async {
+      final h = await openUnlock(tester);
+
+      h.vault.failNext(VaultFailure.resetFailed);
+      await _tapText(tester, _l10n.lockResetLink);
+      await _tapText(tester, _l10n.lockResetConfirm);
+      expect(find.text(_l10n.lockResetFailed), findsOneWidget);
+      expect(h.lock.state, isA<Locked>());
+
+      await _tapText(tester, _l10n.lockResetLink);
+      await _tapText(tester, _l10n.lockResetConfirm);
+      expect(h.lock.state, isA<NoVault>());
+    });
+  });
+}

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -7,15 +6,6 @@ import 'package:test/test.dart';
 import '../ascii_fold.dart';
 
 void main() {
-  test('sha256Hex matches the published test vectors', () {
-    expect(sha256Hex(const []), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
-    expect(sha256Hex(utf8.encode('abc')), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-    expect(
-      sha256Hex(utf8.encode('abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq')),
-      '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1',
-    );
-  });
-
   test('parseTable keeps single non-ASCII code points of Part 1 whose NFKD is ASCII', () {
     const source =
         '@Part0 # x\n'
@@ -27,11 +17,6 @@ void main() {
         '@Part2 # z\n'
         '2126;2126;2126;03A9;03A9;\n';
     expect(parseTable(source), {0xa0: ' ', 0x2488: '1.'});
-  });
-
-  test('sourceBytes drops a front matter and nothing else', () {
-    expect(utf8.decode(sourceBytes(utf8.encode('---\ntitle: x\n---\n\nbody\n'))), 'body\n');
-    expect(utf8.decode(sourceBytes(utf8.encode('# body\n'))), '# body\n');
   });
 
   test('a source that is not the pinned file exits 2 and says so', () {

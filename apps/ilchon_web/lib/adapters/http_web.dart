@@ -7,6 +7,7 @@ import 'package:web/web.dart' as web;
 
 /// 브라우저 Fetch API로 HTTP 조회를 수행한다.
 final class HttpWeb implements HttpPort {
+  /// 브라우저 Fetch 어댑터를 만든다.
   const HttpWeb();
 
   @override
@@ -19,6 +20,7 @@ final class HttpWeb implements HttpPort {
   }) async {
     final controller = web.AbortController();
     int? status;
+    web.ReadableStreamDefaultReader? activeReader;
 
     Future<HttpResult> fetch() async {
       final headers = web.Headers()..set('Accept', 'application/json');
@@ -45,12 +47,18 @@ final class HttpWeb implements HttpPort {
       }
 
       final reader = web.ReadableStreamDefaultReader(body);
+      activeReader = reader;
       final bytes = BytesBuilder(copy: false);
       try {
         while (true) {
           final chunk = await reader.read().toDart;
           if (chunk.done) break;
-          final data = (chunk.value as JSUint8Array).toDart;
+          final raw = chunk.value;
+          if (raw == null || !raw.isA<JSUint8Array>()) {
+            controller.abort();
+            return _result(status: status);
+          }
+          final data = (raw as JSUint8Array).toDart;
           if (maxBytes != null && bytes.length + data.length > maxBytes) {
             controller.abort();
             return _result(status: status, tooLarge: true);
@@ -59,6 +67,7 @@ final class HttpWeb implements HttpPort {
         }
         return _result(status: status, body: bytes.takeBytes());
       } finally {
+        activeReader = null;
         reader.releaseLock();
       }
     }
@@ -67,6 +76,10 @@ final class HttpWeb implements HttpPort {
       return await fetch().timeout(
         timeout,
         onTimeout: () {
+          final reader = activeReader;
+          if (reader != null) {
+            unawaited(reader.cancel().toDart.then((_) {}, onError: (Object _, StackTrace _) {}));
+          }
           controller.abort();
           return _result(status: status, timedOut: true);
         },

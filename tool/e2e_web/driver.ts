@@ -1,0 +1,478 @@
+import { expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { RelayWire } from './wire.mjs';
+
+const tickerResponses: ReadonlyMap<string, object> = new Map<string, object>([
+  ['https://api.upbit.com/v1/ticker?markets=KRW-BTC', [{ trade_price: 100000000 }]],
+  ['https://api.bithumb.com/public/ticker/BTC_KRW', { data: { closing_price: '100000000' } }],
+  ['https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT', { symbol: 'BTCUSDT', price: '80000' }],
+  ['https://api.coinbase.com/v2/prices/BTC-USD/spot', { data: { amount: '80000' } }],
+  ['https://api.kraken.com/0/public/Ticker?pair=XBTUSD', { result: { XXBTZUSD: { c: ['80000', '1'] } } }],
+]);
+
+export async function enableSemantics(page: Page) {
+  await page.waitForFunction(() => document.querySelector('flt-semantics-placeholder, flt-semantics [role]'));
+  const placeholder = page.locator('flt-semantics-placeholder');
+  if (await placeholder.count()) await placeholder.evaluate((element: HTMLElement) => element.click());
+  await expect(page.locator('flt-semantics').first()).toBeAttached();
+}
+
+export class Profile {
+  page!: Page;
+  wire!: RelayWire;
+  readonly crashes: { at: string; method: string }[] = [];
+  databaseWipes = 0;
+  private sequence = 0;
+  readonly errors: string[] = [];
+  readonly groupFrames: {
+    id: string; room: string; group: string; type: string | null; appId: string | null; createdAtS: number; at: number;
+  }[] = [];
+  private writes: Promise<unknown>[] = [];
+  private refusedRelays = new Set<string>();
+  private constructor(readonly context: BrowserContext, readonly name: string, readonly baseURL: string, readonly evidenceDir: string, private info?: TestInfo) {
+    context.on('page', page => {
+      page.on('console', message => {
+        const text = message.text();
+        const prefix = 'ILCHON_TEST_GROUP_FRAME ';
+        if (text.startsWith(prefix)) {
+          try { this.groupFrames.push(JSON.parse(text.slice(prefix.length))); }
+          catch { this.errors.push('Invalid group frame evidence'); }
+        }
+        this.log({ type: message.type(), text, url: message.location().url });
+        if (message.type() === 'error' && !this.isExpectedRelayRefusal(text)) this.errors.push(text);
+      });
+      page.on('requestfailed', request => this.log({ type: 'requestfailed', url: request.url(), error: request.failure()?.errorText }));
+      page.on('pageerror', error => { this.errors.push(error.message); this.log({ type: 'pageerror', text: error.message }); });
+    });
+  }
+  static async open(browser: Browser, name: string, baseURL: string, evidenceDir: string, info: TestInfo | undefined, relays: string[], core: 'demo' | 'real') {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', permissions: ['clipboard-read', 'clipboard-write'] });
+    const origin = new URL(baseURL).origin;
+    await context.route(url => url.origin !== origin, route => {
+      const request = route.request();
+      const json = core === 'real' && request.method() === 'GET' ? tickerResponses.get(request.url()) : undefined;
+      return json === undefined
+        ? route.abort('blockedbyclient')
+        : route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } });
+    });
+    const fallbackFont = process.env.E2E_FALLBACK_FONT;
+    if (fallbackFont) {
+      await context.route('https://fonts.gstatic.com/s/**/*.woff2', route => route.fulfill({
+        path: fallbackFont,
+        headers: { 'access-control-allow-origin': '*' },
+      }));
+    }
+    await fs.mkdir(path.join(evidenceDir, name), { recursive: true });
+    await fs.writeFile(path.join(evidenceDir, name, 'console.jsonl'), '');
+    const profile = new Profile(context, name, baseURL, evidenceDir, info);
+    profile.wire = await RelayWire.attach(context, relays);
+    await profile.openTab();
+    return profile;
+  }
+  private log(value: object) {
+    this.writes.push(fs.appendFile(path.join(this.evidenceDir, this.name, 'console.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...value })}\n`));
+  }
+  allowRelayRefusals(relays: readonly string[]) { this.refusedRelays = new Set(relays); }
+  private isExpectedRelayRefusal(text: string) {
+    const match = /^WebSocket connection to '(ws:\/\/127\.0\.0\.1:\d+)\/?' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED$/.exec(text);
+    return match !== null && this.refusedRelays.has(match[1]);
+  }
+  button(name: string | RegExp) { return this.page.getByRole('button', { name, exact: typeof name === 'string' }); }
+  field(name: string) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return this.page.locator('flt-semantics-host').getByRole('textbox', { name: new RegExp(`^${escaped}(?:\\s|$)`) });
+  }
+  async input(name: string, value: string) {
+    await this.field(name).click();
+    await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await this.field(name).press('ControlOrMeta+A');
+    if (name === '카메라가 없나요?') await this.page.keyboard.insertText(value);
+    else await this.field(name).pressSequentially(value, { delay: 20 });
+    await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    if (name === '받을 주소') {
+      // The receive sheet announces a valid preview and the flow checks the exact copied address after sending.
+      await expect(this.text(/붙여넣었어요/)).toBeVisible();
+      return;
+    }
+    // Flutter's autofocus can keep the named semantic input stale while a separate active editor holds the text.
+    const editing = this.page.getByRole('textbox').and(this.page.locator(':focus'));
+    if (['금액', '거래한 금액', '받을 금액'].includes(name)) {
+      await expect.poll(async () => (await editing.inputValue()).replaceAll(',', '')).toBe(value);
+    } else await expect(editing).toHaveValue(value);
+  }
+  async openTab() {
+    this.page = await this.context.newPage();
+    await this.page.goto(this.baseURL);
+    await enableSemantics(this.page);
+    await expect(this.page).toHaveTitle('일촌');
+    return this.page;
+  }
+  async evidence(label: string) {
+    const filename = `${String(++this.sequence).padStart(2, '0')}-${label.replace(/[^a-zA-Z0-9가-힣_-]/g, '-')}`;
+    const target = path.join(this.evidenceDir, this.name, filename);
+    await this.page.screenshot({ path: `${target}.png` });
+    await fs.writeFile(`${target}.aria.txt`, await this.page.locator('body').ariaSnapshot());
+    const counts = await (await fetch(`${this.baseURL}/__e2e/stats`)).json();
+    await fs.writeFile(`${target}.json`, JSON.stringify({ label, url: this.page.url(), title: await this.page.title(), viewport: this.page.viewportSize(), relayEvents: counts }, null, 2));
+    await this.info?.attach(`${this.name}-${label}`, { path: `${target}.png`, contentType: 'image/png' });
+  }
+  async install(pin = '583927') {
+    await expect(this.button(/^새로 시작하기/)).toBeVisible();
+    await this.evidence('시작');
+    await this.button(/^새로 시작하기/).click();
+    await expect(this.page.getByRole('heading', { name: '12단어를 적어 두세요' })).toBeVisible();
+    await this.button('12단어 복사').click();
+    const words = await this.page.evaluate(() => navigator.clipboard.readText());
+    expect(words.trim().split(/\s+/)).toHaveLength(12);
+    await this.evidence('12단어');
+    await this.button('다음').click();
+    await expect(this.page.locator('flt-semantics-host').getByText('적어 두었다고 체크해 주세요', { exact: true })).toBeVisible();
+    const acknowledged = this.page.getByRole('checkbox', { name: '12단어를 순서대로 적어 두었어요', exact: true });
+    await acknowledged.click();
+    await expect(acknowledged).toBeChecked();
+    await this.button('다음').click();
+    await this.choosePin(pin);
+    return words;
+  }
+  async choosePin(pin: string) {
+    await expect(this.page.getByRole('heading', { name: '6자리 PIN으로 잠그기' })).toBeVisible();
+    await this.input('PIN 6자리', pin);
+    await this.input('PIN 한 번 더', pin);
+    await this.button('잠그고 시작하기').click();
+    await expect(this.button('게시판')).toBeVisible({ timeout: 30_000 });
+    await this.evidence('설치완료');
+  }
+  async beginUnlock(pin = '583927') {
+    await expect(this.page.getByRole('heading', { name: '잠겨 있어요' })).toBeVisible();
+    await this.input('PIN 6자리', pin);
+    const submittedAt = performance.now();
+    await this.button('잠금 해제').click();
+    return submittedAt;
+  }
+  async unlock(pin = '583927') {
+    const submittedAt = await this.beginUnlock(pin);
+    await expect(this.button('게시판')).toBeVisible({ timeout: 30_000 });
+    const unlockMs = Math.round(performance.now() - submittedAt);
+    await this.evidence('잠금해제');
+    return unlockMs;
+  }
+  async reload() {
+    await this.page.reload();
+    await enableSemantics(this.page);
+    await this.evidence('새로고침');
+  }
+  async crashAndReopen() {
+    const page = this.page;
+    const cdp = await this.context.newCDPSession(page);
+    const crashed = page.waitForEvent('crash');
+    void cdp.send('Page.crash').catch(() => {});
+    await crashed;
+    this.crashes.push({ at: new Date().toISOString(), method: 'CDP Page.crash' });
+    await page.close();
+    await this.openTab();
+    await this.evidence('강제종료후재시작');
+  }
+  async restore(words: string, pin = '746291', requireBackup = false) {
+    await this.button(/^12단어로 복구/).click();
+    await this.input('12단어', words);
+    await this.button('다음').click();
+    if (requireBackup) {
+      await expect(this.page.locator('flt-semantics-host')).toMatchAriaSnapshot('- group: /^백업을 찾았어요(?:\\s|$)/');
+    }
+    const continueButton = this.page.getByRole('button', { name: /^(이대로 이어가기|확인 없이 이어가기)$/ });
+    const pinHeading = this.page.getByRole('heading', { name: '6자리 PIN으로 잠그기' });
+    await expect(pinHeading.or(continueButton).first()).toBeVisible();
+    if (!await pinHeading.isVisible()) await continueButton.click();
+    await this.choosePin(pin);
+    await this.evidence('12단어복구');
+  }
+  async openConnect() {
+    await this.button('일촌').click();
+    await this.button('연결하기').click();
+    await expect(this.field('카메라가 없나요?')).toBeVisible();
+  }
+  async copyCode() {
+    await this.button('코드 복사').click();
+    const code = await this.page.evaluate(() => navigator.clipboard.readText());
+    expect(code).toMatch(/^ilchon(?:1|:)/);
+    return code;
+  }
+  async submitCode(code: string) {
+    await this.input('카메라가 없나요?', code);
+    await this.button('이 코드로 연결').click();
+  }
+  async waitForConnection(timeout = 30_000) {
+    await expect(this.page.locator('flt-semantics-host').getByText(/(?:^|\s)연결됐어요(?:\s|$)/)).toBeVisible({ timeout });
+  }
+  async nameContact(name: string) {
+    await this.evidence('연결성공');
+    await this.input('이 사람을 뭐라고 부를까요?', name);
+    await this.button('저장하고 닫기').click();
+    await expect(this.button('게시판')).toBeVisible();
+    await this.evidence('일촌등록');
+  }
+  async pasteCode(code: string, name: string) {
+    await this.submitCode(code);
+    await this.waitForConnection();
+    await this.nameContact(name);
+  }
+  async selectAudience(name: string, on: boolean) {
+    await this.button('게시판').click();
+    await this.button('받는 일촌').click();
+    await this.evidence('받는일촌열기');
+    const toggle = this.page.getByRole('switch', { name: new RegExp(name) });
+    if ((await toggle.getAttribute('aria-checked')) !== String(on)) await toggle.click();
+    await expect(toggle).toBeChecked({ checked: on });
+    await this.evidence('받는일촌');
+    await this.page.goBack();
+    await expect(this.page.getByRole('heading', { name: '일촌이 올린 조건', exact: true })).toBeVisible();
+    // Flutter handles browser popstate asynchronously and enforces a 400 ms navigation cooldown.
+    await this.page.waitForTimeout(450);
+  }
+  private async waitForStableBox(locator: Locator) {
+    await expect(locator).toBeVisible();
+    let last: { x: number; y: number; width: number; height: number } | null = null;
+    let stableSince = performance.now();
+    await expect.poll(async () => {
+      const box = await locator.boundingBox();
+      if (!box) {
+        last = null;
+        stableSince = performance.now();
+        return false;
+      }
+      const same = last !== null
+        && Math.abs(box.x - last.x) < 1
+        && Math.abs(box.y - last.y) < 1
+        && Math.abs(box.width - last.width) < 1
+        && Math.abs(box.height - last.height) < 1;
+      if (!same) {
+        last = box;
+        stableSince = performance.now();
+        return false;
+      }
+      return performance.now() - stableSince >= 300;
+    }, { intervals: [50], timeout: 5_000 }).toBe(true);
+  }
+  async postOffer(amount = '100000', side: '구매' | '판매' = '판매') {
+    await this.board();
+    const edit = this.button('수정');
+    if (await edit.count()) await edit.click();
+    else await this.button('조건 올리기').click();
+    await this.waitForStableBox(this.field('금액'));
+    const direction = this.button(side);
+    if ((await direction.getAttribute('aria-current')) !== 'true') await direction.click();
+    await expect(direction).toHaveAttribute('aria-current', 'true');
+    await this.input('금액', amount);
+    await expect(direction).toHaveAttribute('aria-current', 'true');
+    await expect(this.button('원화 ₩')).toHaveAttribute('aria-current', 'true');
+    await this.button(/^(조건 올리기|수정하기)$/).click();
+    await expect(this.page.getByRole('heading', { name: '일촌이 올린 조건', exact: true })).toBeVisible();
+    const price = Number(amount).toLocaleString('ko-KR');
+    await expect(this.page.getByRole('group', { name: new RegExp(`^내 조건 ${side} · 원화 ₩${price}(?:\\s|$)`) })).toBeVisible();
+    await this.evidence('매물게시');
+  }
+  receivedOffer(name: string) { return this.page.getByRole('button', { name: new RegExp(`^${name} ·`) }); }
+  async openReceived(name: string) {
+    await expect(this.receivedOffer(name)).toBeVisible();
+    await this.evidence('받은매물');
+    await this.receivedOffer(name).click();
+    await expect(this.field('메시지 입력')).toBeVisible();
+  }
+  async acceptReceived(name: string, action: '구매' | '판매') {
+    const row = this.receivedOffer(name);
+    await expect(row).toBeVisible();
+    await this.page.locator('[flt-semantics-identifier="received-offer"]').filter({ has: row })
+      .getByRole('button', { name: action, exact: true }).click();
+    await expect(this.field('메시지 입력')).toBeVisible();
+    await this.evidence('받은매물거래시작');
+  }
+  async chat(message: string, capture = true) {
+    await this.input('메시지 입력', message);
+    await this.button('보내기').click();
+    await expect(this.chatLine(message)).toBeVisible();
+    if (capture) await this.evidence('대화');
+  }
+  chatLine(message: string) {
+    const escaped = message.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return this.text(new RegExp(`^${escaped}(?:\\s+보내는 중\\.\\.\\.)?$`))
+      .or(this.failedChat(message));
+  }
+  failedChat(message: string) { return this.button(`${message} 전송 실패 · 다시 보내기`); }
+  sendingChat() { return this.text(/(?:^|\s)보내는 중\.\.\.$/); }
+  async openReceive() {
+    await this.button('비트코인 받을 곳 보내기').click();
+    await expect(this.field('받을 금액')).toBeVisible();
+    await this.evidence('받을곳');
+  }
+  async complete(amount = '10000') {
+    await this.button(/^(거래 완료|나도 .* 완료로 표시)$/).click();
+    await this.input('거래한 금액', amount);
+    await this.button(/^(완료로 표시|나도 .* 완료로 표시)$/).click();
+    const message = '거래 완료로 표시했어요';
+    const announcement = this.page.locator('flt-semantics-host, flt-announcement-host')
+      .getByText(message, { exact: true }).or(this.page.getByLabel(message, { exact: true }));
+    await Promise.all([
+      expect(announcement.filter({ visible: true }).first()).toBeVisible(),
+      this.button('완료로 표시').click(),
+    ]);
+    await this.evidence('거래완료');
+  }
+  async resetFromLock() {
+    await this.button('이 휴대폰 초기화').click();
+    const navigation = this.page.waitForEvent('framenavigated', frame => frame === this.page.mainFrame());
+    await this.button('모두 삭제').click();
+    await navigation;
+    await this.page.waitForLoadState('load');
+    await enableSemantics(this.page);
+    await expect(this.button(/^새로 시작하기/)).toBeVisible();
+    await this.evidence('초기화');
+  }
+  text(value: string | RegExp) { return this.page.locator('flt-semantics-host').getByText(value, { exact: typeof value === 'string' }); }
+  async board() {
+    const board = this.button('게시판');
+    const close = this.button('닫기');
+    const navigation = board.or(close).filter({ visible: true }).first();
+    for (let i = 0; i < 6; i++) {
+      await navigation.waitFor({ state: 'visible' });
+      if (await board.isVisible()) break;
+      await close.click();
+      // Flutter handles a layer close asynchronously through browser popstate.
+      await this.page.waitForTimeout(450);
+    }
+    await board.click();
+    await expect(this.page.getByRole('heading', { name: '일촌이 올린 조건', exact: true })).toBeVisible();
+  }
+  async waitForOpenRelays(connected: boolean) {
+    await this.board();
+    await this.button('설정').click();
+    const count = connected ? '[1-9]\\d*' : '0';
+    await expect(this.text(new RegExp(`^연결된 중계 서버\\s+${count}$`))).toBeVisible({ timeout: 60_000 });
+  }
+  async openRoom(name: string) {
+    await this.board();
+    await this.button('일촌').click();
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await this.button(new RegExp(`^${escaped}(?:\\s|$)`)).click();
+    await expect(this.page.getByRole('heading', { name, exact: true })).toBeVisible();
+    // The app ignores a second navigation push for 400 ms after opening the contact sheet.
+    await this.page.waitForTimeout(450);
+    await this.button('대화방 열기').click();
+    await expect(this.field('메시지 입력')).toBeVisible();
+  }
+  async contactCount() {
+    await this.board();
+    await this.button('일촌').click();
+    const count = this.text(/^\d+명$/);
+    await expect(count).toBeVisible();
+    return Number((await count.innerText()).replace('명', ''));
+  }
+  async withdraw() {
+    await this.board();
+    await this.button('수정').click();
+    await this.button('내리기').click();
+    await expect(this.text('조건을 내릴까요?')).toBeVisible();
+    await this.button('내리기').click();
+    await expect(this.page.getByRole('group', { name: /^내 조건 올려 둔 조건이 없어요/ })
+      .getByRole('button', { name: '조건 올리기', exact: true })).toBeVisible();
+  }
+  async storageCounts() {
+    return this.page.evaluate(async () => {
+      const databases: Record<string, Record<string, number>> = {};
+      for (const descriptor of await indexedDB.databases()) {
+        if (!descriptor.name) continue;
+        const name = descriptor.name;
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(name);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          databases[name] = {};
+          for (const store of Array.from(db.objectStoreNames)) {
+            databases[name][store] = await new Promise<number>((resolve, reject) => {
+              const request = db.transaction(store, 'readonly').objectStore(store).count();
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            });
+          }
+        } finally { db.close(); }
+      }
+      return { persisted: await navigator.storage.persisted(), databases };
+    });
+  }
+  async switchBuild(version: string) {
+    const response = await this.context.request.post(`${this.baseURL}/__e2e/build`, { data: { version } });
+    expect(response.ok(), await response.text()).toBe(true);
+  }
+  async watchDatabaseWipes() {
+    await this.context.exposeBinding('ilchonE2eRecordWipe', () => { this.databaseWipes++; });
+    await this.context.addInitScript(() => {
+      const notify = (globalThis as typeof globalThis & { ilchonE2eRecordWipe: () => Promise<void> }).ilchonE2eRecordWipe;
+      const deleteDatabase = IDBFactory.prototype.deleteDatabase;
+      const clear = IDBObjectStore.prototype.clear;
+      IDBFactory.prototype.deleteDatabase = function (name) {
+        void notify().catch(() => {});
+        return deleteDatabase.call(this, name);
+      };
+      IDBObjectStore.prototype.clear = function () {
+        void notify().catch(() => {});
+        return clear.call(this);
+      };
+    });
+  }
+  async update(version: string, pin = '583927') {
+    await expect.poll(() => this.workerVersion(), { timeout: 30_000 }).not.toBeNull();
+    const before = await this.workerVersion();
+    expect(before, '실제 업데이트 검증에는 활성 서비스 워커가 필요함').not.toBeNull();
+    await this.switchBuild(version);
+    await this.page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update().then(() => {}));
+    await expect.poll(async () => {
+      const active = await this.workerVersion();
+      return active !== null && active.hash !== before!.hash;
+    }, { timeout: 30_000 }).toBe(true);
+    const after = await this.workerVersion();
+    const documentResponse = this.page.waitForResponse(response => response.request().isNavigationRequest() && response.url() === `${this.baseURL}/`);
+    await this.reload();
+    const document = await documentResponse;
+    expect(document.headers()['x-e2e-build'], '새 문서도 선택한 판으로 로드되어야 함').toBe(version);
+    await this.unlock(pin);
+    await expect.poll(() => this.workerVersion()).toEqual(after);
+    await this.evidence(`판-${version}`);
+    return { before, after };
+  }
+  async workerVersion() {
+    return this.page.evaluate(async () => {
+      const active = navigator.serviceWorker.controller;
+      if (active?.state !== 'activated') return null;
+      // The running worker removes old app caches during activation. Fetching sw.js
+      // would return the server's selected build before the new worker controls this page.
+      const versions = (await caches.keys()).filter(name => /^ilchon-[0-9a-f]{16}$/.test(name));
+      if (versions.length !== 1 || navigator.serviceWorker.controller !== active) return null;
+      return { scriptURL: active.scriptURL, hash: versions[0].slice('ilchon-'.length) };
+    });
+  }
+  async conversation(prefix: string, capture = false) {
+    // Flutter virtualizes its reverse ListView; a tall viewport exposes every measured row without reading core state.
+    const viewport = this.page.viewportSize()!;
+    try {
+      await this.page.setViewportSize({ width: viewport.width, height: 12000 });
+      await this.page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      if (capture) await this.evidence(`${prefix}-전체대화`);
+      return await this.text(new RegExp(`^${prefix}-\\d{3}$`)).evaluateAll(elements => elements.map(element => ({ text: element.textContent ?? '', y: element.getBoundingClientRect().top })).sort((a, b) => a.y - b.y).map(item => item.text));
+    } finally { await this.page.setViewportSize(viewport); }
+  }
+  async clearSiteData() {
+    const origin = new URL(this.baseURL).origin;
+    await this.page.close();
+    const blank = await this.context.newPage();
+    const cdp = await this.context.newCDPSession(blank);
+    await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' });
+    await cdp.detach();
+    await blank.close();
+    await this.openTab();
+    await expect(this.button(/^새로 시작하기/)).toBeVisible();
+    await this.evidence('사이트데이터삭제후');
+  }
+  async close() { await this.context.close(); await Promise.all(this.writes); }
+}

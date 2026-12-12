@@ -7,7 +7,7 @@ import { type ListBody, decodeList, digest, encodeList } from '../../../src/engi
 import { HOLDER_SCAN_TTL_MS, STORE_FORMAT } from '../../../src/engine/index'
 import { tradeView } from '../../../src/engine/trade'
 import { pubkeyOf } from '../../../src/lib/marmot/keys'
-import { newMnemonic, secretFromMnemonic } from '../../../src/lib/seed/index'
+import { newMnemonic, secretFromMnemonic } from '../../../core_js/src/seed/index'
 import { payCopy } from '../../../src/screens/room/pay-copy'
 import { type FakeHub, createHarnessKV } from '../../fake-transport'
 import { CHANNEL_CHECK, chanRoom, expectSameEnvelopes, hasText, sameNewRoom, scanOnly } from '../helpers/channel'

@@ -1,0 +1,16 @@
+name: ilchon_mdk_web
+description: Browser adapters for the MDK host ports.
+version: 0.0.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  ilchon_marmot_host: any
+  web: ^1.1.2
+  web_socket_channel: 3.0.3
+dev_dependencies:
+  ilchon_core: any
+  ilchon_testkit: any
+  stream_channel: ^2.1.4
+  test: ^1.26.0

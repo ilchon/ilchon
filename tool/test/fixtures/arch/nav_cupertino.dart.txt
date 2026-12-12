@@ -1,0 +1,14 @@
+import 'package:flutter/cupertino.dart' as flutter;
+
+void buildRoutes(flutter.WidgetBuilder builder) {
+  flutter.CupertinoPageRoute<void>(builder: builder);
+  const flutter.CupertinoPageTransitionsBuilder();
+  RouteAlias(builder: builder);
+  const CupertinoPageTransitionsBuilder();
+}
+
+typedef RouteAlias = flutter.CupertinoPageRoute<void>;
+
+class CupertinoPageTransitionsBuilder {
+  const CupertinoPageTransitionsBuilder();
+}

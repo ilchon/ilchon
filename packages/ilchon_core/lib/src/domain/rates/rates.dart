@@ -1,15 +1,16 @@
-/// The price of one bitcoin in KRW and USD, read from public exchange tickers.
+/// The rules for the price of one bitcoin in each currency, whatever feed it comes from.
 ///
-/// Nothing here performs a request or reads a clock. The caller sends what
-/// [RateBook] asks for and hands every answer back with the time:
+/// Nothing here knows an exchange, an address or a response format, and nothing performs a request or
+/// reads a clock. The caller names the feeds in the order they are tried, asks the feeds [RateBook] opens,
+/// and hands every price back with the time:
 ///
 /// ```dart
-/// var (book, requests) = const RateBook.empty().refresh(now);
-/// for (var i = 0; i < requests.length; i++) {
-///   final body = await send(requests[i]); // null when it failed
-///   final (next, retry) = book.answered(requests[i], body, now);
+/// var (book, feeds) = const RateBook.empty(myFeeds).refresh(now);
+/// for (var i = 0; i < feeds.length; i++) {
+///   final price = await ask(feeds[i]); // null when it gave none
+///   final (next, retry) = book.recordResult(feeds[i], price, now);
 ///   book = next;
-///   if (retry != null) requests = [...requests, retry];
+///   if (retry != null) feeds = [...feeds, retry];
 /// }
 /// final krw = book.pricesAt(now)[Currency.krw];
 /// ```
@@ -18,70 +19,135 @@ library;
 import '../shared/currency.dart';
 import '../shared/instant.dart';
 
-/// An exchange ticker. Sources of one currency are tried in the order listed.
-enum RateSource {
-  /// Upbit, the first KRW source.
-  upbit(Currency.krw),
+/// How soon a finished refresh may be repeated, in milliseconds. Reaching this gap is already late enough,
+/// and a refresh that got no price still counts.
+const int minRefreshGapMs = 30000;
 
-  /// Bithumb, tried when Upbit gives no price.
-  bithumb(Currency.krw),
+/// How long a price stays usable, in milliseconds. One this old is still shown; anything older is left out.
+const int maxPriceAgeMs = 600000;
 
-  /// Coinbase, the first USD source.
-  coinbase(Currency.usd),
+/// One place a price of [currency] can be read from. Feeds of one currency are tried in the order given.
+final class RateFeed {
+  /// The feed called [id], quoting in [currency].
+  const RateFeed({required this.id, required this.currency});
 
-  /// Kraken, tried when Coinbase gives no price.
-  kraken(Currency.usd);
+  /// A name the caller chose for the feed. The rules only compare it.
+  final String id;
 
-  const RateSource(this.currency);
-
-  /// The currency this ticker quotes in.
+  /// The currency this feed quotes in.
   final Currency currency;
+
+  @override
+  bool operator ==(Object other) => other is RateFeed && other.id == id && other.currency == currency;
+
+  @override
+  int get hashCode => Object.hash(id, currency);
 }
 
-/// One GET the caller has to send.
-final class RateRequest {
-  /// A request for the ticker of [source].
-  const RateRequest({
-    required this.source,
-    required this.url,
-    required this.omitCredentials,
-    required this.refuseRedirect,
-  });
+/// The last price that arrived, and when. A later failure leaves both, so the age stays the age of the
+/// success.
+final class RateQuote {
+  /// [price] recorded at [recordedAt].
+  const RateQuote({required this.price, required this.recordedAt});
 
-  /// The ticker asked.
-  final RateSource source;
+  /// The price of one bitcoin.
+  final double price;
 
-  /// The fixed address of the ticker.
-  final String url;
+  /// When the price arrived.
+  final Instant recordedAt;
 
-  /// Send no cookies or other stored credentials.
-  final bool omitCredentials;
+  /// Whether the price is still usable at [now]: no more than [maxPriceAgeMs] old.
+  bool isFreshAt(Instant now) => now.epochMs - recordedAt.epochMs <= maxPriceAgeMs;
 
-  /// Treat a redirect as a failure instead of following it.
-  final bool refuseRedirect;
+  @override
+  bool operator ==(Object other) => other is RateQuote && other.price == price && other.recordedAt == recordedAt;
+
+  @override
+  int get hashCode => Object.hash(price, recordedAt);
 }
-
-/// The price in a response [body] of [source], or null when it gives none.
-double? parseRate(RateSource source, String body) => throw UnimplementedError();
 
 /// The last price of each currency and when the next refresh may start.
 final class RateBook {
-  /// No price yet and no refresh made.
-  const RateBook.empty();
+  /// No price yet and no refresh made. [feeds] are every feed, in the order they are tried; the list is kept
+  /// as given, so it should be one nobody changes, such as a const list.
+  const RateBook.empty(List<RateFeed> feeds)
+    : this._(feeds, const <Currency, RateQuote>{}, const <Currency, RateFeed>{}, null);
 
-  /// Starts a refresh with the first source of every currency. Every currency
-  /// is asked each time, so the exchanges do not learn which one the user
-  /// trades.
+  /// Stores the maps as given. A change builds a new map, so an older book stays as it was.
+  const RateBook._(this._feeds, this._prices, this._pending, this._finishedAt);
+
+  /// Every feed, in the order they are tried.
+  final List<RateFeed> _feeds;
+
+  /// Last successful price of a currency. A failure never replaces it.
+  final Map<Currency, RateQuote> _prices;
+
+  /// The feed of each currency this refresh is still waiting on.
+  /// Empty unless a refresh is in progress: a waiting currency has one feed open.
+  final Map<Currency, RateFeed> _pending;
+
+  /// When the last refresh finished. Absent until the first one does.
+  final Instant? _finishedAt;
+
+  /// Starts a refresh with the first feed of every currency, in the order of the feeds. Every currency is
+  /// asked each time, so the feeds do not learn which one the user trades.
   ///
-  /// There is nothing to send while a refresh is in progress, or less than
-  /// 30 seconds after the last one finished, whether or not it got a price.
-  (RateBook, List<RateRequest>) refresh(Instant now) => throw UnimplementedError();
+  /// There is nothing to ask while a refresh is in progress, or less than [minRefreshGapMs] after the last
+  /// one finished, whether or not it got a price.
+  (RateBook, List<RateFeed>) refresh(Instant now) {
+    // An open refresh blocks a new one even when the previous finish is already old enough.
+    if (_pending.isNotEmpty) return (this, const <RateFeed>[]);
+    final finishedAt = _finishedAt;
+    if (finishedAt != null && now.epochMs - finishedAt.epochMs < minRefreshGapMs) {
+      return (this, const <RateFeed>[]);
+    }
+    final pending = <Currency, RateFeed>{};
+    for (final feed in _feeds) {
+      pending.putIfAbsent(feed.currency, () => feed);
+    }
+    return (RateBook._(_feeds, _prices, pending, _finishedAt), List<RateFeed>.unmodifiable(pending.values));
+  }
 
-  /// Records the answer to [request]; [body] is null when it failed. Returns
-  /// the request to the next source of that currency when this one gave no
-  /// price and another is left.
-  (RateBook, RateRequest?) answered(RateRequest request, String? body, Instant now) => throw UnimplementedError();
+  /// Records what [feed] gave at [now]; [price] is null when it gave none. Only a finite price above zero
+  /// counts. Returns the next feed of that currency when this one gave no price and another is left.
+  ///
+  /// A feed this refresh is not waiting on changes nothing.
+  (RateBook, RateFeed?) recordResult(RateFeed feed, double? price, Instant now) {
+    final currency = feed.currency;
+    if (_pending[currency] != feed) return (this, null);
 
-  /// The prices no more than 10 minutes old at [now].
-  Map<Currency, double> pricesAt(Instant now) => throw UnimplementedError();
+    if (price != null && price.isFinite && price > 0) {
+      final prices = <Currency, RateQuote>{..._prices, currency: RateQuote(price: price, recordedAt: now)};
+      return (_advance(currency, prices: prices, now: now), null);
+    }
+
+    final next = _nextFeed(feed);
+    return (_advance(currency, retry: next, now: now), next);
+  }
+
+  /// The prices no more than [maxPriceAgeMs] old at [now]. A currency without a price is absent.
+  Map<Currency, double> pricesAt(Instant now) => {
+    for (final entry in _prices.entries)
+      if (entry.value.isFreshAt(now)) entry.key: entry.value.price,
+  };
+
+  /// The feed tried after [feed] for the same currency, when one is left.
+  RateFeed? _nextFeed(RateFeed feed) {
+    for (var i = _feeds.indexOf(feed) + 1; i < _feeds.length; i++) {
+      final candidate = _feeds[i];
+      if (candidate.currency == feed.currency) return candidate;
+    }
+    return null;
+  }
+
+  /// Moves the open refresh past [currency]. [retry] is the next feed, when one remains.
+  /// Nothing left open means the refresh finished at [now]. A miss does not change [_prices].
+  RateBook _advance(Currency currency, {Map<Currency, RateQuote>? prices, RateFeed? retry, required Instant now}) {
+    final pending = <Currency, RateFeed>{
+      for (final entry in _pending.entries)
+        if (entry.key != currency) entry.key: entry.value,
+      currency: ?retry,
+    };
+    return RateBook._(_feeds, prices ?? _prices, pending, pending.isEmpty ? now : _finishedAt);
+  }
 }

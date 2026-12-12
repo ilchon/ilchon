@@ -29,7 +29,16 @@ for pubspec in packages/*/pubspec.yaml; do
   grep -q 'sdk: flutter' "$pubspec" || pure_packages+=("$(dirname "$pubspec")")
 done
 
-vm_tests() { for d in "${pure_packages[@]}"; do (cd "$d" && [ ! -d test ] || dart test "$workers") || return 1; done; }
+vm_tests() {
+  local d
+  for d in "${pure_packages[@]}"; do
+    if [ "$d" = packages/ilchon_marmot_host ]; then
+      dart run tool/mdk/check_rows.dart || return 1
+    else
+      (cd "$d" && [ ! -d test ] || dart test "$workers") || return 1
+    fi
+  done
+}
 # Exit code 79 is "no test carries the tag": fine for a package with nothing to compare across targets,
 # a failure for the packages that must run on every target.
 packages_with_web_tests=(packages/ilchon_core)
