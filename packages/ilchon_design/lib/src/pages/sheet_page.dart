@@ -28,16 +28,16 @@ final class SheetPage<T> extends Page<T> {
 
   @override
   Route<T> createRoute(BuildContext context) {
-    final colors = IlchonTheme.of(context).colors;
     // The route outlives this page object, so content is read from the current page of the route.
     late final RawDialogRoute<T> route;
     route = RawDialogRoute<T>(
       settings: this,
-      barrierColor: colors.backdrop,
+      barrierColor: IlchonTheme.of(context).colors.backdrop,
       barrierLabel: closeLabel,
       transitionDuration: IlchonMotion.durationBase,
       pageBuilder: (context, animation, secondaryAnimation) {
         final page = route.settings as SheetPage<T>;
+        final colors = IlchonTheme.of(context).colors;
         return Align(
           alignment: Alignment.bottomCenter,
           child: ConstrainedBox(
@@ -55,7 +55,26 @@ final class SheetPage<T> extends Page<T> {
                 clipBehavior: Clip.antiAlias,
                 child: SafeArea(
                   top: false,
-                  child: IlchonLayerBody(closeLabel: page.closeLabel, onClose: page.onClose, child: page.child),
+                  child: IlchonLayerBody(
+                    closeLabel: page.closeLabel,
+                    onClose: page.onClose,
+                    header: Padding(
+                      padding: const EdgeInsets.only(top: IlchonSpace.space12),
+                      child: Center(
+                        child: SizedBox(
+                          width: IlchonSize.handleWidth,
+                          height: IlchonSize.handleHeight,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.sheetHandle,
+                              borderRadius: BorderRadius.circular(IlchonRadius.pill),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: page.child,
+                  ),
                 ),
               ),
             ),

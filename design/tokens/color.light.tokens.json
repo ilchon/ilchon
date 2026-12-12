@@ -261,6 +261,250 @@
         "$type": "color",
         "$value": "{palette.avatar-bg.9}"
       }
+    },
+    "home-bg": {
+      "$type": "color",
+      "$value": "{palette.gray.150}"
+    },
+    "home-surface": {
+      "$type": "color",
+      "$value": "{palette.white}"
+    },
+    "surface-muted": {
+      "$type": "color",
+      "$value": "{palette.gray.200}"
+    },
+    "input-surface": {
+      "$type": "color",
+      "$value": "{palette.white}"
+    },
+    "divider": {
+      "$type": "color",
+      "$value": "{palette.divider-light}"
+    },
+    "sheet-handle": {
+      "$type": "color",
+      "$value": "{palette.gray.350}"
+    },
+    "primary-solid-pressed": {
+      "$type": "color",
+      "$value": "{palette.lime-pressed}"
+    },
+    "border-subtle": {
+      "$type": "color",
+      "$value": "{palette.gray.200}"
+    },
+    "dark": {
+      "bg": {
+        "$type": "color",
+        "$value": "{palette.black}"
+      },
+      "home-bg": {
+        "$type": "color",
+        "$value": "{palette.black}"
+      },
+      "home-surface": {
+        "$type": "color",
+        "$value": "{palette.gray.850}"
+      },
+      "surface": {
+        "$type": "color",
+        "$value": "{palette.gray.850}"
+      },
+      "surface-2": {
+        "$type": "color",
+        "$value": "{palette.gray.800}"
+      },
+      "surface-muted": {
+        "$type": "color",
+        "$value": "{palette.gray.800}"
+      },
+      "sheet": {
+        "$type": "color",
+        "$value": "{palette.gray.900}"
+      },
+      "input-surface": {
+        "$type": "color",
+        "$value": "{palette.gray.800}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{palette.gray.800}"
+      },
+      "border-subtle": {
+        "$type": "color",
+        "$value": "{palette.gray.850}"
+      },
+      "border-strong": {
+        "$type": "color",
+        "$value": "{palette.gray.700}"
+      },
+      "divider": {
+        "$type": "color",
+        "$value": "{palette.divider-dark}"
+      },
+      "sheet-handle": {
+        "$type": "color",
+        "$value": "{palette.gray.600}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{palette.white}"
+      },
+      "text-dim": {
+        "$type": "color",
+        "$value": "{palette.gray.300}"
+      },
+      "text-faint": {
+        "$type": "color",
+        "$value": "{palette.gray.500}"
+      },
+      "primary": {
+        "$type": "color",
+        "$value": "{palette.primary}"
+      },
+      "on-primary": {
+        "$type": "color",
+        "$value": "{palette.black}"
+      },
+      "primary-pressed": {
+        "$type": "color",
+        "$value": "{palette.primary-pressed.base}"
+      },
+      "primary-solid-pressed": {
+        "$type": "color",
+        "$value": "{palette.lime-pressed}"
+      },
+      "primary-soft": {
+        "$type": "color",
+        "$value": "{palette.primary-soft.base}"
+      },
+      "brand": {
+        "$type": "color",
+        "$value": "{palette.orange-dark}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{palette.primary}"
+      },
+      "accent-soft": {
+        "$type": "color",
+        "$value": "{palette.accent-soft.base}"
+      },
+      "danger": {
+        "$type": "color",
+        "$value": "{palette.hot-pink}"
+      },
+      "danger-text": {
+        "$type": "color",
+        "$value": "{palette.danger-dark-text}"
+      },
+      "danger-soft": {
+        "$type": "color",
+        "$value": "{palette.hot-pink-soft}"
+      },
+      "on-danger": {
+        "$type": "color",
+        "$value": "{palette.white}"
+      },
+      "danger-pressed": {
+        "$type": "color",
+        "$value": "{palette.danger-pressed.base}"
+      },
+      "success": {
+        "$type": "color",
+        "$value": "{palette.success-dark}"
+      },
+      "success-soft": {
+        "$type": "color",
+        "$value": "{palette.success-soft.base}"
+      },
+      "warning": {
+        "$type": "color",
+        "$value": "{palette.warning-yellow}"
+      },
+      "warning-soft": {
+        "$type": "color",
+        "$value": "{palette.warning-soft.base}"
+      },
+      "info": {
+        "$type": "color",
+        "$value": "{palette.info-dark}"
+      },
+      "info-soft": {
+        "$type": "color",
+        "$value": "{palette.info-soft.base}"
+      },
+      "disabled-bg": {
+        "$type": "color",
+        "$value": "{palette.gray.800}"
+      },
+      "disabled-text": {
+        "$type": "color",
+        "$value": "{palette.gray.700}"
+      },
+      "pressed-overlay": {
+        "$type": "color",
+        "$value": "{palette.pressed-overlay-dark}"
+      },
+      "backdrop": {
+        "$type": "color",
+        "$value": "{palette.backdrop-dark}"
+      },
+      "shadow": {
+        "$type": "color",
+        "$value": "{palette.shadow-dark}"
+      },
+      "segmented": {
+        "bg": {
+          "$type": "color",
+          "$value": "{palette.gray.800}"
+        },
+        "selected": {
+          "$type": "color",
+          "$value": "{palette.white}"
+        },
+        "selected-text": {
+          "$type": "color",
+          "$value": "{palette.black}"
+        },
+        "text": {
+          "$type": "color",
+          "$value": "{palette.muted-dark}"
+        }
+      },
+      "switch": {
+        "on-track": {
+          "$type": "color",
+          "$value": "{palette.primary}"
+        },
+        "on-thumb": {
+          "$type": "color",
+          "$value": "{palette.black}"
+        },
+        "off-track": {
+          "$type": "color",
+          "$value": "{palette.gray.750}"
+        },
+        "off-thumb": {
+          "$type": "color",
+          "$value": "{palette.gray.500}"
+        }
+      },
+      "toast": {
+        "bg": {
+          "$type": "color",
+          "$value": "{palette.gray.850}"
+        },
+        "text": {
+          "$type": "color",
+          "$value": "{palette.white}"
+        },
+        "border": {
+          "$type": "color",
+          "$value": "{palette.gray.750}"
+        }
+      }
     }
   }
 }

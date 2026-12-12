@@ -15,6 +15,7 @@ final class IlchonApp extends StatelessWidget {
     this.routeInformationProvider,
     this.builder,
     this.locale = const Locale('ko'),
+    this.themeMode = ThemeMode.light,
   });
 
   final RouterDelegate<Object> routerDelegate;
@@ -26,11 +27,14 @@ final class IlchonApp extends StatelessWidget {
   /// Wraps the router's output, inside the theme and localizations but outside the router's Navigator.
   final TransitionBuilder? builder;
   final Locale locale;
+  final ThemeMode themeMode;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      theme: IlchonTheme.themeData(locale: locale),
+      theme: IlchonTheme.themeData(locale: locale, brightness: Brightness.light),
+      darkTheme: IlchonTheme.themeData(locale: locale, brightness: Brightness.dark),
+      themeMode: themeMode,
       locale: locale,
       // The Material widgets read their strings from material_ui's own localizations, not the Flutter SDK's.
       localizationsDelegates: [...GlobalMaterialLocalizations.delegates, ...localizationsDelegates],

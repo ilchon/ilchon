@@ -8,14 +8,22 @@ import 'ilchon_close_button.dart';
 
 /// A full-screen layer. Every way of leaving it goes through [onClose]; the route never pops itself.
 final class ScreenPage<T> extends Page<T> {
-  ScreenPage({required LocalKey super.key, required this.child, required this.closeLabel, this.onClose, super.name})
-    : super(canPop: false, onPopInvoked: _forward(onClose));
+  ScreenPage({
+    required LocalKey super.key,
+    required this.child,
+    required this.closeLabel,
+    this.onClose,
+    this.showCloseRow = true,
+    super.name,
+  }) : super(canPop: false, onPopInvoked: _forward(onClose));
 
   final Widget child;
   final String closeLabel;
 
-  /// Null for the root screen and for a layer that must not show a close control.
+  /// Called when the router attempts to leave this screen or the close button is pressed.
   final VoidCallback? onClose;
+
+  final bool showCloseRow;
 
   static PopInvokedWithResultCallback<T> _forward<T>(VoidCallback? onClose) => (didPop, result) {
     if (!didPop) onClose?.call();
@@ -34,7 +42,12 @@ final class ScreenPage<T> extends Page<T> {
         return Material(
           color: IlchonTheme.of(context).colors.bg,
           child: SafeArea(
-            child: IlchonLayerBody(fill: true, closeLabel: page.closeLabel, onClose: page.onClose, child: page.child),
+            child: IlchonLayerBody(
+              fill: true,
+              closeLabel: page.closeLabel,
+              onClose: page.showCloseRow ? page.onClose : null,
+              child: page.child,
+            ),
           ),
         );
       },

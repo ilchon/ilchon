@@ -49,6 +49,29 @@ void main() {
   });
 
   group('IlchonTheme', () {
+    test('dark palette uses Coconut Wallet colors', () {
+      const colors = IlchonColorSet.dark();
+
+      expect(colors.brightness, Brightness.dark);
+      expect(colors.bg, const Color(0xFF141318));
+      expect(colors.homeBg, const Color(0xFF141318));
+      expect(colors.homeSurface, const Color(0xFF232323));
+      expect(colors.primary, const Color(0xFFDEFF58));
+      expect(colors.danger, const Color(0xFFDA415C));
+      expect(colors.text, const Color(0xFFFFFFFF));
+    });
+
+    test('dark ThemeData uses and exposes the dark color set', () {
+      final theme = IlchonTheme.themeData(brightness: Brightness.dark);
+      const colors = IlchonColorSet.dark();
+
+      expect(theme.brightness, Brightness.dark);
+      expect(theme.colorScheme.brightness, Brightness.dark);
+      expect(theme.scaffoldBackgroundColor, colors.bg);
+      expect(theme.dividerColor, colors.divider);
+      expect(theme.extension<IlchonTheme>()?.colors, colors);
+    });
+
     test('locale selection maps ja to IlchonType.ja and others to IlchonType.koEn', () {
       expect(IlchonTheme.forLocale(const Locale('ja')).typography, IlchonType.ja);
       expect(IlchonTheme.forLocale(const Locale('ko')).typography, IlchonType.koEn);

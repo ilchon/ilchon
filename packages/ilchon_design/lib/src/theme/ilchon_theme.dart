@@ -175,18 +175,27 @@ final class IlchonTextStyles {
 /// Semantic color tokens attached to [IlchonTheme].
 final class IlchonColorSet {
   const IlchonColorSet.light()
-    : bg = IlchonColors.bg,
+    : brightness = Brightness.light,
+      bg = IlchonColors.bg,
+      homeBg = IlchonColors.homeBg,
+      homeSurface = IlchonColors.homeSurface,
       surface = IlchonColors.surface,
       surface2 = IlchonColors.surface2,
+      surfaceMuted = IlchonColors.surfaceMuted,
       sheet = IlchonColors.sheet,
+      sheetHandle = IlchonColors.sheetHandle,
+      inputSurface = IlchonColors.inputSurface,
       border = IlchonColors.border,
+      borderSubtle = IlchonColors.borderSubtle,
       borderStrong = IlchonColors.borderStrong,
+      divider = IlchonColors.divider,
       text = IlchonColors.text,
       textDim = IlchonColors.textDim,
       textFaint = IlchonColors.textFaint,
       primary = IlchonColors.primary,
       onPrimary = IlchonColors.onPrimary,
       primaryPressed = IlchonColors.primaryPressed,
+      primarySolidPressed = IlchonColors.primarySolidPressed,
       primarySoft = IlchonColors.primarySoft,
       brand = IlchonColors.brand,
       accent = IlchonColors.accent,
@@ -219,18 +228,81 @@ final class IlchonColorSet {
       toastText = IlchonColors.toastText,
       toastBorder = IlchonColors.toastBorder;
 
+  const IlchonColorSet.dark()
+    : brightness = Brightness.dark,
+      bg = IlchonColors.darkBg,
+      homeBg = IlchonColors.darkHomeBg,
+      homeSurface = IlchonColors.darkHomeSurface,
+      surface = IlchonColors.darkSurface,
+      surface2 = IlchonColors.darkSurface2,
+      surfaceMuted = IlchonColors.darkSurfaceMuted,
+      sheet = IlchonColors.darkSheet,
+      sheetHandle = IlchonColors.darkSheetHandle,
+      inputSurface = IlchonColors.darkInputSurface,
+      border = IlchonColors.darkBorder,
+      borderSubtle = IlchonColors.darkBorderSubtle,
+      borderStrong = IlchonColors.darkBorderStrong,
+      divider = IlchonColors.darkDivider,
+      text = IlchonColors.darkText,
+      textDim = IlchonColors.darkTextDim,
+      textFaint = IlchonColors.darkTextFaint,
+      primary = IlchonColors.darkPrimary,
+      onPrimary = IlchonColors.darkOnPrimary,
+      primaryPressed = IlchonColors.darkPrimaryPressed,
+      primarySolidPressed = IlchonColors.darkPrimarySolidPressed,
+      primarySoft = IlchonColors.darkPrimarySoft,
+      brand = IlchonColors.darkBrand,
+      accent = IlchonColors.darkAccent,
+      accentSoft = IlchonColors.darkAccentSoft,
+      danger = IlchonColors.darkDanger,
+      dangerText = IlchonColors.darkDangerText,
+      dangerSoft = IlchonColors.darkDangerSoft,
+      onDanger = IlchonColors.darkOnDanger,
+      dangerPressed = IlchonColors.darkDangerPressed,
+      success = IlchonColors.darkSuccess,
+      successSoft = IlchonColors.darkSuccessSoft,
+      warning = IlchonColors.darkWarning,
+      warningSoft = IlchonColors.darkWarningSoft,
+      info = IlchonColors.darkInfo,
+      infoSoft = IlchonColors.darkInfoSoft,
+      disabledBg = IlchonColors.darkDisabledBg,
+      disabledText = IlchonColors.darkDisabledText,
+      pressedOverlay = IlchonColors.darkPressedOverlay,
+      backdrop = IlchonColors.darkBackdrop,
+      shadow = IlchonColors.darkShadow,
+      segmentedBg = IlchonColors.darkSegmentedBg,
+      segmentedSelected = IlchonColors.darkSegmentedSelected,
+      segmentedSelectedText = IlchonColors.darkSegmentedSelectedText,
+      segmentedText = IlchonColors.darkSegmentedText,
+      switchOnTrack = IlchonColors.darkSwitchOnTrack,
+      switchOnThumb = IlchonColors.darkSwitchOnThumb,
+      switchOffTrack = IlchonColors.darkSwitchOffTrack,
+      switchOffThumb = IlchonColors.darkSwitchOffThumb,
+      toastBg = IlchonColors.darkToastBg,
+      toastText = IlchonColors.darkToastText,
+      toastBorder = IlchonColors.darkToastBorder;
+
+  final Brightness brightness;
   final Color bg;
+  final Color homeBg;
+  final Color homeSurface;
   final Color surface;
   final Color surface2;
+  final Color surfaceMuted;
   final Color sheet;
+  final Color sheetHandle;
+  final Color inputSurface;
   final Color border;
+  final Color borderSubtle;
   final Color borderStrong;
+  final Color divider;
   final Color text;
   final Color textDim;
   final Color textFaint;
   final Color primary;
   final Color onPrimary;
   final Color primaryPressed;
+  final Color primarySolidPressed;
   final Color primarySoft;
   final Color brand;
   final Color accent;
@@ -268,12 +340,12 @@ final class IlchonColorSet {
 final class IlchonTheme extends ThemeExtension<IlchonTheme> {
   const IlchonTheme({required this.typography, required this.colors, required this.text});
 
-  /// Creates the light theme for [locale], selecting [IlchonType.ja] only for `ja`.
-  factory IlchonTheme.forLocale(Locale locale) {
+  /// Creates the theme for [locale] and [brightness], selecting [IlchonType.ja] only for `ja`.
+  factory IlchonTheme.forLocale(Locale locale, {Brightness brightness = Brightness.light}) {
     final typography = typeForLocale(locale);
     return IlchonTheme(
       typography: typography,
-      colors: const IlchonColorSet.light(),
+      colors: brightness == Brightness.dark ? const IlchonColorSet.dark() : const IlchonColorSet.light(),
       text: IlchonTextStyles.fromType(typography),
     );
   }
@@ -281,27 +353,33 @@ final class IlchonTheme extends ThemeExtension<IlchonTheme> {
   /// Maps `ja` to [IlchonType.ja] and every other locale (`ko`, `en`, ...) to [IlchonType.koEn].
   static IlchonTypeSet typeForLocale(Locale locale) => locale.languageCode == 'ja' ? IlchonType.ja : IlchonType.koEn;
 
-  /// Reads the active [IlchonTheme] from [context], falling back to the ambient locale when absent.
+  /// Reads the active [IlchonTheme] from [context], using the ambient locale and brightness when absent.
   static IlchonTheme of(BuildContext context) {
-    final extension = Theme.of(context).extension<IlchonTheme>();
+    final theme = Theme.of(context);
+    final extension = theme.extension<IlchonTheme>();
     if (extension != null) return extension;
-    return IlchonTheme.forLocale(Localizations.maybeLocaleOf(context) ?? const Locale('ko'));
+    return IlchonTheme.forLocale(
+      Localizations.maybeLocaleOf(context) ?? const Locale('ko'),
+      brightness: theme.brightness,
+    );
   }
 
   /// Reads the attached [IlchonTheme] from [context], or null if none is installed.
   static IlchonTheme? maybeOf(BuildContext context) => Theme.of(context).extension<IlchonTheme>();
 
-  /// Builds the app's light [ThemeData] with [IlchonTheme] attached as a [ThemeExtension].
-  static ThemeData themeData({Locale locale = const Locale('ko')}) {
-    final theme = IlchonTheme.forLocale(locale);
+  /// Builds [ThemeData] with [IlchonTheme] attached as a [ThemeExtension].
+  static ThemeData themeData({Locale locale = const Locale('ko'), Brightness brightness = Brightness.light}) {
+    final theme = IlchonTheme.forLocale(locale, brightness: brightness);
     final colors = theme.colors;
     final text = theme.text;
+    final createColorScheme = brightness == Brightness.dark ? ColorScheme.dark : ColorScheme.light;
     return ThemeData(
-      brightness: Brightness.light,
+      brightness: brightness,
       scaffoldBackgroundColor: colors.bg,
-      dividerColor: colors.border,
+      dividerColor: colors.divider,
       fontFamily: theme.typography.familyText,
-      colorScheme: ColorScheme.light(
+      colorScheme: createColorScheme(
+        brightness: brightness,
         primary: colors.primary,
         onPrimary: colors.onPrimary,
         secondary: colors.accent,
@@ -323,7 +401,7 @@ final class IlchonTheme extends ThemeExtension<IlchonTheme> {
         bodySmall: text.body3,
         labelSmall: text.caption,
       ),
-      dividerTheme: DividerThemeData(color: colors.border, thickness: IlchonStroke.regular),
+      dividerTheme: DividerThemeData(color: colors.divider, thickness: IlchonStroke.regular),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.sheet,
         modalBarrierColor: colors.backdrop,
@@ -351,7 +429,7 @@ final class IlchonTheme extends ThemeExtension<IlchonTheme> {
     );
   }
 
-  // Light is the only theme, so switching steps cleanly at the midpoint without blending.
+  // Switch the semantic tokens at the midpoint without blending them.
   @override
   IlchonTheme lerp(covariant ThemeExtension<IlchonTheme>? other, double t) {
     if (other is! IlchonTheme) return this;
