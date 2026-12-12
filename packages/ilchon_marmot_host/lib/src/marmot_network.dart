@@ -1467,7 +1467,12 @@ final class MarmotNetwork implements MessagingNetwork {
       if (t != null && t > _now) times.add(t);
     }
     final kp = _meta['kp'] as JsonMap?;
-    if (kp?['next_refresh_ms'] is int && kp?['pending_event_id'] == null) times.add(kp!['next_refresh_ms']! as int);
+    if (kp != null && kp['pending_event_id'] == null) {
+      // Joining a room can make rotation due before the periodic refresh.
+      final due = kp['rotation_owed'] == true ? plannedAt : kp['next_refresh_ms'] as int?;
+      final retry = kp['retry_ms'] as int?;
+      if (due != null) times.add(retry != null && retry > due ? retry : due);
+    }
     for (final stall in _map('stall').values.cast<JsonMap>()) {
       final due = _stallRefetchAt(stall);
       if (due != null) times.add(due);
