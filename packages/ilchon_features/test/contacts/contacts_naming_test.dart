@@ -344,7 +344,7 @@ void main() {
         expect(events.single, isA<Close>().having((e) => e.kind, 'kind', LayerKind.contactSheet));
       } else {
         expect(find.text(_l10n.contactsDeleteFailed), findsOneWidget);
-        expect(find.text('Ana'), findsOneWidget);
+        expect(find.byType(ContactSheet), findsOneWidget);
         expect(events, isEmpty);
       }
       await _unmount(tester);

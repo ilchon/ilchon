@@ -308,8 +308,8 @@ void main() {
       expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
 
       await tester.enterText(find.byType(EditableText), 'ilchon:paste');
-      await tester.ensureVisible(find.text(_l10n.connectPasteSubmit));
-      await tester.tap(find.text(_l10n.connectPasteSubmit));
+      await tester.ensureVisible(find.widgetWithText(IlchonButton, _l10n.connectPasteSubmit));
+      await tester.tap(find.widgetWithText(IlchonButton, _l10n.connectPasteSubmit));
       expect(core.calls, ['start', 'scan:ilchon:paste:paste']);
       await _unmount(tester);
     });
@@ -559,7 +559,7 @@ void main() {
       await tester.pump();
 
       await tester.enterText(find.byType(EditableText), '  ilchon:theirs ');
-      await tester.tap(find.text(_l10n.connectPasteSubmit));
+      await tester.tap(find.widgetWithText(IlchonButton, _l10n.connectPasteSubmit));
       await tester.pump(const Duration(milliseconds: 400));
       expect(core.calls, ['start', 'scan:ilchon:theirs:paste']);
 

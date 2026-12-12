@@ -212,7 +212,7 @@ void main() {
     final focus = await _host(tester, core, BoardTab(dispatch: events.add));
     expect(find.text(_l10n.boardMyEmpty), findsOneWidget);
     expect(find.text('₩50,000 · ${_l10n.boardMarket} +1%'), findsOneWidget);
-    await tester.tap(find.textContaining('Alice'));
+    await tester.tap(find.ancestor(of: find.textContaining('Alice'), matching: find.byType(IlchonListRow)));
     await tester.pumpAndSettle();
     expect(core.openedTrades, [(_alice, _notice().id)]);
     expect(focus.takeOpening(), isNull);
@@ -331,7 +331,11 @@ void main() {
         ..openResult = const Err(CoreFailure.noTradeBasis);
       final events = <NavEvent>[];
       final focus = await _host(tester, core, BoardTab(dispatch: events.add));
-      await tester.tap(target == 'row' ? find.textContaining('Bob') : find.text(_l10n.boardActionSell));
+      await tester.tap(
+        target == 'row'
+            ? find.ancestor(of: find.textContaining('Bob'), matching: find.byType(IlchonListRow))
+            : find.text(_l10n.boardActionSell),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
       expect(core.openedTrades, [(_bob, notice.id)]);
