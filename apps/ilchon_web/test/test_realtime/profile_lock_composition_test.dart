@@ -25,6 +25,8 @@ Future<void> _start() async {
 
 void main() {
   testWidgets('SH-LIFE-05 blocked composition never checks or opens the vault', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('ko')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final tab = web.window.open('about:blank', 'u7a-composition-holder')!;
     addTearDown(() => tab.close());
     var vaultCalls = 0;
