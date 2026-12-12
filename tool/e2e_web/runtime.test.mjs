@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { launchOptions } from './launch.mjs';
 import { launch } from './runtime.mjs';
+import setup from './setup.ts';
 import { chromium, expect } from '@playwright/test';
 import { RelayWire } from './wire.mjs';
 
@@ -55,6 +56,41 @@ test('real mode serves a supplied deployment build and plans deployment args for
     assert.ok(run.buildArgs.every(arg => !arg.startsWith('--dart-define=ILCHON_BUILD=')));
     assert.ok(run.buildArgs.includes(`--dart-define=ILCHON_TEST_RELAYS=${run.relays.join(',')}`));
   } finally { await run.close(); }
+});
+
+test('real mode rejects G2 conformance artifacts before starting a release session', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'ilchon-mixed-build-'));
+  const webRoot = path.join(root, 'build');
+  try {
+    await writeFile(path.join(root, '.mdk-conformance-build.json'), '{}');
+    for (const option of ['webRoot', 'webRootV2', 'channelResetRoot']) {
+      await assert.rejects(launch({ core: 'real', evidenceRoot: webRoot, [option]: root }), /G2 conformance build/);
+    }
+    await assert.rejects(stat(webRoot), { code: 'ENOENT' });
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('attached sessions enforce the same release and G2 build distinction', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'ilchon-attached-build-'));
+  const previous = { session: process.env.E2E_SESSION, conformance: process.env.E2E_MDK_CONFORMANCE };
+  let run;
+  try {
+    await writeFile(path.join(root, 'index.html'), '<title>일촌</title>');
+    await writeFile(path.join(root, '.mdk-conformance-build.json'), '{}');
+    run = await launch({ build: false, webRoot: root, evidenceRoot: root, core: 'real', mdkConformance: true });
+    process.env.E2E_SESSION = path.join(run.evidenceDir, 'session.json');
+    delete process.env.E2E_MDK_CONFORMANCE;
+    await assert.rejects(setup(), /G2 conformance build/);
+    process.env.E2E_MDK_CONFORMANCE = '1';
+    await setup();
+  } finally {
+    for (const [name, value] of [['E2E_SESSION', previous.session], ['E2E_MDK_CONFORMANCE', previous.conformance]]) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    await run?.close();
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('counts distinct accepted relay events and supports down/up without changing ports', async () => {

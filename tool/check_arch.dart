@@ -22,39 +22,25 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaml/yaml.dart';
 
 import 'arch_rules.dart';
+import 'check_arch_manifests.dart' show Violation, Workspace, WorkspaceMember, checkManifests, reportViolations;
 
-/// One broken rule.
-class Violation {
-  Violation(this.path, this.line, this.rule, this.message);
-
-  final String path;
-  final int line;
-  final String rule;
-  final String message;
-
-  @override
-  String toString() => '$path:$line $rule $message';
-}
+export 'check_arch_manifests.dart' show Violation;
 
 Future<void> main(List<String> args) async {
   final clock = Stopwatch()..start();
   final manifestsOnly = args.firstOrNull == '--manifests-only';
   final rootArg = manifestsOnly ? args.skip(1).firstOrNull : args.firstOrNull;
   final root = p.normalize(p.absolute(rootArg ?? '.'));
-  final violations = manifestsOnly ? _checkManifests(_Workspace.load(root)) : await check(root);
-  final found = {for (final v in violations) v.toString()}.toList()..sort();
-  found.forEach(stdout.writeln);
-  stdout.writeln('check_arch: ${found.length} violation(s), ${clock.elapsedMilliseconds} ms');
-  exitCode = found.isEmpty ? 0 : 1;
+  final violations = manifestsOnly ? checkManifests(Workspace.load(root)) : await check(root);
+  reportViolations(violations, clock);
 }
 
 /// Runs every rule over the workspace at [root]. [resolve] false skips the rules that need the resolved tree.
 Future<List<Violation>> check(String root, {bool resolve = true}) async {
-  final workspace = _Workspace.load(root);
-  final out = _checkManifests(workspace).toList();
+  final workspace = Workspace.load(root);
+  final out = checkManifests(workspace).toList();
   for (final member in workspace.members) {
     out.addAll(_checkFiles(workspace, member));
     out.addAll(_checkWaitUntilImports(workspace, member));
@@ -70,99 +56,15 @@ Future<List<Violation>> check(String root, {bool resolve = true}) async {
   return out;
 }
 
-Iterable<Violation> _checkManifests(_Workspace workspace) sync* {
-  for (final member in workspace.members) {
-    yield* _checkPubspec(workspace, member);
-    yield* _checkSdkRange(workspace, member);
-  }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Workspace and files
-
-class _Member {
-  _Member(this.dir, this.name, this.pubspec);
-
-  final String dir;
-  final String name;
-  final YamlMap pubspec;
-
-  /// The root package owns `tool/`; every other member owns its whole folder.
-  bool get isRoot => name == 'ilchon_workspace';
-  String get lib => p.join(dir, 'lib');
-}
-
-class _Workspace {
-  _Workspace(this.root, this.members);
-
-  final String root;
-  final List<_Member> members;
-
-  static _Workspace load(String root) {
-    final rootPubspec = _readYaml(p.join(root, 'pubspec.yaml'));
-    final members = [_Member(root, rootPubspec['name'] as String, rootPubspec)];
-    for (final entry in (rootPubspec['workspace'] as YamlList? ?? YamlList()).cast<String>()) {
-      final dirs = entry.endsWith('/*')
-          ? (Directory(p.join(root, entry.substring(0, entry.length - 2)))
-                .listSync()
-                .whereType<Directory>()
-                .map((d) => d.path)
-                .toList()
-              ..sort())
-          : [p.join(root, entry)];
-      for (final dir in dirs) {
-        final file = p.join(dir, 'pubspec.yaml');
-        if (!File(file).existsSync()) continue;
-        final pubspec = _readYaml(file);
-        members.add(_Member(dir, pubspec['name'] as String, pubspec));
-      }
-    }
-    return _Workspace(root, members);
-  }
-
-  _Member? memberNamed(String name) => members.where((m) => m.name == name).firstOrNull;
-
-  /// The member whose folder holds [file] (the root only for `tool/`).
-  _Member? memberOf(String file) {
-    _Member? best;
-    for (final m in members) {
-      if (m.isRoot) continue;
-      if (p.isWithin(m.dir, file) && (best == null || m.dir.length > best.dir.length)) best = m;
-    }
-    if (best == null && p.isWithin(p.join(root, 'tool'), file)) return members.first;
-    return best;
-  }
-
-  String rel(String file) => p.relative(file, from: root);
-}
-
-YamlMap _readYaml(String file) => loadYaml(File(file).readAsStringSync()) as YamlMap;
-
-/// Every member asks for the same Dart SDK range as the root, so one pinned toolchain fits all of them.
-Iterable<Violation> _checkSdkRange(_Workspace ws, _Member member) sync* {
-  if (member.isRoot) return;
-  String? sdkOf(_Member m) => (m.pubspec['environment'] as YamlMap?)?['sdk']?.toString();
-  final want = sdkOf(ws.members.first);
-  final have = sdkOf(member);
-  if (have != want) {
-    yield Violation(
-      ws.rel(p.join(member.dir, 'pubspec.yaml')),
-      1,
-      'sdk',
-      'environment.sdk is $have, the root asks for $want',
-    );
-  }
-}
-
 /// Folders directly under a member that hold tool output, not source. Nowhere else is a folder skipped:
 /// a `build/` or `.hidden/` folder inside `lib/` is scanned like any other.
 const _outputFolders = {'build', '.dart_tool'};
 
 /// The folder of [member] that is scanned: `tool/` for the root, the whole folder for every other member.
-String _scannedFolder(_Member member) => member.isRoot ? p.join(member.dir, 'tool') : member.dir;
+String _scannedFolder(WorkspaceMember member) => member.isRoot ? p.join(member.dir, 'tool') : member.dir;
 
 /// Dart files that belong to [member], without its tool output and the must-not-compile fixtures.
-List<String> _dartFiles(_Member member) {
+List<String> _dartFiles(WorkspaceMember member) {
   final base = _scannedFolder(member);
   if (!Directory(base).existsSync()) return const [];
   return [
@@ -172,55 +74,10 @@ List<String> _dartFiles(_Member member) {
   ]..sort();
 }
 
-bool _isOutput(_Member member, String base, String file) {
+bool _isOutput(WorkspaceMember member, String base, String file) {
   final parts = p.split(p.relative(file, from: base));
   if (_outputFolders.contains(parts.first)) return true;
   return !member.isRoot && p.isWithin(p.join(base, 'test', 'no_compile'), file);
-}
-
-// ---------------------------------------------------------------------------------------------
-// pubspec.yaml: which packages a member may name
-
-Iterable<Violation> _checkPubspec(_Workspace ws, _Member member) sync* {
-  final at = ws.rel(p.join(member.dir, 'pubspec.yaml'));
-  final rule = packageRules[member.name];
-  if (rule == null) {
-    yield Violation(at, 1, 'dependency', '${member.name} has no row in tool/arch_rules.dart');
-    return;
-  }
-  if (!member.isRoot && member.pubspec['resolution'] != 'workspace') {
-    yield Violation(at, 1, 'dependency', '${member.name} must say "resolution: workspace"');
-  }
-  if (!member.isRoot && member.pubspec['dependency_overrides'] != null) {
-    yield Violation(at, 1, 'dependency', '${member.name} may not override dependencies; only the root can');
-  }
-  final env = member.pubspec['environment'];
-  if ((rule.pure || !rule.flutter) && env is YamlMap && env.containsKey('flutter')) {
-    yield Violation(at, 1, 'dependency', '${member.name} may not require the Flutter SDK ("environment: flutter")');
-  }
-  for (final (key, allowed) in [
-    ('dependencies', rule.dependencies),
-    ('dev_dependencies', {...rule.devDependencies}),
-  ]) {
-    final deps = member.pubspec[key];
-    if (deps is! YamlMap) continue;
-    for (final MapEntry(key: name, value: spec) in deps.entries) {
-      final onFlutterSdk = spec is YamlMap && spec['sdk'] == 'flutter';
-      if (onFlutterSdk && !rule.flutter) {
-        yield Violation(at, 1, 'dependency', '${member.name} may not depend on the Flutter SDK ($name)');
-      } else if (!allowed.contains(name) && !onFlutterSdk) {
-        yield Violation(at, 1, 'dependency', '${member.name} may not list $name under $key');
-      }
-      if (spec is YamlMap && (spec.containsKey('git') || spec.containsKey('path') || spec.containsKey('hosted'))) {
-        yield Violation(
-          at,
-          1,
-          'dependency',
-          '$name: only plain version constraints; git, path and hosted urls are not allowed',
-        );
-      }
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -279,7 +136,7 @@ class _Outside extends _Target {
 class _Inside extends _Target {
   _Inside(this.file, this.member);
   final String file;
-  final _Member member;
+  final WorkspaceMember member;
 }
 
 /// A uri the checker refuses to follow (`file:`, `http:`, `data:`, a relative path out of the package).
@@ -288,7 +145,7 @@ class _Unfollowable extends _Target {
   final String why;
 }
 
-_Target _resolve(_Workspace ws, _Member from, String file, String uri) {
+_Target _resolve(Workspace ws, WorkspaceMember from, String file, String uri) {
   final u = Uri.tryParse(uri);
   if (u == null) return _Unfollowable('not a uri: $uri');
   if (u.scheme == 'dart') return _Outside('dart:${u.path.split('/').first}');
@@ -314,7 +171,7 @@ class _Reach {
   final String? via;
 }
 
-List<_Reach> _reach(_Workspace ws, _Member from, _Target start) {
+List<_Reach> _reach(Workspace ws, WorkspaceMember from, _Target start) {
   final out = <_Reach>[];
   final seen = <String>{};
   void visit(_Target t, String? via) {
@@ -337,7 +194,7 @@ List<_Reach> _reach(_Workspace ws, _Member from, _Target start) {
 }
 
 /// `lib/src/<layer>/<zone>/...` of ilchon_core, or null parts when [file] is not under `lib/src`.
-({String? layer, String? zone, String relInZone}) _place(_Member core, String file) {
+({String? layer, String? zone, String relInZone}) _place(WorkspaceMember core, String file) {
   final parts = p.split(p.relative(file, from: p.join(core.lib, 'src')));
   if (parts.first == '..') return (layer: null, zone: null, relInZone: '');
   final layer = parts.length > 1 ? parts[0] : null;
@@ -513,7 +370,7 @@ class _DesignTokenVisitor extends RecursiveAstVisitor<void> {
   }
 }
 
-Iterable<Violation> _checkFiles(_Workspace ws, _Member member) sync* {
+Iterable<Violation> _checkFiles(Workspace ws, WorkspaceMember member) sync* {
   final rule = packageRules[member.name];
   if (rule == null) return;
   final core = member.name == 'ilchon_core';
@@ -569,8 +426,8 @@ Iterable<Violation> _checkFiles(_Workspace ws, _Member member) sync* {
 
 /// Rules that look at what is reachable, wherever the file is in a member.
 Iterable<Violation> _checkReach(
-  _Workspace ws,
-  _Member member,
+  Workspace ws,
+  WorkspaceMember member,
   PackageRule rule,
   String file,
   String at,
@@ -626,7 +483,7 @@ Iterable<Violation> _checkReach(
 }
 
 /// `lib/` holds two files; `lib/src/` holds `domain/` and `application/`; the public file shows what it exports.
-Iterable<Violation> _checkLayout(_Workspace ws, _Member core) sync* {
+Iterable<Violation> _checkLayout(Workspace ws, WorkspaceMember core) sync* {
   final lib = Directory(core.lib);
   if (!lib.existsSync()) return;
   for (final f in lib.listSync()) {
@@ -673,8 +530,8 @@ Iterable<Violation> _checkLayout(_Workspace ws, _Member core) sync* {
 
 /// Layer and zone rules for imports and re-exports between files of ilchon_core.
 Iterable<Violation> _checkLayers(
-  _Workspace ws,
-  _Member core,
+  Workspace ws,
+  WorkspaceMember core,
   String file,
   String at,
   _Edge e,
@@ -713,7 +570,7 @@ Iterable<Violation> _checkLayers(
 // ---------------------------------------------------------------------------------------------
 // Forbidden identifiers: the resolved tree
 
-Future<List<Violation>> _checkIdentifiers(_Workspace ws, _Member core) async {
+Future<List<Violation>> _checkIdentifiers(Workspace ws, WorkspaceMember core) async {
   final src = p.join(core.lib, 'src');
   if (!Directory(src).existsSync()) return const [];
   final out = <Violation>[];
@@ -814,7 +671,7 @@ class _ForbiddenUse extends _ResolvedUse {
   }
 }
 
-Future<List<Violation>> _checkNavigation(_Workspace ws) async {
+Future<List<Violation>> _checkNavigation(Workspace ws) async {
   final features = ws.memberNamed('ilchon_features');
   if (features == null) return const [];
   final files = _dartFiles(features);
@@ -908,7 +765,7 @@ List<String> _dartFilesIn(String dir) => !Directory(dir).existsSync()
       ];
 
 /// Rules `d-clock` and `real-time`, with the files each reads.
-Future<List<Violation>> _checkTimeIdentifiers(_Workspace ws) async {
+Future<List<Violation>> _checkTimeIdentifiers(Workspace ws) async {
   final excused = p.join(ws.root, waitUntilPath);
   final clockFiles = <String>{
     for (final m in ws.members.where((m) => m.name == 'ilchon_core' || m.name == 'ilchon_testkit'))
@@ -947,7 +804,7 @@ Future<List<Violation>> _checkTimeIdentifiers(_Workspace ws) async {
 }
 
 /// `wait_until.dart` is imported, or re-exported, only from `integration_test/` and `test_realtime/` folders.
-Iterable<Violation> _checkWaitUntilImports(_Workspace ws, _Member member) sync* {
+Iterable<Violation> _checkWaitUntilImports(Workspace ws, WorkspaceMember member) sync* {
   final target = p.join(ws.root, waitUntilPath);
   for (final file in _dartFiles(member)) {
     if (p.split(p.relative(file, from: ws.root)).any(realTimeFolders.contains)) continue;
@@ -972,7 +829,7 @@ Iterable<Violation> _checkWaitUntilImports(_Workspace ws, _Member member) sync* 
 
 /// Every `packages/*/test/no_compile/*.dart` starts with `// expect: <error code>`; the analyzer must
 /// report that code for the file. A fixture that compiles, or fails for another reason, fails the check.
-Future<List<Violation>> _checkMustNotCompile(_Workspace ws) async {
+Future<List<Violation>> _checkMustNotCompile(Workspace ws) async {
   final out = <Violation>[];
   final files = [
     for (final m in ws.members.where((m) => !m.isRoot))
