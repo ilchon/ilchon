@@ -463,6 +463,29 @@ void main() {
     await r.settle();
     expect(r.network.health(const RoomId('ab')), RoomHealth.stuck);
   });
+  test('RF-15C late secondary acceptance retires the original event after own cleanup', () async {
+    await r.start();
+    r.pool.open.add(relay);
+    final updates = <SendUpdate>[];
+    final sub = r.network.sendUpdates.listen(updates.add);
+    addTearDown(sub.cancel);
+    await send(r);
+    await r.settle();
+    r.pool.emit(RelayOk(relay, hexId(10), true, ''));
+    await r.settle();
+    await r.clock.advance(const Duration(hours: 1));
+    await r.settle();
+    expect(await r.kv.get('mdk/own/${hexId(1010)}'), isNull);
+    expect(r.factory.engines.last.obligations, hasLength(1));
+    r.pool.emit(const RelayOpened(relay2));
+    await r.settle();
+    expect(r.pool.published.map((p) => (p.$1, p.$2.id)), [(relay, hexId(10)), (relay2, hexId(10))]);
+    r.pool.emit(RelayOk(relay2, hexId(10), true, ''));
+    await r.settle();
+    expect(updates.map((u) => u.s), [SendState.published]);
+    expect(r.factory.engines.last.obligations, isEmpty);
+    expect(await r.kv.get('mdk/own/${hexId(1010)}'), isNull);
+  });
   test('T-OWN-07 same-epoch own record is retained until a full stable hour', () async {
     await r.start();
     r.pool.open.add(relay);
