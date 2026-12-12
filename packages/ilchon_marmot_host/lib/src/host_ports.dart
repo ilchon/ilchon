@@ -89,6 +89,11 @@ final class RelayClosed extends RelaySignal {
   final String prefix;
 }
 
+/// Relay pools with their own reconnect timers can wake them on network recovery.
+abstract interface class RelayReconnect {
+  void wakeDisconnectedRelays();
+}
+
 /// Shared sockets. publish returns false only if send was never called.
 /// Implementations apply RelayPolicy reconnect and silence rules, and never authenticate reads.
 abstract interface class RelayPool {

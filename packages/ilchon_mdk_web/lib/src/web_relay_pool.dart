@@ -10,7 +10,7 @@ import 'package:web_socket_channel/html.dart';
 import 'relay_protocol.dart';
 
 /// Shares one browser WebSocket per relay address.
-final class WebRelayPool implements RelayPool {
+final class WebRelayPool implements RelayPool, RelayReconnect {
   /// The optional clock and scheduler let callers control elapsed time and timers together.
   /// Event size limits can be supplied from relay metadata already known to the caller.
   WebRelayPool({
@@ -51,6 +51,13 @@ final class WebRelayPool implements RelayPool {
   Future<void> connect(Set<String> relays) async {
     for (final relay in relays) {
       _socket(relay).keepOpen();
+    }
+  }
+
+  @override
+  void wakeDisconnectedRelays() {
+    for (final socket in _sockets.values) {
+      socket.wakeDisconnected();
     }
   }
 
@@ -119,6 +126,15 @@ final class _RelaySocket {
   void keepOpen() {
     if (!_keepOpen && isOpen) _pool._signals.add(RelayOpened(relay));
     _keepOpen = true;
+    _ensureSocket();
+  }
+
+  void wakeDisconnected() {
+    final cancelRetry = _retry;
+    if (!_keepOpen || _channel != null || cancelRetry == null) return;
+    cancelRetry();
+    _retry = null;
+    _failures = 0;
     _ensureSocket();
   }
 

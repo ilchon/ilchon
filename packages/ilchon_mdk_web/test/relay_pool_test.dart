@@ -130,6 +130,32 @@ void main() {
     expect((await ok).accepted, isTrue);
   });
 
+  test('network recovery interrupts only a pending reconnect and never opens a second socket', () async {
+    final socket = await open();
+    pool.wakeDisconnectedRelays();
+    expect(await publish(), socket);
+
+    final disconnected = pool.signals.whereType<RelayDisconnected>().first;
+    harness.sink.add(['drop', socket]);
+    await disconnected;
+    final reopened = pool.signals.whereType<RelayOpened>().first;
+    pool.wakeDisconnectedRelays();
+    pool.wakeDisconnectedRelays();
+    expect((await reopened).relay, relay);
+    expect(clock.now().epochMs, 0);
+    final replacement = await publish();
+    expect(replacement, isNot(socket));
+    await clock.advance(const Duration(milliseconds: 500));
+    expect(await publish(), replacement);
+    expect(signals.whereType<RelayOpened>(), hasLength(2));
+
+    await pool.close();
+    pool.wakeDisconnectedRelays();
+    await clock.advance(const Duration(seconds: 1));
+    expect(pool.isOpen(relay), isFalse);
+    expect(signals.whereType<RelayOpened>(), hasLength(2));
+  });
+
   test('RF-14 CLOSED exposes rate-limited and another relay completes the read', () async {
     await open();
     pool.subscribe(relay, 'group', const {
