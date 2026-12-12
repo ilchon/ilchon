@@ -78,7 +78,12 @@ final class WebRelayPool implements RelayPool, RelayReconnect {
   Future<RelayRead> query(List<String> relays, JsonMap filter, {required Duration timeout}) async {
     if (relays.isEmpty || timeout <= Duration.zero) return const RelayRead([], completed: false);
     final encodedFilter = jsonEncode(filter);
-    final reads = await Future.wait([for (final relay in relays.toSet()) _socket(relay).query(encodedFilter, timeout)]);
+    final sockets = relays.toSet().map(_socket).toList();
+    final hasOpenSocket = sockets.any((socket) => socket.isOpen);
+    final reads = await Future.wait([
+      for (final socket in sockets)
+        if (!hasOpenSocket || !socket.waitingToReconnect) socket.query(encodedFilter, timeout),
+    ]);
     final events = <String, NostrEvent>{
       for (final read in reads)
         for (final event in read.events) event.id: event,
@@ -122,6 +127,7 @@ final class _RelaySocket {
 
   bool get isOpen => _channel?.innerWebSocket.readyState == web.WebSocket.OPEN;
   bool get available => _keepOpen && isOpen;
+  bool get waitingToReconnect => _retry != null;
 
   void keepOpen() {
     if (!_keepOpen && isOpen) _pool._signals.add(RelayOpened(relay));
