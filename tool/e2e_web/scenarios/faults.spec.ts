@@ -83,7 +83,7 @@ test('FAULT-SLOW 느린 응답 중 진행 상태와 중복 제출 방지', async
   try {
     await control(session, 'delay 3000');
     await a.selectAudience('B', true);
-    const sending = a.page.getByRole('group', { name: /^내 조건 .* \d+개 방으로 보내는 중이에요$/ });
+    const sending = a.ownOffer('100000', '판매', 1);
     await Promise.all([a.postOffer(), expect(sending).toBeVisible()]);
     await b.board();
     await expect(b.receivedOffer('A')).toHaveCount(1);
@@ -138,7 +138,7 @@ test('FAULT-DUPLICATE 동일 EVENT 두 번 수신해도 매물·대화·완료 �
     expect(a.wire.replayed.length).toBeGreaterThan(0);
     expect(b.wire.replayed.length).toBeGreaterThan(0);
     await a.board();
-    await expect(a.page.getByRole('group', { name: /^내 조건 판매 · 원화 ₩90,000/ })).toHaveCount(1);
+    await expect(a.ownOffer('90000', '판매')).toHaveCount(1);
     await b.board();
     await expect(b.receivedOffer('A')).toHaveCount(1);
     await expect(b.receivedOffer('A')).toContainText('90,000');
