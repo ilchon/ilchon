@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_features/ilchon_features.dart';
+import 'package:ilchon_features/shell/install/storage_persistence.dart';
 
 /// Creates the transport for an identity with access to its current authenticated session.
 typedef DeployNetworkFactory = MessagingNetwork Function(PeerId peer, VaultSession? Function() session);
@@ -17,8 +18,9 @@ final class DeployProfile implements ProfileVault, BackupSearch {
     required PrivateRecordStore Function(PeerId?) recordStoreFor,
     required this._lockHeld,
     ProfileStorageFormat? storageFormat,
+    StoragePersistence? storagePersistence,
   }) : _vault = _SessionVault(vault) {
-    core = _DeployCore(
+    final deployed = _DeployCore(
       vault: _vault,
       portsForIdentity: (peer) =>
           (network: networkForIdentity(peer, () => _vault.current), records: recordStoreFor(peer)),
@@ -28,9 +30,14 @@ final class DeployProfile implements ProfileVault, BackupSearch {
       identityDerivation: derivation,
       storageFormat: storageFormat,
     );
+    core = deployed;
+    if (storagePersistence != null) {
+      _persistence = StoragePersistenceRequest(storagePersistence, (result) => deployed.persistence = result);
+    }
   }
 
   final _SessionVault _vault;
+  StoragePersistenceRequest? _persistence;
   final bool Function() _lockHeld;
   late final RealCore core;
 
@@ -70,7 +77,9 @@ final class DeployProfile implements ProfileVault, BackupSearch {
       _ => restored,
     };
     if (installed is Err) throw const VaultException(VaultFailure.storageUnavailable);
-    return _opened();
+    final session = _opened();
+    unawaited(_persistence?.afterProfileCreated());
+    return session;
   }
 
   @override
@@ -114,6 +123,15 @@ final class _DeployCore extends RealCore implements ContactRenaming, ContactDele
     required super.identityDerivation,
     super.storageFormat,
   }) : super.withIdentityPorts();
+
+  PersistenceResult? persistence;
+
+  @override
+  Future<String> supportLog() async {
+    final log = await super.supportLog();
+    final result = persistence;
+    return result == null ? log : '${log}persist=${result.name}\n';
+  }
 
   @override
   Future<bool> rename(PeerId peer, String name) async => await renameContact(peer, name) is Ok<void, IlchonFailure>;

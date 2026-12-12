@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ilchon_core/ilchon_core.dart' hide BuildKind;
 import 'package:ilchon_features/ilchon_features.dart';
+import 'package:ilchon_features/shell/install/storage_persistence.dart';
 
 import 'adapters/deploy_profile.dart';
 import 'adapters/push_web_noop.dart';
@@ -39,6 +40,7 @@ Future<Widget> composeIlchon(
   PushPort? push,
   DeployNetworkFactory? networkForIdentity,
   Future<void> Function()? prepareNetwork,
+  StoragePersistence? storagePersistence,
   DemoPorts Function(Clock)? demoForClock,
   void Function(LockSession, RealCore?)? onLockReady,
   ScreenTable Function(NavDispatch dispatch, Clock clock)? screens,
@@ -64,6 +66,7 @@ Future<Widget> composeIlchon(
           recordStoreFor: ports.recordStoreFor,
           lockHeld: ports.lockHeld,
           storageFormat: ports.storageFormat,
+          storagePersistence: storagePersistence,
         )
       : null;
   final LockSession lock;

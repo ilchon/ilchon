@@ -19,6 +19,7 @@ import 'adapters/http_web.dart';
 import 'adapters/locks_web.dart';
 import 'adapters/online_web.dart';
 import 'adapters/page_web.dart';
+import 'adapters/persist_web.dart';
 import 'adapters/push_web_noop.dart';
 import 'adapters/service_worker_web.dart';
 import 'adapters/signer_web.dart';
@@ -114,13 +115,13 @@ Future<void> _runIlchon(
     showApp(preview);
     return;
   }
-  final gatePassed = await passInstallGate(
+  final install = await passInstallGate(
     buildKind,
     Uri.base,
     loadQrEncode: _loadQrEncode,
     themeController: themeController,
   );
-  if (!gatePassed) return;
+  if (install == null) return;
   final app = await composeIlchon(
     buildKind,
     open: () => open?.call(themeController) ?? _openWebPorts(buildKind, themeController: themeController),
@@ -130,6 +131,7 @@ Future<void> _runIlchon(
     push: push ?? const UnsupportedPushWeb(),
     networkForIdentity: networkForIdentity,
     prepareNetwork: prepareNetwork,
+    storagePersistence: install.installed ? WebStoragePersistence(web.window.navigator) : null,
     demoForClock: demoForClock,
     onLockReady: wirePageEvents,
     screens: (dispatch, clock) => appScreens(
