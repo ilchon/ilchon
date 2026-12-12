@@ -3,7 +3,7 @@
  * Run from scripts/check-engine.ts, which lists every scenario in its order.
  */
 import type { ChatMessage } from '../../../src/contracts'
-import { newMnemonic } from '../../../src/lib/seed/index'
+import { newMnemonic } from '../../../core_js/src/seed/index'
 import { chanRec, chanRoom, expectWorking, hasText, invitesOf, linkedPair, pinOf, restore, sameNewRoom, scanEachOther, scanOnly, skew, withChannel } from '../helpers/channel'
 import { LIST_AB, restoreWords } from '../helpers/recovery'
 import { expectNoLeakToC, reopenTrio } from '../helpers/reopen'

@@ -12,9 +12,9 @@
  *   src/lib/rates/    RatesSource          BTC price in KRW, USD and JPY
  *   src/lib/money/    money helpers        integer minor units: check, format, parse, sats conversion
  *   src/lib/kv/       KV                   memory KV for tests
- *   src/lib/store/    ProfileStorage       encrypted IndexedDB (or memory) for one profile
- *   src/lib/vault/    lock keys            lock keys: passkey PRF, PIN
- *   src/lib/seed/     (functions)          12 words: BIP-39 English, NIP-06 key (account 4242); imported by the engine
+ *   core_js/src/store/    ProfileStorage       encrypted IndexedDB (or memory) for one profile
+ *   core_js/src/vault/    lock keys            lock keys: passkey PRF, PIN
+ *   core_js/src/seed/     (functions)          12 words: BIP-39 English, NIP-06 key (account 4242); imported by the engine
  *   src/lib/pwa/      PWA helpers          install hint, standalone, storage persistence
  *   src/lib/bolt11/   invoice reader       BOLT11 amount, expiry, network, description hash; no signature check
  *   src/lib/pay/     payment requests     payment request tokens in chat text (BOLT11 and on-chain)
@@ -74,7 +74,7 @@ export const LIST_RELAYS = ['wss://relay.coinos.io', 'wss://relay.primal.net', '
 
 /**
  * Small key-value store. Values: plain objects, arrays, strings, finite
- * numbers, booleans, null, Uint8Array, bigint (src/lib/store/codec.ts).
+ * numbers, booleans, null, Uint8Array, bigint (core_js/src/store/codec.ts).
  */
 export interface KV {
   get<T>(key: string): Promise<T | undefined>
@@ -119,7 +119,7 @@ export interface LockStatus {
 }
 
 /**
- * At-rest storage of one profile (src/lib/store). Before create() or unlock()
+ * At-rest storage of one profile (core_js/src/store). Before create() or unlock()
  * only status(), passkeySupported() and wipe() work.
  * Errors are Error(code): 'identity-exists' | 'not-allowed' | 'weak-pin' |
  * 'wrong-pin' | 'pin-wait' | 'passkey-cancelled' | 'passkey-confirm' |
@@ -1088,7 +1088,7 @@ export interface IlchonActions {
 }
 
 export interface EngineDeps {
-  /** Everything this profile keeps, encrypted at rest (src/lib/store). */
+  /** Everything this profile keeps, encrypted at rest (core_js/src/store). */
   storage: ProfileStorage
   marmot: MarmotModule
   match: MatchCrypto

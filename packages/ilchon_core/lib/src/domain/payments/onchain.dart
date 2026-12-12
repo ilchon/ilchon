@@ -1,4 +1,5 @@
 import '../shared/ascii.dart';
+import '../shared/web_text.dart';
 import 'codecs.dart';
 import 'sats.dart';
 import 'text.dart';

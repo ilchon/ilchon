@@ -25,13 +25,18 @@
     "check:onchain": "tsx scripts/check-onchain.ts",
     "check:vectors": "tsx scripts/export-vectors.ts --check",
     "vectors": "tsx scripts/export-vectors.ts",
-    "check:nostr-profile": "tsx --test src/lib/nostr-profile/index.test.ts",
+    "check:nostr-profile": "tsx --test core_js/src/nostr-profile/index.test.ts",
+    "check:kv": "tsx --test core_js/src/facade-store.test.ts",
+    "check:signer": "tsx --test core_js/src/signer.test.ts",
+    "check:records": "tsx --test core_js/src/records.test.ts",
     "check:history": "tsx --test src/screens/shell/overlay-history.test.ts",
     "check:support-log": "tsx scripts/check-support-log.ts",
     "check:engine": "tsx scripts/check-engine.ts",
     "check:csp": "tsx scripts/check-csp.ts",
     "check:a11y": "tsx scripts/check-a11y.ts",
     "check:tokens": "tsx scripts/check-tokens.ts",
+    "build:core-js": "vite build --config core_js/vite.config.ts",
+    "build:core-js:web": "CORE_JS_OUT=../apps/ilchon_web/web vite build --config core_js/vite.config.ts",
     "check:dart": "bash tool/check_dart.sh",
     "check:flutter": "bash tool/check_flutter.sh",
     "check:lint": "biome ci --diagnostic-level=error .",
@@ -78,6 +83,7 @@
     "tsx": "^4.20.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.6",
-    "wrangler": "4.157.0"
+    "wrangler": "4.157.0",
+    "ws": "8.21.0"
   }
 }

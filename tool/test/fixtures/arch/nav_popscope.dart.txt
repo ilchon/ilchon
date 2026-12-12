@@ -1,0 +1,14 @@
+import 'package:flutter/widgets.dart' as flutter;
+
+void buildScopes(flutter.Widget child) {
+  const blocked = false;
+  flutter.PopScope(canPop: false, child: child);
+  flutter.PopScope(canPop: blocked, child: child);
+  flutter.PopScope(canPop: true, child: child);
+  flutter.PopScope(child: child);
+  PopScope(canPop: false);
+}
+
+class PopScope {
+  PopScope({required bool canPop});
+}

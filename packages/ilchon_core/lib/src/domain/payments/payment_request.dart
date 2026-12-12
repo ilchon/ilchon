@@ -1,3 +1,4 @@
+import '../shared/web_text.dart';
 import 'bolt11.dart';
 import 'onchain.dart';
 import 'text.dart';

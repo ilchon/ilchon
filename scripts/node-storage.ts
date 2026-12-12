@@ -6,10 +6,10 @@
  */
 import type { KV, ProfileStorage, Tables } from '../src/contracts'
 import { STORE_FORMAT } from '../src/engine/index'
-import { createProfileStorage } from '../src/lib/store'
-import { memoryBackend, type MemoryBackend } from '../src/lib/store/backend'
+import { createProfileStorage } from '../core_js/src/store'
+import { memoryBackend, type MemoryBackend } from '../core_js/src/store/backend'
 
-export const noLock = () => import('../src/lib/vault/no-lock.ts')
+export const noLock = () => import('../core_js/src/vault/no-lock.ts')
 
 export interface NodeStorage {
   storage: ProfileStorage

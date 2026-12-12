@@ -18,3 +18,5 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   ilchon_testkit: any
+flutter:
+  generate: true

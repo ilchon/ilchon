@@ -17,3 +17,5 @@
 library;
 
 export 'connect.dart';
+export 'connect_state.dart';
+export 'contact.dart';

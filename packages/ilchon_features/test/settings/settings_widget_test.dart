@@ -1,0 +1,235 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_design/ilchon_design.dart';
+import 'package:ilchon_features/ilchon_features.dart';
+import 'package:ilchon_features/l10n/generated/app_localizations.dart';
+import 'package:ilchon_features/settings/reset_dialog.dart';
+import 'package:ilchon_features/settings/settings_tab.dart';
+import 'package:ilchon_features/settings/words_sheet.dart';
+import 'package:provider/provider.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('ko'));
+
+final class _Stream<T> implements ViewStream<T> {
+  _Stream(this._value);
+
+  T _value;
+  final _controller = StreamController<T>.broadcast(sync: true);
+
+  void set(T value) {
+    _value = value;
+    _controller.add(value);
+  }
+
+  @override
+  T get current => _value;
+
+  @override
+  Stream<T> get changes => _controller.stream;
+}
+
+/// Only what the settings screens read; any other member is a test error.
+final class _FakeCore implements IlchonCore {
+  final _relockDelay = _Stream(RelockDelay.fiveMinutes);
+
+  @override
+  ViewStream<RelockDelay> watchRelockDelay() => _relockDelay;
+
+  @override
+  Future<Result<void, IlchonFailure>> setRelockDelay(RelockDelay delay) async {
+    if (relockFails) return const Err(IlchonFailure.notSaved);
+    _relockDelay.set(delay);
+    return const Ok(null);
+  }
+
+  bool relockFails = false;
+  final words = _Stream<List<String>?>(null);
+  final relays = _Stream<int>(3);
+  final meStream = _Stream<MeView?>(null);
+  IlchonFailure? openFailure = IlchonFailure.wrongPin;
+  int resetCalls = 0;
+  int closeCalls = 0;
+  bool resetFails = false;
+
+  @override
+  ViewStream<List<String>?> get secretWords => words;
+
+  @override
+  ViewStream<int> get openRelays => relays;
+
+  @override
+  ViewStream<MeView?> get me => meStream;
+
+  @override
+  Future<Result<void, IlchonFailure>> openSecretView({required String pin}) async {
+    final failure = openFailure;
+    if (failure != null) return Err(failure);
+    words.set([for (var i = 1; i <= 12; i++) 'word$i']);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void, IlchonFailure>> closeSecretView() async {
+    closeCalls++;
+    words.set(null);
+    return const Ok(null);
+  }
+
+  @override
+  Future<String> supportLog() async => 'log';
+
+  @override
+  Future<Result<void, IlchonFailure>> resetAll() async {
+    resetCalls++;
+    return resetFails ? const Err(IlchonFailure.resetFailed) : const Ok(null);
+  }
+
+  @override
+  Future<Result<void, CoreFailure>> openTrade(PeerId peer, {String? offerId}) async => const Ok(null);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+final class _Delegate extends RouterDelegate<Object> with ChangeNotifier {
+  _Delegate(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+    pages: [ScreenPage<void>(key: const ValueKey('s'), child: child, closeLabel: 'close')],
+    onDidRemovePage: (_) {},
+  );
+
+  @override
+  Future<void> setNewRoutePath(Object configuration) async {}
+
+  @override
+  Future<bool> popRoute() async => false;
+}
+
+Future<void> _host(WidgetTester tester, _FakeCore core, Widget child) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    Provider<IlchonCore>.value(
+      value: core,
+      child: IlchonApp.router(
+        routerDelegate: _Delegate(child),
+        routeInformationParser: const IlchonRouteParser(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('a wrong PIN shows its message and no words', (tester) async {
+    final core = _FakeCore();
+    await _host(tester, core, WordsSheet(dispatch: (_) {}));
+    await tester.enterText(find.byType(EditableText), '111111');
+    await tester.tap(find.text(_l10n.settingsSecretWords));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.lockErrWrongPin), findsOneWidget);
+    expect(find.text('word1'), findsNothing);
+
+    core.openFailure = IlchonFailure.pinWait;
+    await tester.tap(find.text(_l10n.settingsSecretWords));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.settingsWordsPinWait), findsOneWidget);
+  });
+
+  testWidgets('the right PIN shows 12 numbered words and leaving closes the view', (tester) async {
+    final core = _FakeCore()..openFailure = null;
+    await _host(tester, core, WordsSheet(dispatch: (_) {}));
+    await tester.enterText(find.byType(EditableText), '482915');
+    await tester.tap(find.text(_l10n.settingsSecretWords));
+    await tester.pumpAndSettle();
+    expect(find.text('word12'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text(_l10n.settingsWordsSheetWarn), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(core.closeCalls, 1);
+  });
+
+  testWidgets('confirm calls resetAll, cancel only closes', (tester) async {
+    final core = _FakeCore();
+    final events = <NavEvent>[];
+    await _host(tester, core, ResetDialog(dispatch: events.add));
+    expect(find.text(_l10n.settingsResetBody), findsOneWidget);
+
+    await tester.tap(find.text(_l10n.uiCancel));
+    await tester.pumpAndSettle();
+    expect(core.resetCalls, 0);
+    expect(events, [const Close(LayerKind.confirmDialog)]);
+
+    await tester.tap(find.text(_l10n.settingsResetConfirm));
+    await tester.pumpAndSettle();
+    expect(core.resetCalls, 1);
+  });
+
+  testWidgets('a failed reset says so and stays open', (tester) async {
+    final core = _FakeCore()..resetFails = true;
+    final events = <NavEvent>[];
+    await _host(tester, core, ResetDialog(dispatch: events.add));
+    await tester.tap(find.text(_l10n.settingsResetConfirm));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.settingsResetFailedTabs), findsOneWidget);
+    expect(events, isEmpty);
+  });
+
+  testWidgets('the settings tab opens the words sheet and the reset dialog', (tester) async {
+    final core = _FakeCore();
+    final events = <NavEvent>[];
+    await _host(tester, core, SettingsTab(dispatch: events.add, copy: (_) async => true));
+    expect(find.text(_l10n.shellBanner), findsOneWidget);
+    await tester.tap(find.text(_l10n.settingsSecretWords));
+    await tester.scrollUntilVisible(find.text(_l10n.settingsReset), 300);
+    await tester.tap(find.text(_l10n.settingsReset));
+    expect(events, [const TapOpen(LayerKind.wordsSheet), const TapOpen(LayerKind.confirmDialog)]);
+  });
+
+  testWidgets('auto-lock shows the saved time and saves a new choice', (tester) async {
+    final core = _FakeCore();
+    await _host(tester, core, SettingsTab(dispatch: (_) {}, copy: (_) async => true));
+    final fifteen = find.bySemanticsLabel(_l10n.settingsRelockMin(15));
+    await tester.scrollUntilVisible(fifteen, 300);
+
+    expect(tester.getSemantics(find.bySemanticsLabel(_l10n.settingsRelockMin(5))), isSemantics(isSelected: true));
+    await tester.tap(fifteen);
+    await tester.pumpAndSettle();
+
+    expect(core.watchRelockDelay().current, RelockDelay.fifteenMinutes);
+    expect(tester.getSemantics(fifteen), isSemantics(isSelected: true));
+  });
+
+  testWidgets('a failed auto-lock save keeps the old time and says so', (tester) async {
+    final core = _FakeCore()..relockFails = true;
+    await _host(tester, core, SettingsTab(dispatch: (_) {}, copy: (_) async => true));
+    final thirty = find.text(_l10n.settingsRelockMin(30));
+    await tester.scrollUntilVisible(thirty, 300);
+    await tester.tap(thirty);
+    await tester.pump();
+
+    expect(core.watchRelockDelay().current, RelockDelay.fiveMinutes);
+    expect(find.text(_l10n.settingsRelockSaveFailed), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('the two new start failures show their own text', (tester) async {
+    await tester.pumpWidget(const StartFailedApp(failure: StartFailure.storeNewer));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(_l10n.shellStoreNewerTitle), findsOneWidget);
+    await tester.pumpWidget(const StartFailedApp(failure: StartFailure.replaced));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(_l10n.shellReplacedTitle), findsOneWidget);
+  });
+}

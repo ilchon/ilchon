@@ -37,28 +37,7 @@ A file name is lowercase letters and digits joined by single underscores and sta
 
 ## Adding a module
 
-A new exported module is one added file, `scripts/vectors/<module>.ts`. `scripts/export-vectors.ts` finds the modules itself and is not edited.
-
-Every `.ts` file directly in `scripts/vectors/` is a module, except `kit.ts` (the shared pieces) and `*.test.ts`. A module exports a function `vectorFile` that takes no arguments and returns its `VectorFile`, with `module` equal to the file name without `.ts`:
-
-```ts
-// scripts/vectors/sample.ts
-import { defineFunction, type VectorFile } from './kit'
-
-export function vectorFile(): VectorFile {
-  return {
-    module: 'sample',
-    constants: {},
-    functions: { double: defineFunction(['value'], (value: number) => value * 2, [['two', [2]]]) },
-  }
-}
-```
-
-The export fails when a file has no such function or its `module` differs from its name. After adding or changing a module:
-
-1. Run `pnpm vectors`.
-2. Run `dart run tool/vectors.dart`.
-3. Commit the module, the JSON file and its `.g.dart` copy in the same commit.
+A new exported module is one file, `scripts/vectors/<module>.ts`, that exports `vectorFile()` with `module` equal to the file name; `scripts/export-vectors.ts` finds it and the export refuses a file that does not fit (`scripts/vectors/kit.ts`). After adding or changing one, run `pnpm vectors` and `dart run tool/vectors.dart`, and commit the module, the JSON file and its `.g.dart` copy together.
 
 ## Hand-written vectors
 

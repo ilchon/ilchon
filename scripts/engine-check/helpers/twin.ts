@@ -2,7 +2,7 @@
  * Shared engine check helpers: the twin comparison, of screens and of support logs.
  */
 import type { EngineDeps, IlchonState, PubkeyHex } from '../../../src/contracts'
-import { newMnemonic } from '../../../src/lib/seed/index'
+import { newMnemonic } from '../../../core_js/src/seed/index'
 import { expect } from '../report'
 import { type Peer, START_MS, type World, adv, deleteContact, link, makePeer, newWorld, orderedKeys, peerOf, sent } from '../world'
 import { aroundKeys } from './channel'

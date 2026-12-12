@@ -1,12 +1,10 @@
 import 'dart:typed_data';
 
+import '../../domain/shared/ids.dart' show PeerId, RoomId;
 import '../../domain/shared/instant.dart';
+import '../outbound/mint.dart' show PublicationAuthorization, RoomAuthorization;
 
-/// 소문자 16진수 64자로 표현한 상대 공개키.
-extension type const PeerId(String hex) {}
-
-/// 네트워크 구현체가 정하는 불투명한 방 식별자.
-extension type const RoomId(String value) {}
+export '../../domain/shared/ids.dart' show PeerId, RoomId;
 
 /// 받은 방 초대의 식별자.
 extension type const InviteId(String value) {}
@@ -21,22 +19,35 @@ extension type const RoomTag(String value) {}
 extension type const SendReceipt(String value) {}
 
 /// 코어가 발송 항목마다 하나씩 배정하는 키.
-extension type const OutboxKey(String value) {}
+extension type const OutboxKey(String value) {
+  /// 일촌을 삭제한 뒤에도 허용되는 등록 메시지의 키인지 판별한다.
+  bool get isHello => value.startsWith('hello:');
+}
 
 /// 상대에게 보낼 페이로드 바이트.
 extension type const PeerPayload(Uint8List bytes) {}
 
 /// 방 작업에 필요한 표식.
 final class RoomOpTicket {
-  // ignore: unused_element
   RoomOpTicket._();
 }
 
 /// 내 초대 참조를 게시하는 데 필요한 표식.
 final class PeerPayloadToken {
-  // ignore: unused_element
   PeerPayloadToken._();
 }
+
+/// Internal bridge: only outbound can construct the validated authorization.
+RoomOpTicket mintRoomOpTicketForOutbound(RoomAuthorization authorization) => RoomOpTicket._();
+
+/// Internal bridge: only outbound can construct the validated authorization.
+PeerPayloadToken mintPeerPayloadTokenForOutbound(PublicationAuthorization authorization) => PeerPayloadToken._();
+
+/// Internal bridge for the package's testing entry point.
+RoomOpTicket issueTestRoomOpTicket() => RoomOpTicket._();
+
+/// Internal bridge for the package's testing entry point.
+PeerPayloadToken issueTestPeerPayloadToken() => PeerPayloadToken._();
 
 /// 메시지 네트워크 작업이 실패한 이유.
 enum NetFailure {

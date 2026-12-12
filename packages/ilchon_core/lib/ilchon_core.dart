@@ -1,9 +1,82 @@
 /// The rules of ilchon in pure Dart. This file is the only public entry point.
 library;
 
+export 'src/application/codecs/codecs.dart'
+    show
+        ExchangeRateBook,
+        ExchangeRateSession,
+        LnurlJudgement,
+        LnurlPayRequest,
+        RateRequest,
+        RateSource,
+        amountInputMode,
+        decodeLnurlPayRequest,
+        defaultRateFeeds,
+        judgeLnurl,
+        lnurlCodecStep,
+        lnurlPayEndpoint,
+        parseRate,
+        rateRequestFor;
+export 'src/application/core/real_core.dart' show RealCore;
+export 'src/application/core/state.dart' show CoreBoot, CoreFailure;
+export 'src/application/facade/ilchon_core.dart'
+    show
+        ChannelView,
+        ChatLine,
+        ConnectAlready,
+        ConnectDone,
+        ConnectFailed,
+        ConnectFailure,
+        ConnectIdle,
+        ConnectLinking,
+        ConnectShowing,
+        ConnectView,
+        ContactOfferView,
+        ContactView,
+        Delivery,
+        DoneLine,
+        IlchonCore,
+        IlchonFailure,
+        MeView,
+        MyOfferView,
+        OfferInput,
+        OfferSendState,
+        OfferSending,
+        OfferSent,
+        RelockDelay,
+        RoomLine,
+        ScanVia,
+        TradeView,
+        ViewStream;
+export 'src/application/failures/failures.dart'
+    show
+        AppFailureCode,
+        AutoBackoffRetry,
+        FailureCategory,
+        FailureDescriptor,
+        FailurePolicy,
+        FailureSeverity,
+        ManualRetryOnly,
+        NoAutoRetry,
+        RecoveryAction,
+        RetryPolicy,
+        WaitForReconnect,
+        WaitUntilTime,
+        describeLnurlFailure,
+        failureCodeFromAddressProblem,
+        failureCodeFromDamage,
+        failureCodeFromInvoiceIssue,
+        failureCodeFromLnurl,
+        failureCodeFromNet,
+        failureCodeFromPinProblem,
+        failureCodeFromStorage,
+        policyFor;
+export 'src/application/lock/lock_session.dart'
+    show LockFailure, LockSession, LockState, Locked, NoVault, PageConditions, Unlocked;
 export 'src/application/ports/clock.dart' show Cancelable, Clock;
 export 'src/application/ports/entropy.dart' show Entropy;
 export 'src/application/ports/http_port.dart' show HttpPort, HttpResult;
+export 'src/application/ports/identity_derivation.dart' show IdentityDerivation, IdentityFailure;
 export 'src/application/ports/messaging_network.dart' show InboundMessage, MessagingNetwork;
 export 'src/application/ports/net_types.dart'
     show
@@ -24,7 +97,175 @@ export 'src/application/ports/net_types.dart'
         SendReceipt,
         SendState,
         SendUpdate;
+export 'src/application/ports/private_record_store.dart'
+    show PrivateRecordStore, RecordCopy, RecordFailure, RecordIdentity, RecordIdentityDerivation, RecordStoreException;
+export 'src/application/ports/profile_vault.dart'
+    show ProfileVault, VaultException, VaultFailure, VaultSession, VaultStatus;
+export 'src/application/ports/push_port.dart'
+    show PushFailure, PushPlatform, PushPort, PushSupport, PushToken, UnsupportedPushPort;
 export 'src/application/ports/result.dart' show Err, Ok, Result;
+export 'src/application/ports/secure_kv.dart'
+    show Del, DelPrefix, KvOp, Put, SecureKv, StorageException, StorageFailure, wtokenKey;
+export 'src/application/storage/format.dart'
+    show
+        BootConfig,
+        BuildKind,
+        FormatDecision,
+        FormatError,
+        FormatMigrateAfterUnlock,
+        FormatMigrator,
+        FormatReady,
+        FormatSetup,
+        FormatWipeThenSetup,
+        Migration,
+        MigrationDone,
+        MigrationResult,
+        MigrationStage,
+        MigrationStopped,
+        ProfileStorageFormat,
+        SchemaAbsent,
+        SchemaDamaged,
+        SchemaFound,
+        SchemaState,
+        StorageStop,
+        decideFormat,
+        domainSchema,
+        migrate1To1,
+        migrations,
+        readSchemaState;
+export 'src/application/storage/lock_store.dart' show LockStore;
+export 'src/application/storage/records.dart' show decodeRecord, encodeRecord, snapshotDigest;
+export 'src/application/storage/stored_key.dart' show DamagePolicy, StoredKey;
+export 'src/application/storage/typed_store.dart' show TypedStore;
+export 'src/application/storage/unit_of_work.dart' show StorageBatch, UnitOfWork;
+export 'src/application/usecases/usecases.dart'
+    show
+        CoreEvent,
+        FetchRatesUseCase,
+        InboundIgnoreReason,
+        InboundMessageIgnored,
+        InboxDispatcher,
+        LnurlJudge,
+        LnurlStep,
+        OfferBoardChanged,
+        OfferBoardUseCase,
+        PushWakeupReceived,
+        RateHttpSpec,
+        RateSession,
+        ResolveLightningInvoiceUseCase,
+        StorageReloadRequiredEvent;
+export 'src/domain/channel/channel.dart'
+    show
+        AcceptRemoteMove,
+        AcceptTaggedMove,
+        AnswerBackup,
+        ChannelBoundBy,
+        ChannelRoomStatus,
+        ChannelState,
+        IgnoreInvite,
+        InviteDecision,
+        InviteIgnoreReason,
+        ReopenWait,
+        TreatAsRoomRequest,
+        bindChannelRoom,
+        canAnswerRoomRequest,
+        canMoveChannel,
+        channelMinGap,
+        channelMovesMax,
+        channelPinDuration,
+        channelRetrySchedule,
+        channelWindow,
+        deriveReopenWait,
+        evaluateIncomingInvite,
+        futureSentSkewSeconds,
+        isChannelBroken,
+        isChannelPinned,
+        isFutureInvite,
+        isStaleRoomRequest,
+        nextChannelRetryDelay,
+        pendingFirstWait,
+        pendingNextWait,
+        pinChannel,
+        recentTimestampsWithin,
+        recordPeerMessageSentAt,
+        reopenScanTries;
+export 'src/domain/identity/identity.dart'
+    show
+        Mnemonic,
+        WordProblems,
+        checksumOk,
+        isValidWord,
+        normalizeWords,
+        splitPasted,
+        suggestWords,
+        validate,
+        wordProblems;
+export 'src/domain/lnaddress/lnaddress.dart'
+    show
+        LnurlFailure,
+        LnurlFailureCode,
+        LnurlPayTerms,
+        ceilSatsFromMsat,
+        floorSatsFromMsat,
+        isPublicHost,
+        maxLnurlInvoiceChars,
+        parseLnAddress,
+        validateLnurlAmount,
+        verifyLnurlInvoice;
+export 'src/domain/matching/matching.dart'
+    show
+        AudienceDispatch,
+        AudienceDispatchKind,
+        AudiencePeerStatus,
+        AudienceState,
+        CounterpartyCompatibility,
+        CounterpartyOfferSummary,
+        DeductionExceedsOpen,
+        DeductionResult,
+        MyOffer,
+        OfferAudienceEntry,
+        OfferDeliveryPlan,
+        OfferEditImpact,
+        OfferExhausted,
+        OfferReduced,
+        OfferValidationProblem,
+        SendOfferNotice,
+        SendWithdrawNotice,
+        SkipDeliveryReason,
+        SkipOfferDelivery,
+        activeOfferCurrencies,
+        classifyOfferEdit,
+        evaluateCounterpartyCompatibility,
+        maxOfferFeePct,
+        minOfferFeePct,
+        planOfferDelivery;
+export 'src/domain/offer/offer.dart'
+    show
+        ArrivedNotice,
+        ContactOffer,
+        GoneOffer,
+        ListedOffer,
+        NoOffer,
+        NoticeNumbered,
+        NoticeNumbering,
+        NoticeOverflow,
+        OfferFilter,
+        OfferNotice,
+        OfferPosted,
+        OfferSort,
+        OfferWithdrawn,
+        ReceivedNotice,
+        ShownOffer,
+        SortByAmountCloseness,
+        SortByPremium,
+        SortByRecent,
+        applyNotices,
+        canonicalMethods,
+        commonMethods,
+        contactOfferForRoom,
+        nextNoticeNumber,
+        parseOfferNotice,
+        sortContactOffers;
 export 'src/domain/payments/payments.dart'
     show
         AddressKind,
@@ -42,7 +283,6 @@ export 'src/domain/payments/payments.dart'
         Sats,
         TextPart,
         addressProblem,
-        amountInputMode,
         asksOver,
         bip21,
         btcText,
@@ -79,7 +319,137 @@ export 'src/domain/payments/payments.dart'
         splitPaymentText,
         stripLightningScheme,
         toAsciiDigits;
+export 'src/domain/preferences/preferences.dart'
+    show
+        AppSettings,
+        PreferenceSort,
+        RelayListError,
+        RelayWarning,
+        RelockMinutes,
+        SettingsPatch,
+        assessRelayLimits,
+        cleanRelayList,
+        defaultRelays,
+        maxRelayUrlLength,
+        maxRelays,
+        minRelayMessageBytes,
+        minRelaySubscriptions,
+        minRelays,
+        normalizeRelayUrl,
+        sharesDefaultRelay,
+        validateChosenRelayUrl;
+export 'src/domain/protection/protection.dart'
+    show
+        PinProblem,
+        RelockBlur,
+        RelockCancelTimer,
+        RelockConditions,
+        RelockCover,
+        RelockEffect,
+        RelockEvent,
+        RelockFocus,
+        RelockHide,
+        RelockLock,
+        RelockSetTimer,
+        RelockShow,
+        RelockState,
+        RelockStep,
+        RelockTap,
+        RelockTimer,
+        RelockTimerFired,
+        RelockTouch,
+        RelockUncover,
+        handsOffHref,
+        pinProblem,
+        pinWaitAfter,
+        relockStep;
+export 'src/domain/rates/rates.dart' show RateBook, RateFeed, RateQuote, maxPriceAgeMs, minRefreshGapMs;
+export 'src/domain/relationship/relationship.dart'
+    show
+        ActiveContact,
+        ConnectAlreadyLinked,
+        ConnectFailureReason,
+        ConnectPayload,
+        ConnectPhase,
+        ConnectScanned,
+        ContactVia,
+        DeletedPeer,
+        PeerRelation,
+        PeerRole,
+        Stranger,
+        codeDisplayDuration,
+        codeRedeemDuration,
+        decodeConnectPayload,
+        encodeConnectPayload,
+        evaluateConnectScan,
+        holderCodeDuration,
+        holderPairDuration,
+        holderScanTtl,
+        linkResendMax,
+        linkTimeoutDuration,
+        maxContactNameLength,
+        normalizeContactName,
+        peerRoleOf,
+        repliedLinkTtl,
+        scanTrustDuration;
 export 'src/domain/shared/currency.dart' show AmountKeyboard, Currency, defaultCurrency;
 export 'src/domain/shared/instant.dart' show Instant;
 export 'src/domain/shared/lang.dart' show Lang;
 export 'src/domain/shared/money.dart' show Money, maxMinor;
+export 'src/domain/support_log/support_log.dart'
+    show
+        AllowedSupportEvent,
+        SupportEventDescriptor,
+        SupportLogBuffer,
+        SupportLogMessageBucket,
+        SupportLogRetentionKind,
+        SupportLogServerCode,
+        SupportLogSource,
+        bucketForMessageKind,
+        classifyServerCode,
+        formatAllowedSupportEvent,
+        relayLabel,
+        scrubSupportText,
+        supportLogDefaultCapacity,
+        supportLogIntervalWindow,
+        supportLogMaxErrorLength,
+        supportLogMaxLineLength,
+        supportLogSameTextMax;
+export 'src/domain/trade/trade.dart'
+    show
+        ChangedRoomEntry,
+        ChatSendStatus,
+        ChatValidationProblem,
+        DoneRoomEntry,
+        MarkDoneAccepted,
+        MarkDoneOutcome,
+        MarkDoneRejected,
+        MarkDoneRejection,
+        OfferRefOwner,
+        OfferRefRoomEntry,
+        PeerNewerRoomEntry,
+        ScamCheckRoomEntry,
+        TextRoomEntry,
+        TradeBounds,
+        TradeCardRef,
+        TradeCardStatus,
+        TradeCardView,
+        TradeReceiveStatus,
+        TradeRoomEntry,
+        TradeStep,
+        TradeStepProgress,
+        buyTradeSteps,
+        chatMaxLength,
+        computeTradeBounds,
+        evaluateTradeCards,
+        isTradeStepAllowed,
+        resolveTradeGuideStep,
+        roomCap,
+        roomPeerFloor,
+        sellTradeSteps,
+        tradeKeep,
+        tradeStepsFor,
+        truncateIncomingChat,
+        validateMarkDone,
+        validateOutgoingChat;
+export 'src/domain/wire/messages.dart' show MethodSet, PayMethod, RecordId, Side;

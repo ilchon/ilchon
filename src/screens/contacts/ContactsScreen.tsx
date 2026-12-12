@@ -4,7 +4,7 @@ import { actions, memo, useIlchon } from '../../engine/browser'
 import { useT } from '../../i18n'
 import { AppBar, Avatar, BottomSheet, Button, Dialog, EmptyState, IconPlus, IconQr, IconSend, IconTrash, IconUsers, ListRow, TextField, useToast } from '../../ui'
 import { NS } from './strings'
-import { readLinkedProfile } from '../../lib/nostr-profile'
+import { readLinkedProfile } from '../../../core_js/src/nostr-profile'
 import { NostrProfileSection } from './NostrProfile'
 import './contacts.css'
 

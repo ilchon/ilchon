@@ -30,7 +30,7 @@ import { buildInvoice, tagged } from './invoice-fixture'
 import { npubOf } from '../src/lib/marmot/keys'
 import { peerRelayUrl } from '../src/lib/marmot/guard'
 import { createSupportLog, watchEngine, type SupportLog } from '../src/lib/support-log/index'
-import { memoryBackend, type MemoryBackend } from '../src/lib/store/backend'
+import { memoryBackend, type MemoryBackend } from '../core_js/src/store/backend'
 import { nodeStorage, plainTextIn } from './node-storage'
 
 const marmot: MarmotModule = marmotModule

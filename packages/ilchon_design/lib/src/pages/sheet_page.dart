@@ -1,0 +1,75 @@
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/ilchon_theme.dart';
+import '../tokens/tokens.g.dart';
+import 'ilchon_close_button.dart';
+
+/// Fling speed (logical pixels per second) from which a downward drag counts as closing the sheet.
+const double _dismissFlingVelocity = 700;
+
+/// A bottom sheet layer. The barrier, a downward drag, Escape and the close button all end in [onClose];
+/// the route never pops itself, so the browser history stays the single place that closes layers.
+final class SheetPage<T> extends Page<T> {
+  SheetPage({required LocalKey super.key, required this.child, required this.closeLabel, this.onClose, super.name})
+    : super(canPop: false, onPopInvoked: _forward(onClose));
+
+  final Widget child;
+  final String closeLabel;
+  final VoidCallback? onClose;
+
+  static const double _none = 0;
+  static const double _fullHeight = 1;
+
+  static PopInvokedWithResultCallback<T> _forward<T>(VoidCallback? onClose) => (didPop, result) {
+    if (!didPop) onClose?.call();
+  };
+
+  @override
+  Route<T> createRoute(BuildContext context) {
+    final colors = IlchonTheme.of(context).colors;
+    // The route outlives this page object, so content is read from the current page of the route.
+    late final RawDialogRoute<T> route;
+    route = RawDialogRoute<T>(
+      settings: this,
+      barrierColor: colors.backdrop,
+      barrierLabel: closeLabel,
+      transitionDuration: IlchonMotion.durationBase,
+      pageBuilder: (context, animation, secondaryAnimation) {
+        final page = route.settings as SheetPage<T>;
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragEnd: (details) {
+                if ((details.primaryVelocity ?? 0) > _dismissFlingVelocity) page.onClose?.call();
+              },
+              child: Material(
+                color: colors.sheet,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(IlchonRadius.sheet)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SafeArea(
+                  top: false,
+                  child: IlchonLayerBody(closeLabel: page.closeLabel, onClose: page.onClose, child: page.child),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, animation, secondaryAnimation, child) => SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(_none, _fullHeight),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: animation, curve: IlchonMotion.easingOut)),
+        child: child,
+      ),
+    );
+    return route;
+  }
+}

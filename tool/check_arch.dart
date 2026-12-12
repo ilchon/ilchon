@@ -1,6 +1,6 @@
 /// Checks the dependency rules of the Dart workspace (`tool/arch_rules.dart`).
 ///
-///   dart run tool/check_arch.dart [<workspace root>]
+///   dart run tool/check_arch.dart [--manifests-only] [<workspace root>]
 ///
 /// Prints one line per violation, `path:line rule message`, and exits 1 if there is any.
 ///
@@ -17,8 +17,10 @@ import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
@@ -39,8 +41,11 @@ class Violation {
 
 Future<void> main(List<String> args) async {
   final clock = Stopwatch()..start();
-  final root = p.normalize(p.absolute(args.isEmpty ? '.' : args.first));
-  final found = {for (final v in await check(root)) v.toString()}.toList()..sort();
+  final manifestsOnly = args.firstOrNull == '--manifests-only';
+  final rootArg = manifestsOnly ? args.skip(1).firstOrNull : args.firstOrNull;
+  final root = p.normalize(p.absolute(rootArg ?? '.'));
+  final violations = manifestsOnly ? _checkManifests(_Workspace.load(root)) : await check(root);
+  final found = {for (final v in violations) v.toString()}.toList()..sort();
   found.forEach(stdout.writeln);
   stdout.writeln('check_arch: ${found.length} violation(s), ${clock.elapsedMilliseconds} ms');
   exitCode = found.isEmpty ? 0 : 1;
@@ -49,9 +54,8 @@ Future<void> main(List<String> args) async {
 /// Runs every rule over the workspace at [root]. [resolve] false skips the rules that need the resolved tree.
 Future<List<Violation>> check(String root, {bool resolve = true}) async {
   final workspace = _Workspace.load(root);
-  final out = <Violation>[];
+  final out = _checkManifests(workspace).toList();
   for (final member in workspace.members) {
-    out.addAll(_checkPubspec(workspace, member));
     out.addAll(_checkFiles(workspace, member));
     out.addAll(_checkWaitUntilImports(workspace, member));
   }
@@ -60,9 +64,17 @@ Future<List<Violation>> check(String root, {bool resolve = true}) async {
       out.addAll(await _checkIdentifiers(workspace, member));
     }
     out.addAll(await _checkTimeIdentifiers(workspace));
+    out.addAll(await _checkNavigation(workspace));
     out.addAll(await _checkMustNotCompile(workspace));
   }
   return out;
+}
+
+Iterable<Violation> _checkManifests(_Workspace workspace) sync* {
+  for (final member in workspace.members) {
+    yield* _checkPubspec(workspace, member);
+    yield* _checkSdkRange(workspace, member);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -125,6 +137,22 @@ class _Workspace {
 }
 
 YamlMap _readYaml(String file) => loadYaml(File(file).readAsStringSync()) as YamlMap;
+
+/// Every member asks for the same Dart SDK range as the root, so one pinned toolchain fits all of them.
+Iterable<Violation> _checkSdkRange(_Workspace ws, _Member member) sync* {
+  if (member.isRoot) return;
+  String? sdkOf(_Member m) => (m.pubspec['environment'] as YamlMap?)?['sdk']?.toString();
+  final want = sdkOf(ws.members.first);
+  final have = sdkOf(member);
+  if (have != want) {
+    yield Violation(
+      ws.rel(p.join(member.dir, 'pubspec.yaml')),
+      1,
+      'sdk',
+      'environment.sdk is $have, the root asks for $want',
+    );
+  }
+}
 
 /// Folders directly under a member that hold tool output, not source. Nowhere else is a folder skipped:
 /// a `build/` or `.hidden/` folder inside `lib/` is scanned like any other.
@@ -317,6 +345,76 @@ List<_Reach> _reach(_Workspace ws, _Member from, _Target start) {
   return (layer: layer, zone: zone, relInZone: parts.skip(layer == 'domain' ? 2 : 1).join('/'));
 }
 
+/// Words of an identifier, split at `_` and at capitals (`HTMLParser` gives `HTML`, `Parser`), in lower case.
+List<String> _words(String name) => [
+  for (final m in RegExp(r'[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+').allMatches(name)) m[0]!.toLowerCase(),
+];
+
+bool _hasWords(List<String> words, List<String> run) {
+  for (var i = 0; i + run.length <= words.length; i++) {
+    if (Iterable<int>.generate(run.length).every((j) => words[i + j] == run[j])) return true;
+  }
+  return false;
+}
+
+/// Names no file of the apps and packages may use: an unload handler, `Clipboard.getData`, the banned words.
+/// Read from the token stream, so comments never match.
+Iterable<Violation> _checkBannedNames(String file, String at) sync* {
+  final unit = parseString(content: File(file).readAsStringSync(), path: file, throwIfDiagnostics: false).unit;
+  final lines = unit.lineInfo;
+  for (Token? t = unit.beginToken; t != null && !t.isEof; t = t.next) {
+    final line = lines.getLocation(t.offset).lineNumber;
+    if (t.type == TokenType.STRING) {
+      final text = t.lexeme.replaceAll(RegExp('[\'"]'), '').toLowerCase();
+      if (bannedEventNames.contains(text)) yield Violation(at, line, 'banned-name', 'no unload handler: event "$text"');
+    } else if (t.isIdentifier || t.isKeyword) {
+      final name = t.lexeme;
+      if (bannedHandlerNames.contains(name.replaceAll('_', '').toLowerCase())) {
+        yield Violation(at, line, 'banned-name', 'no unload handler: $name');
+      }
+      final words = _words(name);
+      for (final run in bannedIdentifierWords) {
+        if (_hasWords(words, run)) {
+          yield Violation(at, line, 'banned-name', 'identifier $name contains the banned words ${run.join(' ')}');
+        }
+      }
+      final next = t.next;
+      final member = next?.next;
+      if (next != null &&
+          member != null &&
+          next.type == TokenType.PERIOD &&
+          bannedMemberUses.contains('$name.${member.lexeme}')) {
+        yield Violation(at, line, 'banned-name', 'may not use $name.${member.lexeme}');
+      }
+    }
+  }
+}
+
+final _internalIds = [for (final pattern in internalIdPatterns) RegExp(pattern)];
+
+/// Comments (`//`, `///`, `/* */`) may not cite an internal tracking number: they are read in place, so they
+/// say the reason or cite a public issue. Strings and identifiers are never read.
+Iterable<Violation> _checkInternalIds(String file, String at) sync* {
+  final unit = parseString(content: File(file).readAsStringSync(), path: file, throwIfDiagnostics: false).unit;
+  final lines = unit.lineInfo;
+  for (Token? t = unit.beginToken; t != null; t = t.isEof ? null : t.next) {
+    for (Token? c = t.precedingComments; c != null; c = c.next) {
+      for (final id in _internalIds) {
+        for (final hit in id.allMatches(c.lexeme)) {
+          // A block comment spans lines: report the line the match is on.
+          final line = lines.getLocation(c.offset + hit.start).lineNumber;
+          yield Violation(
+            at,
+            line,
+            'internal-id',
+            'comment cites an internal id (${hit[0]}): say the reason here, or cite a public issue (#N)',
+          );
+        }
+      }
+    }
+  }
+}
+
 Iterable<Violation> _checkDesignTokens(String file, String path) {
   final unit = parseString(content: File(file).readAsStringSync(), path: file, throwIfDiagnostics: false).unit;
   final visitor = _DesignTokenVisitor();
@@ -424,6 +522,8 @@ Iterable<Violation> _checkFiles(_Workspace ws, _Member member) sync* {
   for (final file in _dartFiles(member)) {
     final at = ws.rel(file);
     final inLib = p.isWithin(member.lib, file);
+    if (!member.isRoot) yield* _checkBannedNames(file, at);
+    if (!file.endsWith('.g.dart')) yield* _checkInternalIds(file, at);
     if (inLib && designTokenPackages.contains(member.name) && p.basename(file) != generatedDesignTokens) {
       yield* _checkDesignTokens(file, at);
     }
@@ -487,7 +587,9 @@ Iterable<Violation> _checkReach(
     yield Violation(at, e.line, 'uri', '${target.why}$through');
     return;
   }
-  if (rule.pure && target is _Outside && forbiddenInPure.contains(target.key)) {
+  if ((rule.pure || (member.name == 'ilchon_marmot_host' && inLib)) &&
+      target is _Outside &&
+      forbiddenInPure.contains(target.key)) {
     yield Violation(at, e.line, 'forbidden-lib', '${member.name} may not reach ${target.key}$through');
   }
   if (target is _Outside && target.key.startsWith('package:') && isDirect) {
@@ -502,21 +604,18 @@ Iterable<Violation> _checkReach(
   }
   if (target is _Inside) {
     final other = target.member;
+    if (isDirect && other != member && !allowedPackages.contains(other.name)) {
+      yield Violation(at, e.line, 'dependency', '${member.name} may not import ${other.name} here');
+    }
     final otherSrc = p.join(other.lib, 'src');
     if (isDirect && other != member && p.isWithin(otherSrc, target.file)) {
       yield Violation(at, e.line, 'surface', 'package:${other.name}/src is private to ${other.name}');
     }
-    if (isDirect &&
-        other != member &&
+    if (inLib &&
+        member.name != 'ilchon_testkit' &&
         other.name == 'ilchon_core' &&
-        target.file == p.join(other.lib, 'testing.dart')) {
-      final fromTests = !inLib;
-      if (!(fromTests || member.name == 'ilchon_testkit')) {
-        yield Violation(at, e.line, 'testing', 'testing.dart is for ilchon_testkit and test/ folders only');
-      }
-    }
-    if (other == member && member.name == 'ilchon_core' && inLib && target.file == p.join(other.lib, 'testing.dart')) {
-      yield Violation(at, e.line, 'testing', 'ilchon_core code may not use or re-export testing.dart$through');
+        p.equals(target.file, p.join(other.lib, 'testing.dart'))) {
+      yield Violation(at, e.line, 'testing', 'testing.dart is for ilchon_testkit and tests only$through');
     }
     if (isCoreEntry && e.kind == 'export' && isDirect) {
       if (!p.isWithin(p.join(member.lib, 'src'), target.file)) {
@@ -545,6 +644,15 @@ Iterable<Violation> _checkLayout(_Workspace ws, _Member core) sync* {
       final name = p.basename(f.path);
       if (f is Directory && coreLayers.contains(name)) continue;
       yield Violation(ws.rel(f.path), 1, 'layout', 'lib/src holds only ${coreLayers.join(' and ')}');
+    }
+  }
+  final domainDir = Directory(p.join(core.lib, 'src', 'domain'));
+  if (domainDir.existsSync()) {
+    for (final f in domainDir.listSync().whereType<Directory>()) {
+      final zone = p.basename(f.path);
+      if (!zoneMap.containsKey(zone) && !openZones.contains(zone)) {
+        yield Violation(ws.rel(f.path), 1, 'zone', 'zone $zone has no row in zoneMap (tool/arch_rules.dart)');
+      }
     }
   }
   final entry = File(p.join(core.lib, 'ilchon_core.dart'));
@@ -590,13 +698,13 @@ Iterable<Violation> _checkLayers(
     if (z == null || openZones.contains(z)) return;
     if (!(zoneMap[from.zone] ?? const {}).contains(z)) {
       yield Violation(at, e.line, 'zone', 'zone ${from.zone} may not use zone $z: $what$through');
-    } else if (to.relInZone != '$z.dart') {
+    } else if (isDirect && to.relInZone != '$z.dart') {
       yield Violation(at, e.line, 'zone', 'zone ${from.zone} may use only $z/$z.dart of zone $z: $what$through');
     }
   }
   if (from.layer == 'application' && to.layer == 'domain') {
     final z = to.zone;
-    if (z != null && !openZones.contains(z) && to.relInZone != '$z.dart') {
+    if (z != null && !openZones.contains(z) && isDirect && to.relInZone != '$z.dart') {
       yield Violation(at, e.line, 'zone', 'application may use only $z/$z.dart of zone $z: $what$through');
     }
   }
@@ -632,7 +740,29 @@ Future<List<Violation>> _checkIdentifiers(_Workspace ws, _Member core) async {
   return out;
 }
 
-class _ForbiddenUse extends RecursiveAstVisitor<void> {
+abstract class _ResolvedUse extends RecursiveAstVisitor<void> {
+  void _element(Element? element, int offset);
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    _element(node.element, node.offset);
+    super.visitSimpleIdentifier(node);
+  }
+
+  @override
+  void visitNamedType(NamedType node) {
+    _element(node.element, node.offset);
+    super.visitNamedType(node);
+  }
+
+  @override
+  void visitConstructorName(ConstructorName node) {
+    _element(node.element, node.offset);
+    super.visitConstructorName(node);
+  }
+}
+
+class _ForbiddenUse extends _ResolvedUse {
   _ForbiddenUse(this.banned, this.noAsync, this.matchRunAsync, this.report);
 
   final Set<String> banned;
@@ -642,6 +772,7 @@ class _ForbiddenUse extends RecursiveAstVisitor<void> {
   final bool matchRunAsync;
   final void Function(int offset, String what) report;
 
+  @override
   void _element(Element? e, int offset) {
     if (e == null) return;
     if (matchRunAsync && e.name == 'runAsync' && e.enclosingElement?.name == 'WidgetTester') {
@@ -657,11 +788,10 @@ class _ForbiddenUse extends RecursiveAstVisitor<void> {
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    _element(node.element, node.offset);
+    super.visitSimpleIdentifier(node);
     if (matchRunAsync && node.name == 'runAsync' && node.element == null && _isMemberAccess(node)) {
       report(node.offset, realTimeRunAsync);
     }
-    super.visitSimpleIdentifier(node);
   }
 
   static bool _isMemberAccess(SimpleIdentifier node) => switch (node.parent) {
@@ -670,18 +800,6 @@ class _ForbiddenUse extends RecursiveAstVisitor<void> {
     PropertyAccess(:final propertyName) => propertyName == node,
     _ => false,
   };
-
-  @override
-  void visitNamedType(NamedType node) {
-    _element(node.element, node.offset);
-    super.visitNamedType(node);
-  }
-
-  @override
-  void visitConstructorName(ConstructorName node) {
-    _element(node.element, node.offset);
-    super.visitConstructorName(node);
-  }
 
   @override
   void visitBlockFunctionBody(BlockFunctionBody node) {
@@ -694,6 +812,87 @@ class _ForbiddenUse extends RecursiveAstVisitor<void> {
     if (noAsync && node.isAsynchronous) report(node.offset, 'async functions');
     super.visitExpressionFunctionBody(node);
   }
+}
+
+Future<List<Violation>> _checkNavigation(_Workspace ws) async {
+  final features = ws.memberNamed('ilchon_features');
+  if (features == null) return const [];
+  final files = _dartFiles(features);
+  if (files.isEmpty) return const [];
+  final collection = AnalysisContextCollection(includedPaths: [features.dir]);
+  final out = <String, Violation>{};
+  try {
+    for (final file in files) {
+      final result = await collection.contextFor(file).currentSession.getResolvedUnit(file);
+      if (result is! ResolvedUnitResult) continue;
+      result.unit.accept(
+        _NavigationUse((offset, rule, message) {
+          final violation = Violation(ws.rel(file), result.lineInfo.getLocation(offset).lineNumber, rule, message);
+          out[violation.toString()] = violation;
+        }),
+      );
+    }
+  } finally {
+    await collection.dispose();
+  }
+  return out.values.toList();
+}
+
+class _NavigationUse extends _ResolvedUse {
+  _NavigationUse(this.report);
+
+  final void Function(int offset, String rule, String message) report;
+
+  @override
+  void _element(Element? element, int offset) {
+    final library = element?.library?.uri.toString();
+    if (element == null || library == null) return;
+    final owner = element.enclosingElement;
+    final name = switch (element) {
+      ConstructorElement() => owner?.name,
+      _ when owner is InterfaceElement => '${owner.name}.${element.name}',
+      _ => element.name,
+    };
+    if (library.startsWith(goRouterLibraryPrefix)) {
+      report(offset, 'arch:nav-imperative', 'may not use go_router symbol $name');
+    }
+    for (final entry in navigationIdentifiers.entries) {
+      if (entry.value[library]?.contains(name) ?? false) {
+        report(offset, entry.key, 'may not use $name');
+      }
+    }
+  }
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    final owner = node.constructorName.element?.enclosingElement;
+    final library = owner?.library.uri.toString();
+    if (owner != null && library != null) {
+      final arguments = node.argumentList.arguments.whereType<NamedArgument>();
+      if ('$library::${owner.name}' == popScopeIdentifier &&
+          arguments.any((arg) => arg.name.lexeme == 'canPop' && _isFalse(arg.argumentExpression))) {
+        report(node.offset, 'arch:nav-popscope', 'PopScope may not set canPop to false');
+      }
+      if ((navigationRouteTypes[library]?.contains(owner.name) ?? false) &&
+          !arguments.any((arg) => arg.name.lexeme == 'settings' && _isPage(arg.argumentExpression.staticType))) {
+        report(node.offset, 'arch:nav-imperative', 'may not create ${owner.name} without Page settings');
+      }
+    }
+    super.visitInstanceCreationExpression(node);
+  }
+
+  static bool _isFalse(Expression expression) => switch (expression.unParenthesized) {
+    BooleanLiteral(value: false) => true,
+    Identifier(element: VariableElement variable) => variable.computeConstantValue()?.toBoolValue() == false,
+    _ => false,
+  };
+
+  static bool _isPage(DartType? type) =>
+      type is InterfaceType &&
+      [type, ...type.allSupertypes].any(
+        (candidate) =>
+            candidate.element.name == 'Page' && candidate.element.library.uri.toString() == flutterNavigatorLibrary,
+      );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -721,7 +920,7 @@ Future<List<Violation>> _checkTimeIdentifiers(_Workspace ws) async {
         for (final d in Directory(p.join(ws.root, parent)).listSync().whereType<Directory>())
           ..._dartFilesIn(p.join(d.path, 'test')),
     ..._dartFilesIn(p.join(ws.root, 'tool', 'test')),
-  };
+  }..removeWhere((f) => p.split(p.relative(f, from: ws.root)).any(realTimeFolders.contains));
   final files = {...clockFiles, ...realTimeFiles}.where((f) => !p.equals(f, excused)).toList()..sort();
   if (files.isEmpty) return const [];
   final out = <String, Violation>{};

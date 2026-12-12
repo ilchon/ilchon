@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import type { LockChoice } from '../../contracts'
-import { checkPin } from '../../lib/vault'
+import { checkPin } from '../../../core_js/src/vault'
 import { Badge, Button, IconLock, cx } from '../../ui'
 import { PinField } from './PinField'
 import { errorCode, errorKey, pinDigits } from './util'

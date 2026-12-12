@@ -46,7 +46,7 @@ import { createDurableInbox, type DurableInbox, type InboxEntry } from '../src/l
 import { encodeList, type ListBody } from '../src/engine/contact-list'
 import { peerRelayUrl, roomShapeOk } from '../src/lib/marmot/guard'
 import { npubOf, pubkeyOf, randomHex } from '../src/lib/marmot/keys'
-import { listPubkeyOf } from '../src/lib/marmot/list'
+import { listPubkeyOf } from '../core_js/src/list_crypto'
 import { parseWireMessage } from '../src/lib/marmot/wire'
 
 // ---------------------------------------------------------------- clock

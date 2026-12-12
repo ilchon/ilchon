@@ -94,7 +94,7 @@
     {
       // src/engine and src/lib carry the "conditions never leak" promise, so rule hits there are warnings,
       // fixed by hand. src/screens/lock follows the same warning level.
-      "includes": ["src/engine/**", "src/lib/**", "src/screens/lock/**"],
+      "includes": ["src/engine/**", "src/lib/**", "core_js/**", "src/screens/lock/**"],
       "linter": {
         "rules": {
           "correctness": {

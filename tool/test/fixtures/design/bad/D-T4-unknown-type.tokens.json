@@ -1,0 +1,5 @@
+{
+  "space": {
+    "12": { "$type": "shadow", "$value": { "value": 12, "unit": "px" } }
+  }
+}

@@ -1,0 +1,90 @@
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/ilchon_theme.dart';
+import '../tokens/tokens.g.dart';
+import 'ilchon_button.dart';
+
+/// Confirm dialog. [destructive] paints the confirm action in the danger color.
+final class IlchonConfirmDialog extends StatelessWidget {
+  const IlchonConfirmDialog({
+    super.key,
+    required this.title,
+    required this.confirmLabel,
+    required this.cancelLabel,
+    this.message,
+    this.destructive = false,
+  });
+
+  final String title;
+  final String? message;
+  final String confirmLabel;
+  final String cancelLabel;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IlchonTheme.of(context);
+    final message = this.message;
+    return Dialog(
+      backgroundColor: theme.colors.sheet,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(IlchonRadius.dialog)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: IlchonSize.dialog),
+        child: Padding(
+          padding: const EdgeInsets.all(IlchonSpace.space24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(title, style: theme.text.heading4.copyWith(color: theme.colors.text)),
+              ),
+              if (message != null) ...[
+                const SizedBox(height: IlchonSpace.space8),
+                Text(message, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
+              ],
+              const SizedBox(height: IlchonSpace.space24),
+              IlchonButton(
+                label: confirmLabel,
+                destructive: destructive,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
+              const SizedBox(height: IlchonSpace.space8),
+              IlchonButton(
+                label: cancelLabel,
+                variant: IlchonButtonVariant.text,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Resolves true on confirm, false on cancel or dismissal.
+Future<bool> showIlchonConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String confirmLabel,
+  required String cancelLabel,
+  String? message,
+  bool destructive = false,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    barrierColor: IlchonTheme.of(context).colors.backdrop,
+    builder: (_) => IlchonConfirmDialog(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      destructive: destructive,
+    ),
+  );
+  return confirmed ?? false;
+}

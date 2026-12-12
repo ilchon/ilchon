@@ -64,24 +64,15 @@ stale.
 
 ## Adding a rule set
 
-1. Write `scripts/vectors/<name>.ts` with the helpers of `scripts/vectors/kit.ts` and register it in
-   `scripts/export-vectors.ts`; run `pnpm vectors`. The files in `spec/vectors/` are the contract
-   between the TypeScript and the Dart side.
-2. Run `dart run tool/vectors.dart` to copy them into `test/vectors/`.
-3. Add `lib/src/domain/<zone>/<name>.dart` and a line to the show list of `lib/ilchon_core.dart`.
-4. Write `test/<name>_vectors_test.dart` with `@Tags(['web'])`, `checkVectors` and one `Port` per
+1. Export its vectors as described in `spec/vectors/README.md` ("Adding a module"), then run `dart run tool/vectors.dart` to copy them into `test/vectors/`.
+2. Add `lib/src/domain/<zone>/<name>.dart` and a line to the show list of `lib/ilchon_core.dart`.
+3. Write `test/<name>_vectors_test.dart` with `@Tags(['web'])`, `checkVectors` and one `Port` per
    function. An input the Dart types cannot take throws `NotExpressible` from the `Args` reader; the
    case passes when its expected result is one of the port's `refusals`, when it is marked
    `outOfDomain` in the file, or when the port names it in `cannotExpress` with the reason. The port
    states the number of excused cases in `excused`.
-5. Run `pnpm check:dart`.
+4. Run `pnpm check:dart`.
 
 ## Dependency rules
 
-`tool/check_arch.dart` enforces these, from `tool/arch_rules.dart`:
-
-1. No Flutter, no `dart:io`, no browser or JavaScript interop, no `package:http`: the core runs anywhere.
-2. `lib/src/` holds `domain/` and `application/`; domain never reaches application.
-3. A domain zone uses another zone only through `<zone>/<zone>.dart`, and only along the zone map.
-4. No clock, randomness, timers, printing or `async` in domain code; no `part` files anywhere.
-5. Other packages use only `ilchon_core.dart`; dependencies are the ones listed for the package.
+The rules are in `tool/arch_rules.dart` and enforced by `tool/check_arch.dart`.

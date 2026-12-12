@@ -1,0 +1,73 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { Profile } from './driver';
+import { launch } from './runtime.mjs';
+
+async function withBoardPage(content: string, exercise: (profile: Profile) => Promise<void>) {
+  const root = await mkdtemp(path.join(tmpdir(), 'ilchon-board-'));
+  await writeFile(path.join(root, 'index.html'), `<title>일촌</title><flt-semantics>${content}</flt-semantics>`);
+  const run = await launch({ build: false, webRoot: root, evidenceRoot: root });
+  let browser;
+  try {
+    browser = await chromium.launch({
+      headless: true, executablePath: process.env.E2E_CHROME, args: ['--no-sandbox', '--disable-gpu'],
+    });
+    const profile = await Profile.open(browser, 'A', run.baseURL, root, undefined, run.relays, 'demo');
+    profile.page.setDefaultTimeout(1_500);
+    await exercise(profile);
+    await profile.close();
+  } finally {
+    await browser?.close();
+    await run.close();
+  }
+}
+
+test('board navigation waits for the tab during a semantics rebuild', async () => {
+  await withBoardPage(`
+    <div role="group">
+      <button id="board" hidden>게시판</button>
+      <h2 id="received" hidden>일촌이 올린 조건</h2>
+    </div>
+    <script>
+      document.getElementById('board').onclick = () => {
+        document.getElementById('received').hidden = false;
+      };
+    </script>`, async profile => {
+    await profile.page.evaluate(() => {
+      setTimeout(() => { document.getElementById('board')!.hidden = false; }, 500);
+    });
+    await profile.board();
+  });
+});
+
+test('board navigation closes both layers before opening the tab', async () => {
+  await withBoardPage(`
+    <div role="group">
+      <button id="first">닫기</button>
+      <button id="second" hidden>닫기</button>
+      <button id="board" hidden>게시판</button>
+      <h2 id="received" hidden>일촌이 올린 조건</h2>
+      <output id="closed">0</output>
+    </div>
+    <script>
+      const closed = document.getElementById('closed');
+      for (const [from, to] of [['first', 'second'], ['second', 'board']]) {
+        const button = document.getElementById(from);
+        button.onclick = () => {
+          closed.textContent = Number(closed.textContent) + 1;
+          button.hidden = true;
+          document.getElementById(to).hidden = false;
+        };
+      }
+      document.getElementById('board').onclick = () => {
+        document.getElementById('received').hidden = false;
+      };
+    </script>`, async profile => {
+    await profile.board();
+    assert.equal(await profile.page.locator('#closed').textContent(), '2');
+  });
+});

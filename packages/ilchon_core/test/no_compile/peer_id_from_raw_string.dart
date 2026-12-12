@@ -1,0 +1,7 @@
+// expect: argument_type_not_assignable
+import 'package:ilchon_core/ilchon_core.dart';
+
+final role = peerRoleOf(
+  '1111111111111111111111111111111111111111111111111111111111111111',
+  const PeerId('2222222222222222222222222222222222222222222222222222222222222222'),
+);

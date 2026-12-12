@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:ilchon_core/ilchon_core.dart' show Entropy;
+
 /// Repeatable bytes for tests: SHA-256(UTF-8 name, then the block number as 32 bits big-endian) for blocks
 /// 0, 1, 2, …, joined. The vector export hands out the same bytes for the same name
 /// (`scripts/vectors/kit.ts`). Not random: never use it outside tests.
-final class SeededEntropy {
+final class SeededEntropy implements Entropy {
   /// The stream of [name], from its first byte.
   SeededEntropy(String name) : _name = utf8.encode(name);
 
@@ -13,6 +15,7 @@ final class SeededEntropy {
   int _block = 0;
 
   /// The next [length] bytes of the stream.
+  @override
   Uint8List bytes(int length) {
     final out = Uint8List(length);
     var filled = 0;

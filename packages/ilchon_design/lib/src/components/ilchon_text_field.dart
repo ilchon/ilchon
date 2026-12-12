@@ -1,0 +1,112 @@
+library;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/ilchon_theme.dart';
+import '../tokens/tokens.g.dart';
+
+enum IlchonTextFieldKind {
+  /// Single-line free text.
+  text,
+
+  /// Obscured digits only, for PIN entry.
+  pin,
+
+  /// Multi-line entry for pasting or typing recovery words: no autocorrect, no suggestions.
+  words,
+}
+
+/// Text input wrapping the platform text field; [label] is its accessible name.
+final class IlchonTextField extends StatelessWidget {
+  const IlchonTextField({
+    super.key,
+    required this.label,
+    this.controller,
+    this.focusNode,
+    this.kind = IlchonTextFieldKind.text,
+    this.hintText,
+    this.errorText,
+    this.maxLength,
+    this.minLines,
+    this.maxLines,
+    this.enabled = true,
+    this.autofocus = false,
+    this.onChanged,
+    this.onSubmitted,
+    this.textInputAction,
+  });
+
+  final String label;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final IlchonTextFieldKind kind;
+  final String? hintText;
+  final String? errorText;
+  final int? maxLength;
+  final int? minLines;
+  final int? maxLines;
+  final bool enabled;
+  final bool autofocus;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextInputAction? textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
+    final isPin = kind == IlchonTextFieldKind.pin;
+    final isWords = kind == IlchonTextFieldKind.words;
+
+    OutlineInputBorder border(Color color, [double width = IlchonStroke.regular]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(IlchonRadius.md),
+      borderSide: BorderSide(color: color, width: width),
+    );
+
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      enabled: enabled,
+      autofocus: autofocus,
+      obscureText: isPin,
+      obscuringCharacter: '●',
+      enableSuggestions: !isPin && !isWords,
+      autocorrect: !isPin && !isWords,
+      enableIMEPersonalizedLearning: !isPin && !isWords,
+      keyboardType: isPin
+          ? TextInputType.number
+          : isWords
+          ? TextInputType.multiline
+          : TextInputType.text,
+      textInputAction: textInputAction ?? (isWords ? TextInputAction.newline : TextInputAction.done),
+      inputFormatters: [
+        if (isPin) FilteringTextInputFormatter.digitsOnly,
+        if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
+      ],
+      minLines: isWords ? (minLines ?? 3) : 1,
+      maxLines: isWords ? maxLines : 1,
+      style: (isPin ? theme.text.heading3Numeric : theme.text.body1).copyWith(color: colors.text),
+      cursorColor: colors.text,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hintText,
+        errorText: errorText,
+        filled: true,
+        fillColor: enabled ? colors.bg : colors.disabledBg,
+        constraints: const BoxConstraints(minHeight: IlchonSize.input),
+        contentPadding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
+        labelStyle: theme.text.body2.copyWith(color: colors.textDim),
+        hintStyle: theme.text.body1.copyWith(color: colors.textFaint),
+        errorStyle: theme.text.body3.copyWith(color: colors.dangerText),
+        enabledBorder: border(colors.border),
+        disabledBorder: border(colors.border),
+        focusedBorder: border(colors.text, IlchonStroke.strong),
+        errorBorder: border(colors.danger),
+        focusedErrorBorder: border(colors.danger, IlchonStroke.strong),
+      ),
+    );
+  }
+}

@@ -7,7 +7,7 @@ import { verifyEvent, type NostrEvent } from 'applesauce-core/helpers/event'
 import { PrivateKeySigner } from 'applesauce-signers'
 import { applyPlanTo, decodeList, digest, EMPTY_DIGEST, emptyPlan, encodeList, LIST_BYTES, LIST_FUTURE_MS, mergeInto, type ListBody, type ListView, type MergePlan } from '../src/engine/contact-list'
 import { generateSecretKeyHex, npubOf, pubkeyOf } from '../src/lib/marmot/keys'
-import { listDOf, listFilter, listPubkeyOf, listSecretOf, openList, sealList } from '../src/lib/marmot/list'
+import { listDOf, listFilter, listPubkeyOf, listSecretOf, openList, sealList } from '../core_js/src/list_crypto'
 import { createFakeClock, createFakeHub } from './fake-transport'
 
 let failed = 0

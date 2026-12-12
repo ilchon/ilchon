@@ -1,23 +1,12 @@
+> **레거시 TypeScript 웹앱(`src/`) 참고 문서** — 현재 타깃 아키텍처는 [docs/architecture-dart.md](architecture-dart.md)를 따른다.
+
 # Architecture
 
 ilchon is a single-page web app with no server of its own. Every phone runs the whole app; phones talk to each other only through public Nostr relays, inside end-to-end encrypted Marmot (MLS) groups. The static files are served from Cloudflare Pages.
 
 ## Modules
 
-The module boundaries and shared types live in `src/contracts.ts`; its header is the module map. In short:
-
-| Module | Role |
-|---|---|
-| `src/engine/` | All app logic: contacts, offers, matching rounds, trades, delivery and retries. No DOM; it runs in Node too, which is how the checks drive it |
-| `src/lib/marmot/` | Transport: Marmot groups over Nostr relays (marmot-ts), relay lists, KeyPackages, invites, the received-message inbox, the encrypted contact list event |
-| `src/lib/match/` | The private matching protocol (ristretto255 blinding) |
-| `src/lib/connect/` | One-time QR payloads |
-| `src/lib/store/`, `src/lib/vault/` | Encrypted on-device storage and the lock keys (passkey PRF or PIN) |
-| `src/lib/seed/` | The app key from 12 words (BIP-39, NIP-06 path, account 4242) |
-| `src/lib/money/`, `src/lib/rates/` | Integer money amounts and the BTC price in KRW, USD and JPY |
-| `src/lib/bolt11/`, `src/lib/lnurl/`, `src/lib/onchain/`, `src/lib/pay/` | Lightning invoices, Lightning address lookups, on-chain addresses and `bitcoin:` links |
-| `src/lib/relays/`, `src/lib/nostr-profile/`, `src/lib/support-log/` | Relay list rules, read-only Nostr profile lookup, the value-free support log |
-| `src/screens/`, `src/ui/`, `src/i18n/` | React screens that only read engine state and call engine actions; design tokens and components; strings |
+The module boundaries and shared types live in `src/contracts.ts`; its header is the module map. `src/engine/` holds all app logic and has no DOM (it runs in Node too, which is how the checks drive it); `src/lib/` holds transport, matching and the other libraries; `core_js/src/` holds encrypted storage, the lock keys and the 12 words; `src/screens/`, `src/ui/` and `src/i18n/` are React screens, design tokens and strings.
 
 The screens never talk to relays or storage directly. Everything that must hold for privacy is decided in the engine and the libraries under it.
 

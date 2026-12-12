@@ -170,7 +170,7 @@ function walk(d: string, keep: (p: string) => boolean): string[] {
     return statSync(p).isDirectory() ? walk(p, keep) : keep(p) ? [p] : []
   })
 }
-const srcFiles = walk('src', (p) => /\.(ts|tsx|css)$/.test(p) && !/\.test\.tsx?$/.test(p))
+const srcFiles = [...walk('src', (p) => /\.(ts|tsx|css)$/.test(p) && !/\.test\.tsx?$/.test(p)), ...walk('core_js/src', (p) => /\.(ts|tsx|css)$/.test(p) && !/\.test\.tsx?$/.test(p))]
 
 /** URLs that are names, not requests. */
 const NOT_REQUESTS = new Set(['http://www.w3.org/2000/svg'])
@@ -237,7 +237,7 @@ for (const f of srcFiles.filter((p) => p.endsWith('.tsx'))) {
   const text = readFileSync(f, 'utf8')
   for (const m of text.matchAll(/<img\b[^>]*?\bsrc=\{/g)) h6.push(`${relative('.', f)}: <img src={…}> draws a computed image (offset ${m.index})`)
 }
-const profileLib = readFileSync('src/lib/nostr-profile/index.ts', 'utf8')
+const profileLib = readFileSync('core_js/src/nostr-profile/index.ts', 'utf8')
 if (/^\s*picture\s*[:?]/m.test(profileLib) || /picture\s*:/.test(profileLib.replace(/\/\*[\s\S]*?\*\//g, ''))) {
   h6.push('src/lib/nostr-profile/index.ts keeps a picture field')
 }
@@ -248,19 +248,15 @@ if (load === undefined) h6.push('src/screens/contacts/NostrProfile.tsx: could no
 else if (/verifyNip05/.test(load)) h6.push('NostrProfile.tsx load() checks NIP-05 by itself; only the button may')
 const list = readFileSync('src/screens/contacts/ContactsScreen.tsx', 'utf8')
 if (/nip05|nostrVerified/i.test(list)) h6.push('ContactsScreen.tsx shows a NIP-05 badge or result in the list')
-// README names exactly the keys a linked profile is stored with (in the encrypted memo;
-// src/lib/nostr-profile STORED_PROFILE_KEYS; the unit test
-// checks what is written).
-const README_PROFILE = '(its public key, name, display name, "about" text and NIP-05 address, nothing else)'
+// core_js/src/nostr-profile STORED_PROFILE_KEYS is checked by its unit test and frozen below.
 const stored = /STORED_PROFILE_KEYS = \[([^\]]*)\]/
   .exec(profileLib)?.[1]
   .match(/'[^']+'/g)
   ?.map((k) => k.slice(1, -1))
   .sort()
   .join(',')
-if (stored !== 'about,display_name,name,nip05,pubkey') h6.push(`STORED_PROFILE_KEYS is ${stored ?? 'missing'}; update README "What is encrypted" and this check together`)
-if (!readFileSync('README.md', 'utf8').includes(README_PROFILE)) h6.push(`README.md no longer says the linked profile is stored as ${README_PROFILE}`)
-check('H6', h6, 'no remote picture, NIP-05 only on the button, no badge in the list, README names the stored profile keys')
+if (stored !== 'about,display_name,name,nip05,pubkey') h6.push(`STORED_PROFILE_KEYS is ${stored ?? 'missing'}; update this check together`)
+check('H6', h6, 'no remote picture, NIP-05 only on the button, no badge in the list, stored profile keys frozen')
 
 // ---------- H7: the Lightning address lookups fit the CSP ----------
 

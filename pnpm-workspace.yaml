@@ -1,5 +1,6 @@
 packages:
   - .
+  - core_js
 allowBuilds:
   esbuild: true
   workerd: false

@@ -1,6 +1,6 @@
 /**
- * Vectors for the protection rules: which PINs checkPin refuses (src/lib/vault), the wait after wrong
- * PINs (src/lib/store), which links leave for another app and what the relock watch does over a series
+ * Vectors for the protection rules: which PINs checkPin refuses (core_js/src/vault), the wait after wrong
+ * PINs (core_js/src/store), which links leave for another app and what the relock watch does over a series
  * of page events (src/engine/relock).
  *
  * checkPin: `expected` is null for an allowed PIN and the code of the thrown error for a refused one.
@@ -11,8 +11,8 @@
  * "uncover", "set <timer> <ms>" and "cancel <timer>".
  */
 import { createRelockWatch, FOCUS_WAIT_MS, handsOffHref, TAP_GRACE_MS } from '../../src/engine/relock'
-import { waitAfter } from '../../src/lib/store'
-import { checkPin } from '../../src/lib/vault'
+import { waitAfter } from '../../core_js/src/store'
+import { checkPin } from '../../core_js/src/vault'
 import { type CaseSpec, defineFunction, type VectorFile } from './kit'
 
 function pinRefusal(pin: string): string | null {

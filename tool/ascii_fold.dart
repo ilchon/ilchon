@@ -11,8 +11,8 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 const String unicodeVersion = '18.0.0';
@@ -29,7 +29,7 @@ class SourceMismatch implements Exception {
 }
 
 /// The bytes of [file] without the `---` front matter some archived copies carry.
-List<int> sourceBytes(List<int> file) {
+List<int> _sourceBytes(List<int> file) {
   const dashes = [0x2d, 0x2d, 0x2d];
   if (file.length < 4 || file[0] != dashes[0] || file[1] != dashes[1] || file[2] != dashes[2] || file[3] != 0x0a) {
     return file;
@@ -105,7 +105,7 @@ String renderTable(Map<int, String> table) {
     ..writeln(
       '/// sha256 of the table in its canonical text: one `<key hex>;<value hex codes>` line per entry, keys ascending.',
     )
-    ..writeln("const String kAsciiFoldSha256 = '${sha256Hex(utf8.encode(canonicalText(table)))}';")
+    ..writeln("const String kAsciiFoldSha256 = '${sha256.convert(utf8.encode(canonicalText(table)))}';")
     ..writeln()
     ..writeln('/// The Unicode version [asciiFold] was built from.')
     ..writeln("const String kAsciiFoldUnicodeVersion = '$unicodeVersion';")
@@ -120,66 +120,10 @@ String renderTable(Map<int, String> table) {
 
 /// Reads [path] and returns the table in it; throws [SourceMismatch] when it is not the pinned file.
 Map<int, String> readSource(String path) {
-  final bytes = sourceBytes(File(path).readAsBytesSync());
-  final actual = sha256Hex(bytes);
+  final bytes = _sourceBytes(File(path).readAsBytesSync());
+  final actual = sha256.convert(bytes).toString();
   if (actual != sourceSha256) throw SourceMismatch(actual);
   return parseTable(utf8.decode(bytes));
-}
-
-const List<int> _k = [
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, //
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
-/// The SHA-256 of [data] as 64 lowercase hex digits. Written out here because the workspace root, where
-/// this tool lives, depends on no hashing package.
-String sha256Hex(List<int> data) {
-  const mask = 0xffffffff;
-  int rotr(int x, int n) => ((x >> n) | (x << (32 - n))) & mask;
-  final padded = (data.length + 9 + 63) ~/ 64 * 64;
-  final message = Uint8List(padded)..setRange(0, data.length, data);
-  message[data.length] = 0x80;
-  final bits = data.length * 8;
-  for (var i = 0; i < 8; i++) {
-    message[padded - 1 - i] = (bits >> (8 * i)) & 0xff;
-  }
-  final h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-  final w = List<int>.filled(64, 0);
-  for (var block = 0; block < padded; block += 64) {
-    for (var i = 0; i < 16; i++) {
-      final at = block + i * 4;
-      w[i] = (message[at] << 24) | (message[at + 1] << 16) | (message[at + 2] << 8) | message[at + 3];
-    }
-    for (var i = 16; i < 64; i++) {
-      final s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
-      final s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & mask;
-    }
-    var [a, b, c, d, e, f, g, hh] = h;
-    for (var i = 0; i < 64; i++) {
-      final t1 = (hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & mask & g)) + _k[i] + w[i]) & mask;
-      final t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) & mask;
-      hh = g;
-      g = f;
-      f = e;
-      e = (d + t1) & mask;
-      d = c;
-      c = b;
-      b = a;
-      a = (t1 + t2) & mask;
-    }
-    final next = [a, b, c, d, e, f, g, hh];
-    for (var i = 0; i < 8; i++) {
-      h[i] = (h[i] + next[i]) & mask;
-    }
-  }
-  return h.map((word) => word.toRadixString(16).padLeft(8, '0')).join();
 }
 
 /// Runs the command line [args] from the repository [root]; returns the exit code.

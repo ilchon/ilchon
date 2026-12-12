@@ -45,7 +45,7 @@ import { JA_STAGE, offeredLangs } from '../src/i18n/lang'
 import { sanitizeAmount, significantBefore } from '../src/lib/money'
 import { sanitizeFee } from '../src/screens/board/format'
 import { avatarFontSize } from '../src/ui/avatar-size'
-import { cameraReason, LIBRARY_NO_CAMERA, type CameraContext } from '../src/ui/qr/camera-reason'
+import { cameraReason, LIBRARY_NO_CAMERA, type CameraContext } from '../core_js/src/qr/camera-reason'
 import { COPY } from '../src/screens/shell/crash-copy'
 import { avoidedIn, dntWords } from './i18n-glossary'
 import { aiCheckValid, COMPUTED_WHERE, hasFullwidthBrace, HANGUL, KANA_KANJI, loadCatalog, placeholders, readContext, readStatus, renderJaFile, reviewGate, stateOf, t8 } from './i18n/lib'
@@ -405,7 +405,7 @@ function hangulAllowed(path: string): boolean {
   return path.endsWith('strings.ts') || path === 'src/screens/shell/crash-copy.ts' || path === 'src/i18n/lang.ts' || path === 'src/lib/support-log/copy-log-copy.ts'
 }
 
-const sources = walk(join(ROOT, 'src'), ['.ts', '.tsx'])
+const sources = [...walk(join(ROOT, 'src'), ['.ts', '.tsx']), ...walk(join(ROOT, 'core_js/src'), ['.ts'])]
 {
   const hits: string[] = []
   for (const file of sources) {
@@ -582,7 +582,12 @@ check('T13 browserLanguages with nothing is empty', browserLanguages({}).length 
 
 {
   const KEY = 'ilchon' + ':lang'
-  const files = [...walk(join(ROOT, 'src'), ['.ts', '.tsx', '.css']), ...walk(join(ROOT, 'public'), ['.js', '.css', '.html', '.json', '.webmanifest']), join(ROOT, 'index.html')]
+  const files = [
+    ...walk(join(ROOT, 'src'), ['.ts', '.tsx', '.css']),
+    ...walk(join(ROOT, 'core_js/src'), ['.ts']),
+    ...walk(join(ROOT, 'public'), ['.js', '.css', '.html', '.json', '.webmanifest']),
+    join(ROOT, 'index.html'),
+  ]
   // One exception: src/engine/browser.ts deletes a value an old
   // build left behind, on a line that removes it and nowhere else.
   const deletesOnly = (f: string) =>
