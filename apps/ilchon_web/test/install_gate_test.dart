@@ -2,6 +2,7 @@
 @TestOn('browser')
 library;
 
+import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
@@ -15,7 +16,7 @@ import 'package:web/web.dart' as web;
 @JS('Object.defineProperty')
 external void _defineProperty(JSObject target, JSString key, JSObject descriptor);
 
-void _setNavigatorProperty(String property, JSAny value) {
+void _setNavigatorProperty(String property, JSAny? value) {
   final navigator = web.window.navigator;
   final key = property.toJS;
   final descriptor = JSObject()
@@ -45,16 +46,23 @@ void _openPage(WidgetTester tester, {required String userAgent, bool installed =
 
 final _copy = lookupAppLocalizations(const Locale('ko'));
 
+void _startDeploy() {
+  // A missing Web Locks manager completes port opening in the widget test's fake async zone.
+  // Supplying a network factory also keeps the service worker out of these gate tests.
+  _setNavigatorProperty('locks', null);
+  unawaited(runIlchon(BuildKind.deploy, networkForIdentity: (_) => throw StateError('profile lock unavailable')));
+}
+
 void main() {
   testWidgets('deploy shows Android installation instructions and can continue in the browser', (tester) async {
     _openPage(tester, userAgent: 'Android');
-    final startup = runIlchon(BuildKind.deploy);
+    _startDeploy();
     await tester.pumpAndSettle();
 
     expect(find.text(_copy.shellInstallAndroidTitle), findsOneWidget);
     expect(find.text(_copy.installAndroidManual), findsOneWidget);
     await tester.tap(find.text(_copy.installIosContinue));
-    await startup;
+    await tester.pump();
     await tester.pumpAndSettle();
     expect(find.text(_copy.installAndroidManual), findsNothing);
     expect(find.text(_copy.lockErrGeneric), findsOneWidget);
@@ -62,19 +70,19 @@ void main() {
 
   testWidgets('deploy shows iOS instructions and ignores preview and test queries', (tester) async {
     _openPage(tester, userAgent: 'iPhone', query: {'gate': 'phoneOnly', 'ilchon_test': 'standalone,nolock'});
-    final startup = runIlchon(BuildKind.deploy);
+    _startDeploy();
     await tester.pumpAndSettle();
 
     expect(find.text(_copy.installIosStep2), findsOneWidget);
     expect(find.text(_copy.installGateTitle), findsNothing);
     await tester.tap(find.text(_copy.installIosContinue));
-    await startup;
+    await tester.pump();
     await tester.pumpAndSettle();
   });
 
   testWidgets('deploy skips installation guidance for an installed app even with forcing queries', (tester) async {
     _openPage(tester, userAgent: 'iPhone', installed: true, query: {'gate': 'installIos', 'ilchon_test': 'browser'});
-    await runIlchon(BuildKind.deploy);
+    _startDeploy();
     await tester.pumpAndSettle();
 
     expect(find.text(_copy.installIosTitle), findsNothing);
