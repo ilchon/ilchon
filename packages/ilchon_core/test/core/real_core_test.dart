@@ -435,21 +435,25 @@ void main() {
     expect(b.tradeView(a.me.current!.pubkey).current!.entries.whereType<ChatLine>().single.text, '복귀');
   });
 
-  test('PR-3: secret view reopens within one minute without another PIN comparison', () async {
+  test('every secret view checks the PIN, including immediate retries and the vault wait', () async {
     final a = await r.make(wordsA);
-    final b = await r.make(wordsB);
-    await r.pair(a, b);
-    expect(await a.openSecretView(pin: '000000'), const Err<void, IlchonFailure>(IlchonFailure.wrongPin));
     expect(await a.openSecretView(pin: pin), isA<Ok<void, IlchonFailure>>());
+    expect(a.secretWords.current!.join(' '), wordsA);
     final attempts = r.vaults[wordsA]!.countedTries;
     await a.closeSecretView();
-    await r.clock.advance(const Duration(milliseconds: 59999));
-    expect(await a.openSecretView(pin: ''), isA<Ok<void, IlchonFailure>>());
-    expect(r.vaults[wordsA]!.countedTries, attempts);
-    await r.clock.advance(const Duration(milliseconds: 1));
+    expect(a.secretWords.current, isNull);
+    for (var i = 0; i < 5; i++) {
+      expect(await a.openSecretView(pin: '000000'), const Err<void, IlchonFailure>(IlchonFailure.wrongPin));
+      expect(a.secretWords.current, isNull);
+    }
+    expect(await a.openSecretView(pin: pin), const Err<void, IlchonFailure>(IlchonFailure.pinWait));
+    expect(a.secretWords.current, isNull);
+    expect(r.vaults[wordsA]!.countedTries, attempts + 5);
+    await r.clock.advance(pinWaitAfter(5));
+    expect(await a.openSecretView(pin: pin), const Ok<void, IlchonFailure>(null));
     expect(a.secretWords.current!.join(' '), wordsA);
-    await a.closeSecretView();
     expect(await a.openSecretView(pin: ''), const Err<void, IlchonFailure>(IlchonFailure.wrongPin));
+    expect(a.secretWords.current, isNull);
   });
 
   test('PR-3: backward clock and lock invalidate closed secret authentication', () async {
@@ -469,13 +473,103 @@ void main() {
     expect(await a.openSecretView(pin: ''), const Err<void, IlchonFailure>(IlchonFailure.wrongPin));
   });
 
+  test('support log includes only app state and relay connectivity', () async {
+    final a = await r.make(wordsA);
+    final b = await r.make(wordsB);
+    await r.pair(a, b);
+    final bp = b.me.current!.pubkey;
+    await a.renameContact(bp, 'private contact');
+    await a.sendChat(bp, 'private message');
+    await a.openSecretView(pin: pin);
+    expect(await a.supportLog(), 'appState=ready\nopenRelays=1\nnetworkState=open\n');
+    await a.lock();
+    expect(await a.supportLog(), 'appState=locked\nopenRelays=0\nnetworkState=offline\n');
+  });
+
+  for (final reverse in [false, true]) {
+    test('first scanner can share the rotated QR until mutual proof (reverse: $reverse)', () async {
+      final first = await r.make(reverse ? wordsB : wordsA);
+      final second = await r.make(reverse ? wordsA : wordsB);
+      await first.startConnect();
+      await second.startConnect();
+      final initial = first.connect.current as ConnectShowing;
+      expect(initial.scanned, isFalse);
+      await first.submitScan((second.connect.current as ConnectShowing).payload);
+      await r.settle();
+      final waiting = first.connect.current as ConnectShowing;
+      expect(waiting.scanned, isTrue);
+      expect(waiting.payload, initial.payload);
+      expect(waiting.expiresAt, initial.expiresAt);
+      expect(first.contacts.current, isEmpty);
+      await r.clock.advance(const Duration(seconds: 30));
+      await r.settle();
+      final rotated = first.connect.current as ConnectShowing;
+      expect(rotated.scanned, isTrue);
+      expect(rotated.payload, isNot(initial.payload));
+      await second.submitScan(rotated.payload);
+      await r.settle();
+      expect((first.connect.current as ConnectDone).contact.peer, second.me.current!.pubkey);
+      expect((second.connect.current as ConnectDone).contact.peer, first.me.current!.pubkey);
+    });
+  }
+
+  test('a scan without a displayed local code falls back to linking', () async {
+    final a = await r.make(wordsA);
+    final b = await r.make(wordsB);
+    await b.startConnect();
+    await a.submitScan((b.connect.current as ConnectShowing).payload);
+    expect(a.connect.current, isA<ConnectLinking>());
+  });
+
+  test('a one-sided scan times out while the QR is on show', () async {
+    final a = await r.make(wordsA);
+    final b = await r.make(wordsB);
+    await a.startConnect();
+    await b.startConnect();
+    await a.submitScan((b.connect.current as ConnectShowing).payload);
+    await r.clock.runUntil(() => a.connect.current is ConnectFailed, limit: const Duration(seconds: 125));
+    await r.settle();
+    expect((a.connect.current as ConnectFailed).reason, ConnectFailure.timeout);
+    expect(a.contacts.current, isEmpty);
+  });
+
+  test('failure to open a room replaces the scanned QR with a network error', () async {
+    final a = await r.make(wordsA);
+    final b = await r.make(wordsB);
+    final low = a.me.current!.pubkey.hex.compareTo(b.me.current!.pubkey.hex) < 0 ? a : b;
+    final high = identical(low, a) ? b : a;
+    await low.startConnect();
+    await high.startConnect();
+    r.relay.endpoint(low.me.current!.pubkey).openFailure = NetFailure.offline;
+    await low.submitScan((high.connect.current as ConnectShowing).payload);
+    expect((low.connect.current as ConnectFailed).reason, ConnectFailure.network);
+  });
+
+  test('adding a contact during an offer requires opt-in before any delivery', () async {
+    final a = await r.make(wordsA);
+    final b = await r.make(wordsB);
+    final bp = b.me.current!.pubkey;
+    await a.postOffer(offer(100));
+    final id = a.myOffer.current!.offer.id;
+    await r.pair(a, b);
+    expect(a.audience.current[bp], isFalse);
+    expect(await r.vaults[wordsA]!.kv.get('of:aud:$id:${bp.hex}'), isNull);
+    expect(r.relay.sent.where((m) => m.peer == bp && m.type == 'offer'), isEmpty);
+    expect(b.contactOffers.current, isEmpty);
+    expect(await a.include(bp), const Ok<void, IlchonFailure>(null));
+    await r.settle();
+    expect(a.audience.current[bp], isTrue);
+    expect(b.contactOffers.current.single.offer.id, id);
+  });
+
   test('R1: mutual scan, published offer, chat, explicit trade and completion', () async {
     final a = await r.make(wordsA);
     final b = await r.make(wordsB);
     final transitions = <Type>[];
     final sub = a.connect.changes.listen((v) => transitions.add(v.runtimeType));
     await r.pair(a, b);
-    expect(transitions, containsAllInOrder([ConnectShowing, ConnectLinking, ConnectDone]));
+    expect(transitions, containsAllInOrder([ConnectShowing, ConnectShowing, ConnectDone]));
+    expect(a.audience.current[b.me.current!.pubkey], isTrue);
     final sendStates = <Type>[];
     final sendSub = a.offerSendState.changes.listen((v) => sendStates.add(v.runtimeType));
     await a.postOffer(offer(100));
@@ -572,6 +666,67 @@ void main() {
       return id;
     }
 
+    test('a pending mark blocks another deduction until a matching confirmation arrives', () async {
+      final id = await openSellerOffer();
+      final amount = Money.fromMinor(30)!;
+      const rejected = Err<void, IlchonFailure>(IlchonFailure.invalidAmount);
+      final first = seller.markDone(buyerPeer, amount);
+      final duplicate = seller.markDone(buyerPeer, amount);
+      expect(await first, const Ok<void, IlchonFailure>(null));
+      expect(await duplicate, rejected);
+      await r.settle();
+      expect(seller.myOffer.current!.offer.amount.minor, 70);
+      expect(buyer.tradeView(sellerPeer).current!.entries.whereType<DoneLine>(), hasLength(1));
+
+      await r.deliverDone(
+        buyerPeer,
+        sellerPeer,
+        Done(id: '1' * 32, offerId: id, amountMinor: 20, currency: Currency.krw),
+      );
+      await r.deliverDone(
+        buyerPeer,
+        sellerPeer,
+        Done(id: '2' * 32, offerId: id, amountMinor: 30, currency: Currency.usd),
+      );
+      expect(await seller.markDone(buyerPeer, Money.fromMinor(10)!), rejected);
+      expect(seller.myOffer.current!.offer.amount.minor, 70);
+
+      expect(await buyer.markDone(sellerPeer, amount), const Ok<void, IlchonFailure>(null));
+      await r.settle();
+      expect(await seller.markDone(buyerPeer, amount), const Ok<void, IlchonFailure>(null));
+      expect(await seller.markDone(buyerPeer, amount), rejected);
+      expect(seller.myOffer.current!.offer.amount.minor, 40);
+    });
+
+    test('peer-first marks pair once and cannot extend the remaining amount in the next round', () async {
+      await openSellerOffer();
+      final amount = Money.fromMinor(60)!;
+      const rejected = Err<void, IlchonFailure>(IlchonFailure.invalidAmount);
+      expect(await buyer.markDone(sellerPeer, amount), const Ok<void, IlchonFailure>(null));
+      expect(await buyer.markDone(sellerPeer, amount), rejected);
+      await r.settle();
+      expect(await seller.markDone(buyerPeer, amount), const Ok<void, IlchonFailure>(null));
+      await r.settle();
+      expect(await buyer.markDone(sellerPeer, amount), rejected);
+      final rest = Money.fromMinor(40)!;
+      expect(await buyer.markDone(sellerPeer, rest), const Ok<void, IlchonFailure>(null));
+      await r.settle();
+      expect(await seller.markDone(buyerPeer, rest), const Ok<void, IlchonFailure>(null));
+      expect(seller.myOffer.current, isNull);
+    });
+
+    test('a confirmation before the latest selection cannot clear a new pending mark', () async {
+      final id = await openSellerOffer();
+      await buyer.postOffer(offer(90, side: Side.buy));
+      await r.settle();
+      final amount = Money.fromMinor(30)!;
+      expect(await seller.markDone(buyerPeer, amount), const Ok<void, IlchonFailure>(null));
+      await r.settle();
+      expect(await buyer.openTrade(sellerPeer, offerId: id), const Ok<void, CoreFailure>(null));
+      expect(await buyer.markDone(sellerPeer, amount), const Ok<void, IlchonFailure>(null));
+      expect(await buyer.markDone(sellerPeer, amount), const Err<void, IlchonFailure>(IlchonFailure.invalidAmount));
+    });
+
     test('TR-NEW-9: a peer mark in a different currency stays in history outside the trade', () async {
       final offerId = await openSellerOffer();
       await r.deliverDone(
@@ -608,7 +763,11 @@ void main() {
       await r.settle();
       expect(buyer.contactOffers.current.single.offer.id, offerId);
       expect(await buyer.openTrade(sellerPeer, offerId: offerId), const Ok<void, CoreFailure>(null));
-      expect(await buyer.markDone(sellerPeer, Money.fromMinor(20)!), const Ok<void, IlchonFailure>(null));
+      expect(await buyer.markDone(sellerPeer, Money.fromMinor(30)!), const Ok<void, IlchonFailure>(null));
+      expect(
+        await buyer.markDone(sellerPeer, Money.fromMinor(30)!),
+        const Err<void, IlchonFailure>(IlchonFailure.invalidAmount),
+      );
 
       final lines = room.current!.entries.whereType<DoneLine>();
       expect(lines.map((line) => (line.id == early.id, line.mine, line.isForCurrentTrade)), [

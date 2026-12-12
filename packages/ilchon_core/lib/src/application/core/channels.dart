@@ -263,26 +263,24 @@ final class CoreChannels {
 
   /// Refreshes the displayed QR when its invite reference changes.
   void refresh() {
-    if (!showing || gate.network.myInviteRef == null) return;
-    final codes = (s.data['rel:codes'] as List<Object?>? ?? []).cast<Record>();
-    if (codes.isEmpty) return;
-    final code = codes.last;
-    if (view.current is ConnectShowing || view.current is ConnectIdle || view.current is ConnectFailed) {
-      view.set(
-        ConnectShowing(
-          payload: encodeConnectPayload(
-            ConnectPayload(
-              pk: s.me,
-              code: code['code']! as String,
-              exp: (code['createdAt']! as num) + 120000,
-              kp: gate.network.myInviteRef!.value,
-            ),
-          ),
-          expiresAt: Instant(rotateAt),
-          scanned: view.current is ConnectShowing && (view.current as ConnectShowing).scanned,
-        ),
-      );
-    }
+    final current = view.current;
+    if (current is! ConnectShowing && current is! ConnectIdle && current is! ConnectFailed) return;
+    final qr = _currentQr(scanned: current is ConnectShowing && current.scanned);
+    if (qr != null) view.set(qr);
+  }
+
+  ConnectShowing? _currentQr({required bool scanned}) {
+    if (!showing) return null;
+    final ref = gate.network.myInviteRef;
+    final code = (s.data['rel:codes'] as List<Object?>? ?? []).cast<Record>().lastOrNull;
+    if (ref == null || code == null || code['used'] == true) return null;
+    final exp = (code['createdAt']! as num) + 120000;
+    if (exp <= s.now) return null;
+    return ConnectShowing(
+      payload: encodeConnectPayload(ConnectPayload(pk: s.me, code: code['code']! as String, exp: exp, kp: ref.value)),
+      expiresAt: Instant(rotateAt),
+      scanned: scanned,
+    );
   }
 
   /// Validates a QR and persists the local half of a mutual proof.
@@ -333,7 +331,7 @@ final class CoreChannels {
       }
       return;
     }
-    view.set(const ConnectLinking());
+    view.set(_currentQr(scanned: true) ?? const ConnectLinking());
     if (s.me.compareTo(qr.pk) < 0) {
       final opened = await gate.open(qr.pk, onlyRef: InviteRef(qr.kp), tag: RoomTag(codeTag(qr.code)));
       if (opened case Ok<RoomId, NetFailure>(:final value)) {
@@ -526,8 +524,8 @@ final class CoreChannels {
     next.remove('rel:t:$peer');
     next['rel:c:$peer'] = {'id': peer, 'pubkey': peer, 'name': '', 'createdAt': s.now, 'via': 'camera'};
     next['ch:$peer'] = {'room': room, 'roomAt': s.now, 'roomSentAtS': s.now ~/ 1000};
-    final mine = next['of:mine'] as Record?;
-    if (mine != null && !next.containsKey('of:ex:$peer')) next['of:aud:${mine['id']}:$peer'] = {'state': 'active'};
+    // An offer posted before this contact was added needs explicit inclusion.
+    if (next['of:mine'] != null) next['of:ex:$peer'] = true;
   }
 
   /// Runs proof responses only after the received proof has been committed.
