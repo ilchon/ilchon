@@ -144,7 +144,7 @@
   "@boardEdit": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardEmptyBody": "내 조건은 내가 고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 받는 일촌에서 뺄 수 있어요.",
+  "boardEmptyBody": "고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 뺄 수 있어요.",
   "@boardEmptyBody": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -1073,6 +1073,22 @@
   "@contactsUnnamed": {
     "description": "일촌 목록"
   },
+  "homeActionConnect": "일촌 연결",
+  "@homeActionConnect": {
+    "description": "앱 틀(배너, 첫 안내, 시작 화면)"
+  },
+  "homeActionSettings": "앱 설정",
+  "@homeActionSettings": {
+    "description": "앱 틀(배너, 첫 안내, 시작 화면)"
+  },
+  "homeTabContacts": "일촌",
+  "@homeTabContacts": {
+    "description": "앱 틀(배너, 첫 안내, 시작 화면)"
+  },
+  "homeTabOffers": "조건",
+  "@homeTabOffers": {
+    "description": "앱 틀(배너, 첫 안내, 시작 화면)"
+  },
   "installAndroidBody": "홈 화면에 설치하면 앱처럼 쓸 수 있어요",
   "@installAndroidBody": {
     "description": "설치 안내"
@@ -1481,6 +1497,43 @@
   },
   "lockWordsTitle": "12단어를 적어 두세요",
   "@lockWordsTitle": {
+    "description": "잠금, 키 만들기, 12단어"
+  },
+  "pinForgotLink": "비밀번호가 기억나지 않나요?",
+  "@pinForgotLink": {
+    "description": "잠금, 키 만들기, 12단어"
+  },
+  "pinKeypadClear": "전체 지우기",
+  "@pinKeypadClear": {
+    "description": "잠금, 키 만들기, 12단어"
+  },
+  "pinKeypadDelete": "지우기",
+  "@pinKeypadDelete": {
+    "description": "잠금, 키 만들기, 12단어"
+  },
+  "pinKeypadShuffle": "키패드 섞기",
+  "@pinKeypadShuffle": {
+    "description": "잠금, 키 만들기, 12단어"
+  },
+  "pinSetupStep1Title": "PIN 6자리를 입력해 주세요",
+  "@pinSetupStep1Title": {
+    "description": "잠금, 키 만들기, 12단어"
+  },
+  "pinSetupStep2Title": "한 번 더 입력해 주세요",
+  "@pinSetupStep2Title": {
+    "description": "잠금, 키 만들기, 12단어"
+  },
+  "pinStepProgress": "{step} / 2",
+  "@pinStepProgress": {
+    "description": "잠금, 키 만들기, 12단어",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "pinUnlockPrompt": "PIN 6자리를 입력해 주세요",
+  "@pinUnlockPrompt": {
     "description": "잠금, 키 만들기, 12단어"
   },
   "roomActivePlaceJump": "대화에서 보기",
@@ -2482,11 +2535,15 @@
   "@roomWriteAccount": {
     "description": "거래방"
   },
+  "settingsAppTitle": "앱 설정",
+  "@settingsAppTitle": {
+    "description": "설정"
+  },
   "settingsClose": "닫기",
   "@settingsClose": {
     "description": "설정"
   },
-  "settingsCopied": "복사했어요",
+  "settingsCopied": "복사 완료",
   "@settingsCopied": {
     "description": "설정"
   },
@@ -2782,6 +2839,18 @@
   "@settingsRelaySoftware": {
     "description": "설정"
   },
+  "settingsRelayStatusConnected": "연결됨",
+  "@settingsRelayStatusConnected": {
+    "description": "설정"
+  },
+  "settingsRelayStatusConnecting": "연결 중",
+  "@settingsRelayStatusConnecting": {
+    "description": "설정"
+  },
+  "settingsRelayStatusOffline": "오프라인",
+  "@settingsRelayStatusOffline": {
+    "description": "설정"
+  },
   "settingsRelayStrict": "자동으로 넘어가지 않기",
   "@settingsRelayStrict": {
     "description": "설정"
@@ -2887,6 +2956,10 @@
   "@settingsSecDanger": {
     "description": "설정"
   },
+  "settingsSecDisplay": "화면",
+  "@settingsSecDisplay": {
+    "description": "설정"
+  },
   "settingsSecGeneral": "일반",
   "@settingsSecGeneral": {
     "description": "설정"
@@ -2943,6 +3016,22 @@
         "type": "String"
       }
     }
+  },
+  "settingsTheme": "테마",
+  "@settingsTheme": {
+    "description": "설정"
+  },
+  "settingsThemeDark": "어두운 테마",
+  "@settingsThemeDark": {
+    "description": "설정"
+  },
+  "settingsThemeLight": "밝은 테마",
+  "@settingsThemeLight": {
+    "description": "설정"
+  },
+  "settingsThemeTitle": "테마 선택",
+  "@settingsThemeTitle": {
+    "description": "설정"
   },
   "settingsTitle": "설정",
   "@settingsTitle": {

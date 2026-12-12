@@ -313,7 +313,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'내 조건은 내가 고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 받는 일촌에서 뺄 수 있어요.'**
+  /// **'고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 뺄 수 있어요.'**
   String get boardEmptyBody;
 
   /// 조건 목록, 조건 올리기
@@ -1480,6 +1480,30 @@ abstract class AppLocalizations {
   /// **'이름 없음'**
   String get contactsUnnamed;
 
+  /// 앱 틀(배너, 첫 안내, 시작 화면)
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌 연결'**
+  String get homeActionConnect;
+
+  /// 앱 틀(배너, 첫 안내, 시작 화면)
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 설정'**
+  String get homeActionSettings;
+
+  /// 앱 틀(배너, 첫 안내, 시작 화면)
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌'**
+  String get homeTabContacts;
+
+  /// 앱 틀(배너, 첫 안내, 시작 화면)
+  ///
+  /// In ko, this message translates to:
+  /// **'조건'**
+  String get homeTabOffers;
+
   /// 설치 안내
   ///
   /// In ko, this message translates to:
@@ -2049,6 +2073,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'12단어를 적어 두세요'**
   String get lockWordsTitle;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호가 기억나지 않나요?'**
+  String get pinForgotLink;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 지우기'**
+  String get pinKeypadClear;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get pinKeypadDelete;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'키패드 섞기'**
+  String get pinKeypadShuffle;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'PIN 6자리를 입력해 주세요'**
+  String get pinSetupStep1Title;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번 더 입력해 주세요'**
+  String get pinSetupStep2Title;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'{step} / 2'**
+  String pinStepProgress(int step);
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'PIN 6자리를 입력해 주세요'**
+  String get pinUnlockPrompt;
 
   /// 거래방
   ///
@@ -3187,13 +3259,19 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
+  /// **'앱 설정'**
+  String get settingsAppTitle;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
   /// **'닫기'**
   String get settingsClose;
 
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'복사했어요'**
+  /// **'복사 완료'**
   String get settingsCopied;
 
   /// 설정
@@ -3607,6 +3685,24 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
+  /// **'연결됨'**
+  String get settingsRelayStatusConnected;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'연결 중'**
+  String get settingsRelayStatusConnecting;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인'**
+  String get settingsRelayStatusOffline;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
   /// **'자동으로 넘어가지 않기'**
   String get settingsRelayStrict;
 
@@ -3757,6 +3853,12 @@ abstract class AppLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
+  /// **'화면'**
+  String get settingsSecDisplay;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
   /// **'일반'**
   String get settingsSecGeneral;
 
@@ -3831,6 +3933,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'버전 {v}'**
   String settingsSupportVersion(String v);
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'테마'**
+  String get settingsTheme;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'어두운 테마'**
+  String get settingsThemeDark;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'밝은 테마'**
+  String get settingsThemeLight;
+
+  /// 설정
+  ///
+  /// In ko, this message translates to:
+  /// **'테마 선택'**
+  String get settingsThemeTitle;
 
   /// 설정
   ///

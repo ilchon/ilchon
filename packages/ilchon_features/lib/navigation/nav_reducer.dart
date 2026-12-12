@@ -295,6 +295,16 @@ Map<int, List<LayerKind>> _withRemembered(Map<int, List<LayerKind>> existing, in
       );
       return (next, const Replace(null));
     case FallbackParent.settings:
+      final layers = base.layers;
+      if (hasBelowInMemory && layers.length >= 2 && layers[layers.length - 2] == LayerKind.settings) {
+        final below = List<LayerKind>.unmodifiable(layers.sublist(0, layers.length - 1));
+        final next = base._withInternal(
+          layers: below,
+          awaitingPop: false,
+          rememberedStacks: _withRemembered(base._rememberedStacks, base.serial, below),
+        );
+        return (next, Replace(specOfKind(LayerKind.settings).token));
+      }
       final next = base._withInternal(
         tab: NavTab.settings,
         layers: const [],

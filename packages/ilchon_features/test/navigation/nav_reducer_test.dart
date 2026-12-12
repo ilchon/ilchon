@@ -747,4 +747,80 @@ void main() {
     expect(d.command, isNot(isA<Push>()));
     expect(d.state.ownedEntries, {1, 2});
   });
+
+  test('NAV-29 the settings screen opens from the board and contacts tabs and closes back to them', () {
+    for (final tab in [NavTab.board, NavTab.contacts]) {
+      final d = started(place: MemoPlace(tab: tab));
+      expect(d.open(LayerKind.settings), const Push('settings'), reason: '$tab');
+      expect(d.state.layers, [LayerKind.settings], reason: '$tab');
+      expect(d.state.tab, tab, reason: '$tab');
+
+      expect(d.close(LayerKind.settings), const Back(), reason: '$tab');
+      expect(d.pop(0, null), const None(), reason: '$tab');
+      expect(d.state.layers, isEmpty, reason: '$tab');
+      expect(d.state.tab, tab, reason: '$tab');
+    }
+
+    final popped = started(place: const MemoPlace(tab: NavTab.contacts));
+    popped.open(LayerKind.settings);
+    expect(popped.pop(0, null), const None());
+    expect(popped.state.layers, isEmpty);
+    expect(popped.state.tab, NavTab.contacts);
+
+    expect(popped.pop(1, 'settings'), const None());
+    expect(popped.state.layers, [LayerKind.settings]);
+
+    final fromSettingsTab = started(place: const MemoPlace(tab: NavTab.settings));
+    expect(fromSettingsTab.open(LayerKind.settings), const None());
+    expect(fromSettingsTab.state.layers, isEmpty);
+  });
+
+  test('NAV-30 settings sheets and the confirm dialog open over the settings screen and close back to it', () {
+    for (final (kind, token) in [
+      (LayerKind.themeSheet, 'theme'),
+      (LayerKind.wordsSheet, 'words'),
+      (LayerKind.lockChangeSheet, 'lock-change'),
+      (LayerKind.lnAddressSheet, 'ln-address'),
+      (LayerKind.wordsCheckSheet, 'words-check'),
+      (LayerKind.confirmDialog, 'confirm'),
+    ]) {
+      final d = stacked([LayerKind.settings]);
+      expect(d.open(kind), Push(token), reason: '$kind');
+      expect(d.state.layers, [LayerKind.settings, kind], reason: '$kind');
+      expect(d.close(kind), const Back(), reason: '$kind');
+      expect(d.pop(1, 'settings'), const None(), reason: '$kind');
+      expect(d.state.layers, [LayerKind.settings], reason: '$kind');
+    }
+
+    final theme = stacked([LayerKind.settings, LayerKind.themeSheet]);
+    expect(theme.open(LayerKind.confirmDialog), const Push('confirm'));
+    expect(theme.state.layers, [LayerKind.settings, LayerKind.themeSheet, LayerKind.confirmDialog]);
+
+    expect(started().open(LayerKind.themeSheet), const None());
+    final settingsTab = started(place: const MemoPlace(tab: NavTab.settings));
+    expect(settingsTab.open(LayerKind.themeSheet), const Push('theme'));
+  });
+
+  test('NAV-31 a settings sheet whose entry we did not push falls back to the settings screen below it', () {
+    final d = Driver(
+      const NavState(layers: [LayerKind.settings, LayerKind.themeSheet], serial: 5, ownedEntries: {1, 2}),
+    );
+    expect(d.close(LayerKind.themeSheet), const Replace('settings'));
+    expect(d.state.layers, [LayerKind.settings]);
+    expect(d.state.tab, NavTab.board);
+    expect(d.state.awaitingPop, isFalse);
+
+    final reloaded = started(token: 'theme');
+    expect(reloaded.command, const Replace(null));
+    expect(reloaded.state.tab, NavTab.settings);
+    expect(reloaded.state.layers, isEmpty);
+
+    final reloadedSettings = started(
+      token: 'settings',
+      place: const MemoPlace(tab: NavTab.contacts),
+    );
+    expect(reloadedSettings.command, const Replace(null));
+    expect(reloadedSettings.state.tab, NavTab.contacts);
+    expect(reloadedSettings.state.layers, isEmpty);
+  });
 }

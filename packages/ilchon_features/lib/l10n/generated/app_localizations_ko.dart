@@ -120,7 +120,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardEdit => '수정';
 
   @override
-  String get boardEmptyBody => '내 조건은 내가 고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 받는 일촌에서 뺄 수 있어요.';
+  String get boardEmptyBody => '고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 뺄 수 있어요.';
 
   @override
   String get boardEmptyNoContacts => '직접 만나 일촌을 연결해요.\n조건을 올리면 고른 일촌에게 내 조건이 전달돼요.';
@@ -757,6 +757,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get contactsUnnamed => '이름 없음';
 
   @override
+  String get homeActionConnect => '일촌 연결';
+
+  @override
+  String get homeActionSettings => '앱 설정';
+
+  @override
+  String get homeTabContacts => '일촌';
+
+  @override
+  String get homeTabOffers => '조건';
+
+  @override
   String get installAndroidBody => '홈 화면에 설치하면 앱처럼 쓸 수 있어요';
 
   @override
@@ -1053,6 +1065,32 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get lockWordsTitle => '12단어를 적어 두세요';
+
+  @override
+  String get pinForgotLink => '비밀번호가 기억나지 않나요?';
+
+  @override
+  String get pinKeypadClear => '전체 지우기';
+
+  @override
+  String get pinKeypadDelete => '지우기';
+
+  @override
+  String get pinKeypadShuffle => '키패드 섞기';
+
+  @override
+  String get pinSetupStep1Title => 'PIN 6자리를 입력해 주세요';
+
+  @override
+  String get pinSetupStep2Title => '한 번 더 입력해 주세요';
+
+  @override
+  String pinStepProgress(int step) {
+    return '$step / 2';
+  }
+
+  @override
+  String get pinUnlockPrompt => 'PIN 6자리를 입력해 주세요';
 
   @override
   String get roomActivePlaceJump => '대화에서 보기';
@@ -1706,10 +1744,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roomWriteAccount => '계좌 메시지 쓰기';
 
   @override
+  String get settingsAppTitle => '앱 설정';
+
+  @override
   String get settingsClose => '닫기';
 
   @override
-  String get settingsCopied => '복사했어요';
+  String get settingsCopied => '복사 완료';
 
   @override
   String get settingsCopy => '복사';
@@ -1927,6 +1968,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRelaySoftware => '소프트웨어';
 
   @override
+  String get settingsRelayStatusConnected => '연결됨';
+
+  @override
+  String get settingsRelayStatusConnecting => '연결 중';
+
+  @override
+  String get settingsRelayStatusOffline => '오프라인';
+
+  @override
   String get settingsRelayStrict => '자동으로 넘어가지 않기';
 
   @override
@@ -2004,6 +2054,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSecDanger => '초기화';
 
   @override
+  String get settingsSecDisplay => '화면';
+
+  @override
   String get settingsSecGeneral => '일반';
 
   @override
@@ -2044,6 +2097,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String settingsSupportVersion(String v) {
     return '버전 $v';
   }
+
+  @override
+  String get settingsTheme => '테마';
+
+  @override
+  String get settingsThemeDark => '어두운 테마';
+
+  @override
+  String get settingsThemeLight => '밝은 테마';
+
+  @override
+  String get settingsThemeTitle => '테마 선택';
 
   @override
   String get settingsTitle => '설정';

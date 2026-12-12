@@ -120,7 +120,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardEdit => '編集';
 
   @override
-  String get boardEmptyBody => '自分の条件は、選んだつながりにだけ暗号化して送られます。\n見せたくない相手は受け取るつながりから外せます。';
+  String get boardEmptyBody => '選んだつながりにだけ暗号化して送ります。\n外したい相手は外せます。';
 
   @override
   String get boardEmptyNoContacts => '直接会ってつながりを作ります。\n条件を登録すると、選んだつながりに届きます。';
@@ -757,6 +757,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contactsUnnamed => '名前なし';
 
   @override
+  String get homeActionConnect => 'つながる';
+
+  @override
+  String get homeActionSettings => 'アプリ設定';
+
+  @override
+  String get homeTabContacts => 'つながり';
+
+  @override
+  String get homeTabOffers => '条件';
+
+  @override
   String get installAndroidBody => 'ホーム画面にインストールすると、アプリのように使えます';
 
   @override
@@ -1053,6 +1065,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get lockWordsTitle => '12個の単語を書き留めてください';
+
+  @override
+  String get pinForgotLink => 'PINをお忘れですか？';
+
+  @override
+  String get pinKeypadClear => 'クリア';
+
+  @override
+  String get pinKeypadDelete => '削除';
+
+  @override
+  String get pinKeypadShuffle => 'キーを並べ替え';
+
+  @override
+  String get pinSetupStep1Title => '6桁のPINを入力してください';
+
+  @override
+  String get pinSetupStep2Title => 'もう一度入力してください';
+
+  @override
+  String pinStepProgress(int step) {
+    return '$step / 2';
+  }
+
+  @override
+  String get pinUnlockPrompt => '6桁のPINを入力してください';
 
   @override
   String get roomActivePlaceJump => 'チャットで見る';
@@ -1708,6 +1746,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roomWriteAccount => '振込先のメッセージを書く';
 
   @override
+  String get settingsAppTitle => 'アプリ設定';
+
+  @override
   String get settingsClose => '閉じる';
 
   @override
@@ -1929,6 +1970,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRelaySoftware => 'ソフトウェア';
 
   @override
+  String get settingsRelayStatusConnected => '接続済み';
+
+  @override
+  String get settingsRelayStatusConnecting => '接続中';
+
+  @override
+  String get settingsRelayStatusOffline => 'オフライン';
+
+  @override
   String get settingsRelayStrict => '自動で切り替えない';
 
   @override
@@ -2006,6 +2056,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSecDanger => '初期化';
 
   @override
+  String get settingsSecDisplay => '表示';
+
+  @override
   String get settingsSecGeneral => '一般';
 
   @override
@@ -2046,6 +2099,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String settingsSupportVersion(String v) {
     return 'バージョン $v';
   }
+
+  @override
+  String get settingsTheme => 'テーマ';
+
+  @override
+  String get settingsThemeDark => 'ダーク';
+
+  @override
+  String get settingsThemeLight => 'ライト';
+
+  @override
+  String get settingsThemeTitle => 'テーマ';
 
   @override
   String get settingsTitle => '設定';

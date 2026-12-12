@@ -81,6 +81,7 @@ Map<String, ({String text, List<String> expectedSubstrings})> _renderAllParamete
   'lockRestoreNotInListMany': (text: l10n.lockRestoreNotInListMany('3, 5'), expectedSubstrings: const ['3, 5']),
   'lockRestoreUnknown': (text: l10n.lockRestoreUnknown('4'), expectedSubstrings: const ['4']),
   'lockRestoreUnknownMany': (text: l10n.lockRestoreUnknownMany('4, 8'), expectedSubstrings: const ['4, 8']),
+  'pinStepProgress': (text: l10n.pinStepProgress(1), expectedSubstrings: const ['1']),
   'roomBuyRole': (text: l10n.roomBuyRole('KRW'), expectedSubstrings: const ['KRW']),
   'roomBuyTransfer': (text: l10n.roomBuyTransfer('KRW'), expectedSubstrings: const ['KRW']),
   'roomDoneApply': (text: l10n.roomDoneApply('50,000'), expectedSubstrings: const ['50,000']),

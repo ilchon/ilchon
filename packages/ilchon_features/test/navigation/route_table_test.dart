@@ -60,6 +60,8 @@ void main() {
       LayerKind.setupWords: ('setup-words', Presentation.screen, RestoreSource.none, FallbackParent.setupStart),
       LayerKind.setupRestore: ('setup-restore', Presentation.screen, RestoreSource.none, FallbackParent.setupStart),
       LayerKind.setupLock: ('setup-lock', Presentation.screen, RestoreSource.none, FallbackParent.setupStart),
+      LayerKind.settings: ('settings', Presentation.screen, RestoreSource.none, FallbackParent.memoTabOrBoard),
+      LayerKind.themeSheet: ('theme', Presentation.sheet, RestoreSource.none, FallbackParent.settings),
     };
     for (final entry in expected.entries) {
       final row = _row(entry.key);
@@ -88,9 +90,11 @@ void main() {
       LayerKind.lockChangeSheet,
       LayerKind.lnAddressSheet,
       LayerKind.wordsCheckSheet,
+      LayerKind.themeSheet,
     ]) {
-      expect(parentsOf(kind), {NavTab.settings}, reason: '$kind');
+      expect(parentsOf(kind), {LayerKind.settings, NavTab.settings}, reason: '$kind');
     }
+    expect(parentsOf(LayerKind.settings), {NavTab.board, NavTab.contacts});
     expect(parentsOf(LayerKind.scamCheckDialog), {LayerKind.room});
     expect(parentsOf(LayerKind.setupWords), {LayerKind.setupStart});
     expect(parentsOf(LayerKind.setupRestore), {LayerKind.setupStart});

@@ -56,7 +56,7 @@ final class IlchonLayerBody extends StatelessWidget {
       mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (header != null) header,
+        ?header,
         if (onClose != null)
           Align(
             alignment: AlignmentDirectional.centerEnd,

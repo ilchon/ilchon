@@ -124,8 +124,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardEdit => 'Edit';
 
   @override
-  String get boardEmptyBody =>
-      'Your offer is sent encrypted only to the contacts you choose.\nYou can exclude anyone from the recipients list.';
+  String get boardEmptyBody => 'Sent encrypted only to the contacts you choose.\nYou can leave anyone out.';
 
   @override
   String get boardEmptyNoContacts =>
@@ -771,6 +770,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactsUnnamed => 'No name';
 
   @override
+  String get homeActionConnect => 'Connect';
+
+  @override
+  String get homeActionSettings => 'App Settings';
+
+  @override
+  String get homeTabContacts => 'Contacts';
+
+  @override
+  String get homeTabOffers => 'Offers';
+
+  @override
   String get installAndroidBody => 'Install to your home screen to use it like an app';
 
   @override
@@ -1076,6 +1087,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockWordsTitle => 'Write down your 12 words';
+
+  @override
+  String get pinForgotLink => 'Forgot your PIN?';
+
+  @override
+  String get pinKeypadClear => 'Clear';
+
+  @override
+  String get pinKeypadDelete => 'Delete';
+
+  @override
+  String get pinKeypadShuffle => 'Shuffle keypad';
+
+  @override
+  String get pinSetupStep1Title => 'Enter a 6-digit PIN';
+
+  @override
+  String get pinSetupStep2Title => 'Enter it once more';
+
+  @override
+  String pinStepProgress(int step) {
+    return '$step / 2';
+  }
+
+  @override
+  String get pinUnlockPrompt => 'Enter your 6-digit PIN';
 
   @override
   String get roomActivePlaceJump => 'Show in chat';
@@ -1749,6 +1786,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomWriteAccount => 'Write account message';
 
   @override
+  String get settingsAppTitle => 'App Settings';
+
+  @override
   String get settingsClose => 'Close';
 
   @override
@@ -1976,6 +2016,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRelaySoftware => 'Software';
 
   @override
+  String get settingsRelayStatusConnected => 'Connected';
+
+  @override
+  String get settingsRelayStatusConnecting => 'Connecting';
+
+  @override
+  String get settingsRelayStatusOffline => 'Offline';
+
+  @override
   String get settingsRelayStrict => 'Don\'t switch automatically';
 
   @override
@@ -2061,6 +2110,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSecDanger => 'Reset';
 
   @override
+  String get settingsSecDisplay => 'Display';
+
+  @override
   String get settingsSecGeneral => 'General';
 
   @override
@@ -2102,6 +2154,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsSupportVersion(String v) {
     return 'Version $v';
   }
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeTitle => 'Theme';
 
   @override
   String get settingsTitle => 'Settings';
