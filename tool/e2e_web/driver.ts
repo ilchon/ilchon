@@ -372,7 +372,8 @@ export class Profile {
     for (let i = 0; i < 6; i++) {
       await navigation.waitFor({ state: 'visible' });
       if (await board.isVisible()) break;
-      await close.click();
+      // A layer may finish closing while Playwright waits for a stable target.
+      await navigation.click();
       // Flutter handles a layer close asynchronously through browser popstate.
       await this.page.waitForTimeout(450);
     }
