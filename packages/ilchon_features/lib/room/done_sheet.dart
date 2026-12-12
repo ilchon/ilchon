@@ -70,7 +70,9 @@ final class _DoneViewState extends State<_DoneView> {
   String? _problemText(AppLocalizations l10n, DoneViewModel model) => switch (model.problem) {
     null => null,
     DoneProblem.notPositive => l10n.roomDoneErrPositive,
-    DoneProblem.tooMuch => l10n.roomDoneErrTooMuch(formatMoney(model.remaining!.minor, model.currency)),
+    DoneProblem.tooMuch when model.deductsMine =>
+      l10n.roomDoneErrTooMuch(formatMoney(model.remaining!.minor, model.currency)),
+    DoneProblem.tooMuch => l10n.roomTradableShort(formatMoney(model.remaining!.minor, model.currency)),
     DoneProblem.failed => l10n.roomDoneFailed,
   };
 
@@ -80,10 +82,9 @@ final class _DoneViewState extends State<_DoneView> {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final model = context.watch<DoneViewModel>();
-    final remaining = model.remaining;
     final theirs = model.theirMark;
     final asking = _asking;
-    final peerName = model.view?.peer.name ?? '';
+    final side = model.view?.basis?.mySide;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -106,16 +107,26 @@ final class _DoneViewState extends State<_DoneView> {
                 ),
                 const SizedBox(height: IlchonSpace.space12),
                 Text(l10n.roomDoneNotice1, style: theme.text.body2.copyWith(color: colors.textDim)),
-                const SizedBox(height: IlchonSpace.space8),
-                Text(
-                  l10n.roomDoneNotice2(peerName.isEmpty ? l10n.roomUnnamed : peerName),
-                  style: theme.text.body2.copyWith(color: colors.textDim),
-                ),
+                if (side != null) ...[
+                  const SizedBox(height: IlchonSpace.space8),
+                  Text(
+                    side == Side.buy ? l10n.roomDoneCheckBuyer : l10n.roomDoneCheckSeller,
+                    style: theme.text.body2.copyWith(color: colors.textDim),
+                  ),
+                ],
+                if (theirs != null) ...[
+                  const SizedBox(height: IlchonSpace.space16),
+                  Text(
+                    l10n.roomDonePeerMarkedLabel(formatMoney(theirs.amount.minor, theirs.currency)),
+                    style: theme.text.body2.copyWith(color: colors.text),
+                  ),
+                ],
                 const SizedBox(height: IlchonSpace.space16),
                 Semantics(
                   liveRegion: true,
                   child: IlchonTextField(
-                    label: l10n.roomDoneAmountLabel,
+                    label: l10n.roomDoneMyConfirmedLabel,
+                    kind: IlchonTextFieldKind.number,
                     hintText: model.currency.code,
                     controller: _controller,
                     enabled: !model.busy && asking == null,
@@ -124,12 +135,9 @@ final class _DoneViewState extends State<_DoneView> {
                     onSubmitted: (_) => _ask(model),
                   ),
                 ),
-                if (remaining != null) ...[
+                if (model.deductsMine) ...[
                   const SizedBox(height: IlchonSpace.space8),
-                  Text(
-                    l10n.roomDoneHelper(formatMoney(remaining.minor, model.currency)),
-                    style: theme.text.body3.copyWith(color: colors.textDim),
-                  ),
+                  Text(l10n.roomDoneDeductMine, style: theme.text.body3.copyWith(color: colors.textDim)),
                 ],
               ],
             ),
@@ -153,17 +161,16 @@ final class _DoneViewState extends State<_DoneView> {
                   ),
                 ),
           child: asking == null
-              ? IlchonButton(
-                  label: theirs == null
-                      ? l10n.roomDoneConfirm
-                      : l10n.roomDoneApply(formatMoney(theirs.amount.minor, theirs.currency)),
-                  onPressed: () => _ask(model),
-                )
+              ? IlchonButton(label: l10n.roomDoneConfirmShort, onPressed: () => _ask(model))
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    IlchonButton(label: l10n.roomDoneConfirm, loading: model.busy, onPressed: () => _confirm(model)),
+                    IlchonButton(
+                      label: l10n.roomDoneConfirmShort,
+                      loading: model.busy,
+                      onPressed: () => _confirm(model),
+                    ),
                     const SizedBox(height: IlchonSpace.space8),
                     IlchonButton(
                       label: l10n.uiCancel,
