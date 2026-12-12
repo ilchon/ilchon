@@ -64,6 +64,7 @@ final class _FakeCore implements IlchonCore {
   final included = <PeerId>[];
   final excluded = <PeerId>[];
   final openedTrades = <(PeerId, String?)>[];
+  Result<void, IlchonFailure> audienceResult = const Ok(null);
   Result<void, CoreFailure> openResult = const Ok(null);
   Result<void, IlchonFailure> postResult = const Ok(null);
   Result<void, IlchonFailure> withdrawResult = const Ok(null);
@@ -101,13 +102,13 @@ final class _FakeCore implements IlchonCore {
   @override
   Future<Result<void, IlchonFailure>> include(PeerId peer) async {
     included.add(peer);
-    return const Ok(null);
+    return audienceResult;
   }
 
   @override
   Future<Result<void, IlchonFailure>> exclude(PeerId peer) async {
     excluded.add(peer);
-    return const Ok(null);
+    return audienceResult;
   }
 
   @override
@@ -132,7 +133,7 @@ final class _Delegate extends RouterDelegate<Object> with ChangeNotifier {
   Future<bool> popRoute() async => false;
 }
 
-Future<PeerFocus> _host(WidgetTester tester, _FakeCore core, Widget child) async {
+Future<PeerFocus> _host(WidgetTester tester, _FakeCore core, Widget child, {Locale? locale}) async {
   tester.view.physicalSize = const Size(390, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -144,6 +145,7 @@ Future<PeerFocus> _host(WidgetTester tester, _FakeCore core, Widget child) async
         ChangeNotifierProvider<PeerFocus>.value(value: focus),
       ],
       child: IlchonApp.router(
+        locale: locale ?? const Locale('ko'),
         routerDelegate: _Delegate(child),
         routeInformationParser: const IlchonRouteParser(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -173,16 +175,16 @@ void main() {
         ..contactList.set([_contact(_alice, 'Alice')])
         ..audienceMap.set({_alice: false});
       await _host(tester, core, sheet == 'offer' ? OfferSheet(dispatch: (_) {}) : AudienceSheet(dispatch: (_) {}));
-      expect(find.text(_l10n.boardViewersChoose), findsOneWidget);
+      expect(find.text(_l10n.boardChooseViewers), findsOneWidget);
       expect(find.text(_l10n.boardViewersCount(1)), findsNothing);
       expect(find.text('1'), findsNothing);
       core.audienceMap.set({_alice: true});
       await tester.pumpAndSettle();
-      expect(find.text(_l10n.boardViewersChoose), findsNothing);
+      expect(find.text(_l10n.boardChooseViewers), findsNothing);
       expect(find.text(_l10n.boardViewersCount(1)), findsOneWidget);
       core.contactList.set([]);
       await tester.pumpAndSettle();
-      expect(find.text(_l10n.boardViewersAdd), findsOneWidget);
+      expect(find.text(sheet == 'offer' ? _l10n.contactsConnect : _l10n.boardNoContacts), findsOneWidget);
     });
   }
 
@@ -193,12 +195,12 @@ void main() {
       ..mine.set(MyOfferView(offer: _notice(), postedAt: const Instant(1)))
       ..sendState.set(const OfferSending(0));
     await _host(tester, core, BoardTab(dispatch: (_) {}));
-    expect(find.text(_l10n.boardViewersChoose), findsOneWidget);
+    expect(find.text(_l10n.boardChooseViewers), findsOneWidget);
     expect(find.text(_l10n.boardSendSending(1)), findsNothing);
     expect(find.text(_l10n.boardSendSending(0)), findsNothing);
     core.sendState.set(const OfferSent());
     await tester.pumpAndSettle();
-    expect(find.text(_l10n.boardViewersChoose), findsOneWidget);
+    expect(find.text(_l10n.boardChooseViewers), findsOneWidget);
     expect(find.text(_l10n.boardSendSent), findsNothing);
   });
 
@@ -212,6 +214,8 @@ void main() {
     expect(find.text('₩50,000 · ${_l10n.boardMarket} +1%'), findsOneWidget);
     await tester.tap(find.textContaining('Alice'));
     await tester.pumpAndSettle();
+    expect(core.openedTrades, [(_alice, _notice().id)]);
+    expect(focus.takeOpening(), isNull);
     expect(focus.peer, _alice);
     expect(events.single, isA<TapOpen>().having((e) => e.kind, 'kind', LayerKind.room));
   });
@@ -219,7 +223,15 @@ void main() {
   testWidgets('without contacts the board sends me to connect', (tester) async {
     final events = <NavEvent>[];
     await _host(tester, _FakeCore(), BoardTab(dispatch: events.add));
-    await tester.tap(find.text(_l10n.boardConnectFirst));
+    expect(find.text(_l10n.shellBanner), findsOneWidget);
+    expect(find.text(_l10n.boardZeroContactsTitle), findsOneWidget);
+    expect(find.text(_l10n.boardZeroContactsBody), findsOneWidget);
+    expect(find.text(_l10n.boardMine), findsNothing);
+    expect(find.text(_l10n.boardReceivedTitle), findsNothing);
+    expect(find.text(_l10n.boardFootnote), findsNothing);
+    expect(find.byType(IlchonButton), findsOneWidget);
+    expect(find.text('일촌 추가'), findsOneWidget);
+    await tester.tap(find.text(_l10n.contactsConnect));
     await tester.pumpAndSettle();
     expect(events.single, isA<TapOpen>().having((e) => e.kind, 'kind', LayerKind.connect));
   });
@@ -235,10 +247,34 @@ void main() {
       )
       ..sendState.set(const OfferSending(2));
     await _host(tester, core, BoardTab(dispatch: (_) {}));
+    expect(find.textContaining('₩50,000'), findsOneWidget);
+    expect(find.textContaining(_l10n.boardOptLightning), findsOneWidget);
+    expect(find.textContaining(_l10n.boardOptOnchain), findsOneWidget);
+    expect(find.textContaining('${_l10n.boardMarket} +1%'), findsOneWidget);
+    expect(find.text(_l10n.boardFootnote), findsNothing);
     expect(find.text(_l10n.boardSendSending(2)), findsOneWidget);
     core.sendState.set(const OfferSent());
     await tester.pumpAndSettle();
     expect(find.text(_l10n.boardSendSent), findsOneWidget);
+  });
+
+  testWidgets('withdrawing from the card requires confirmation', (tester) async {
+    final core = _FakeCore()
+      ..contactList.set([_contact(_alice, 'Alice')])
+      ..mine.set(MyOfferView(offer: _notice(), postedAt: const Instant(1)));
+    await _host(tester, core, BoardTab(dispatch: (_) {}));
+    await tester.tap(find.text(_l10n.boardWithdraw));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.boardWithdrawBody), findsOneWidget);
+    await tester.tap(find.text(_l10n.uiCancel));
+    await tester.pumpAndSettle();
+    expect(core.withdrawCalls, 0);
+    await tester.tap(find.text(_l10n.boardWithdraw));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.boardWithdraw)));
+    await tester.pumpAndSettle();
+    expect(core.withdrawCalls, 1);
+    expect(find.text(_l10n.boardWithdrawn), findsOneWidget);
   });
 
   testWidgets('the home hub selects contacts and opens settings', (tester) async {
@@ -255,6 +291,7 @@ void main() {
   testWidgets('the home hub names its actions and offers tab', (tester) async {
     final handle = tester.ensureSemantics();
     await _host(tester, _FakeCore(), RootTabs(tab: NavTab.board, dispatch: (_) {}, child: const SizedBox.expand()));
+    expect(_l10n.homeActionConnect, '일촌 추가');
     expect(find.bySemanticsLabel(_l10n.homeActionConnect), findsWidgets);
     expect(find.bySemanticsLabel(_l10n.homeActionSettings), findsWidgets);
     expect(find.text(_l10n.homeTabOffers), findsOneWidget);
@@ -285,23 +322,48 @@ void main() {
     expect(focus.takeOpening(), isNull);
   });
 
-  testWidgets('a failed trade selection reports a failure and does not open a room', (tester) async {
-    final notice = _notice(side: Side.buy);
-    final core = _FakeCore()
-      ..contactList.set([_contact(_bob, 'Bob')])
-      ..received.set([ContactOfferView(peer: _bob, offer: notice, receivedAt: const Instant(2))])
-      ..openResult = const Err(CoreFailure.noTradeBasis);
-    final events = <NavEvent>[];
-    final focus = await _host(tester, core, BoardTab(dispatch: events.add));
-    await tester.tap(find.text(_l10n.boardActionSell));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(core.openedTrades, [(_bob, notice.id)]);
-    expect(events, isEmpty);
-    expect(focus.peer, isNull);
-    expect(focus.takeOpening(), isNull);
-    expect(find.text(_l10n.roomReqErrRoom), findsOneWidget);
+  for (final target in ['row', 'action']) {
+    testWidgets('a failed trade selection from the $target reports a failure without opening a room', (tester) async {
+      final notice = _notice(side: Side.buy);
+      final core = _FakeCore()
+        ..contactList.set([_contact(_bob, 'Bob')])
+        ..received.set([ContactOfferView(peer: _bob, offer: notice, receivedAt: const Instant(2))])
+        ..openResult = const Err(CoreFailure.noTradeBasis);
+      final events = <NavEvent>[];
+      final focus = await _host(tester, core, BoardTab(dispatch: events.add));
+      await tester.tap(target == 'row' ? find.textContaining('Bob') : find.text(_l10n.boardActionSell));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(core.openedTrades, [(_bob, notice.id)]);
+      expect(events, isEmpty);
+      expect(focus.peer, isNull);
+      expect(focus.takeOpening(), isNull);
+      expect(find.text(_l10n.roomReqErrRoom), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('Japanese starts in dollars with only won and dollars available', (tester) async {
+    const locale = Locale('ja');
+    final ja = lookupAppLocalizations(locale);
+    final core = _FakeCore();
+    await _host(tester, core, OfferSheet(dispatch: (_) {}), locale: locale);
+    expect(find.text(ja.boardOptJPY), findsNothing);
+    expect(find.text(ja.boardAddJPY0), findsNothing);
+    expect(find.text(ja.boardOptKRW), findsOneWidget);
+    expect(find.text(ja.boardOptUSD), findsOneWidget);
+    await tester.tap(find.text(ja.boardAddUSD0));
     await tester.pumpAndSettle();
+    await tester.tap(find.text(ja.boardSubmitNew).last);
+    await tester.pumpAndSettle();
+    expect(core.posted.single.currency, Currency.usd);
+  });
+
+  testWidgets('amount and premium use numeric and decimal keyboards', (tester) async {
+    await _host(tester, _FakeCore(), OfferSheet(dispatch: (_) {}));
+    final fields = tester.widgetList<EditableText>(find.byType(EditableText)).toList();
+    expect(fields.first.keyboardType, TextInputType.number);
+    expect(fields.last.keyboardType, const TextInputType.numberWithOptions(decimal: true, signed: true));
   });
 
   testWidgets('taking my offer back still shows the sending state', (tester) async {
@@ -360,6 +422,9 @@ void main() {
     final events = <NavEvent>[];
     await _host(tester, core, OfferSheet(dispatch: events.add));
     expect(find.text(_l10n.boardSheetEdit), findsOneWidget);
+    expect(find.text(_l10n.boardOfferEditNotice), findsOneWidget);
+    expect(find.text(_l10n.boardChangeWarn), findsNothing);
+    expect(find.text(_l10n.boardMatchesKept), findsNothing);
     expect(find.text('50,000'), findsOneWidget);
     await tester.tap(find.text(_l10n.boardWithdraw));
     await tester.pumpAndSettle();
@@ -375,6 +440,7 @@ void main() {
       ..contactList.set([_contact(_alice, 'Alice'), _contact(_bob, 'Bob', restored: true)])
       ..audienceMap.set({_alice: true, _bob: false});
     await _host(tester, core, AudienceSheet(dispatch: (_) {}));
+    expect(find.text(_l10n.audienceImmediateNote), findsOneWidget);
     expect(find.text(_l10n.audienceRestoredNote), findsOneWidget);
     await tester.tap(find.text('Alice'));
     await tester.pumpAndSettle();
@@ -382,5 +448,26 @@ void main() {
     await tester.tap(find.text('Bob'));
     await tester.pumpAndSettle();
     expect(core.included, [_bob]);
+  });
+
+  testWidgets('a sharing failure stays on that row and retains the actual switch value', (tester) async {
+    final core = _FakeCore()
+      ..contactList.set([_contact(_alice, 'Alice'), _contact(_bob, 'Bob')])
+      ..audienceResult = const Err(IlchonFailure.notSaved);
+    await _host(tester, core, AudienceSheet(dispatch: (_) {}));
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    final row = find.ancestor(of: find.text('Alice'), matching: find.byType(IlchonListRow));
+    expect(find.descendant(of: row, matching: find.text(_l10n.audienceFailed)), findsOneWidget);
+    expect(tester.widget<IlchonToggle>(find.byType(IlchonToggle).first).value, isTrue);
+    core.audienceResult = const Ok(null);
+    await tester.tap(find.text('Bob'));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.audienceFailed), findsOneWidget);
+    await tester.tap(find.text('Alice'));
+    core.audienceMap.set({_alice: false});
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.audienceFailed), findsNothing);
+    expect(tester.widget<IlchonToggle>(find.byType(IlchonToggle).first).value, isFalse);
   });
 }

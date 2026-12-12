@@ -28,6 +28,23 @@ final class ContactSheet extends StatelessWidget {
 final class _SheetView extends StatelessWidget {
   const _SheetView();
 
+  Future<void> _delete(BuildContext context, ContactSheetViewModel model, PeerId peer) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showIlchonConfirmDialog(
+      context,
+      title: l10n.contactsDeleteTitle,
+      message: l10n.contactsDeleteBody,
+      confirmLabel: l10n.contactsDeleteConfirm,
+      cancelLabel: l10n.uiCancel,
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted || model.contact?.peer != peer) return;
+    final deleted = await model.deleteContact();
+    if (!context.mounted) return;
+    showIlchonToast(context, deleted ? l10n.contactsDeleteSuccess : l10n.contactsDeleteFailed);
+    if (deleted) model.close();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -92,7 +109,17 @@ final class _SheetView extends StatelessWidget {
                     ),
                     IlchonGroupRow(
                       title: l10n.contactsReceivesLabel,
-                      valueText: model.receivesOffers ? l10n.contactsReceivesYes : l10n.contactsReceivesNo,
+                      subtitle: l10n.audienceImmediateNote,
+                      trailing: IlchonToggle(
+                        value: model.receivesOffers,
+                        label: l10n.contactsReceivesLabel,
+                        onChanged: model.busy
+                            ? null
+                            : (value) async {
+                                final saved = await model.setReceivesOffers(value);
+                                if (!saved && context.mounted) showIlchonToast(context, l10n.contactsAudienceFailed);
+                              },
+                      ),
                     ),
                   ],
                 ),
@@ -100,13 +127,23 @@ final class _SheetView extends StatelessWidget {
                   const SizedBox(height: IlchonSpace.space20),
                   _NameEditor(key: ValueKey(contact.peer), contact: contact, model: model),
                 ],
+                if (model.canDelete) ...[
+                  const SizedBox(height: IlchonSpace.space12),
+                  IlchonButton(
+                    label: l10n.contactsDeleteAction,
+                    variant: IlchonButtonVariant.text,
+                    destructive: true,
+                    loading: model.deleting,
+                    onPressed: model.busy ? null : () => _delete(context, model, contact.peer),
+                  ),
+                ],
               ],
             ),
           ),
         ),
         IlchonFixedBottomBar(
           backgroundColor: colors.sheet,
-          child: IlchonButton(label: l10n.contactsOpenRoom, onPressed: model.openRoom),
+          child: IlchonButton(label: l10n.contactsOpenRoom, onPressed: model.deleting ? null : model.openRoom),
         ),
       ],
     );
@@ -159,7 +196,7 @@ final class _NameEditorState extends State<_NameEditor> {
           label: l10n.contactsSave,
           variant: IlchonButtonVariant.secondary,
           loading: widget.model.saving,
-          onPressed: _save,
+          onPressed: widget.model.busy ? null : _save,
         ),
       ],
     );

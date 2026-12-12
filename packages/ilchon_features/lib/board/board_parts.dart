@@ -28,19 +28,19 @@ String offerMeta(AppLocalizations l10n, Side side, Currency currency, MethodSet 
     ? l10n.boardOfferMetaMethod(sideWord(l10n, side), currencyWord(l10n, currency), methodWord(l10n, methods.single))
     : l10n.boardOfferMeta(sideWord(l10n, side), currencyWord(l10n, currency));
 
-/// `₩50,000 · 시세 +1%`, or the amount with the market word alone when the fee is 0.
-String offerAmountLine(AppLocalizations l10n, Money amount, Currency currency, double feePct) {
-  final money = formatMoney(amount.minor, currency);
-  final premium = formatPremium(feePct);
-  return premium == '0%' ? '$money · ${l10n.boardMarket}' : '$money · ${l10n.boardMarket} $premium';
+String myOfferSummary(AppLocalizations l10n, OfferNotice offer) {
+  final methods = offer.methods.map((method) => methodWord(l10n, method)).join(' / ');
+  final meta = l10n.boardOfferMetaMethod(sideWord(l10n, offer.side), currencyWord(l10n, offer.currency), methods);
+  return '$meta · ${marketLine(l10n, offer.feePct)}';
 }
 
-/// The language of [languageCode] as the core knows it; English for anything else.
-Lang langOf(String languageCode) => switch (languageCode) {
-  'ko' => Lang.ko,
-  'ja' => Lang.ja,
-  _ => Lang.en,
-};
+String marketLine(AppLocalizations l10n, double feePct) {
+  final premium = formatPremium(feePct);
+  return premium == '0%' ? l10n.boardMarket : '${l10n.boardMarket} $premium';
+}
+
+String offerAmountLine(AppLocalizations l10n, Money amount, Currency currency, double feePct) =>
+    '${formatMoney(amount.minor, currency)} · ${marketLine(l10n, feePct)}';
 
 final class BoardPill extends StatelessWidget {
   const BoardPill({super.key, required this.label, this.emphasized = false});

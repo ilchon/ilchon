@@ -3,11 +3,13 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
+import '../contacts/contacts_view_models.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../settings/view_stream_builder.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
+import 'peer_focus.dart';
 
 /// The home hub: the app name with the relay status, connect and settings actions,
 /// the offers and contacts switch, and the content of [tab] below.
@@ -20,6 +22,17 @@ final class RootTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final core = context.read<IlchonCore?>();
+    final focus = context.read<PeerFocus?>();
+    if (core == null || focus == null || tab == NavTab.settings) return _content(context);
+    return ChangeNotifierProvider(
+      create: (_) => ContactsViewModel(core: core, focus: focus, dispatch: dispatch),
+      builder: (context, _) => _content(context),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final unread = context.select<ContactsViewModel?, bool>((model) => model?.hasUnreadRooms ?? false);
     final l10n = AppLocalizations.of(context)!;
     final colors = IlchonTheme.of(context).colors;
     return ColoredBox(
@@ -45,7 +58,12 @@ final class RootTabs extends StatelessWidget {
                     child: IlchonSegmentedControl<NavTab>(
                       segments: [
                         IlchonSegment(value: NavTab.board, label: l10n.homeTabOffers),
-                        IlchonSegment(value: NavTab.contacts, label: l10n.homeTabContacts),
+                        IlchonSegment(
+                          value: NavTab.contacts,
+                          label: unread
+                              ? '${l10n.homeTabContacts} · ${l10n.contactsUnreadBadge}'
+                              : l10n.homeTabContacts,
+                        ),
                       ],
                       selected: tab,
                       onChanged: (next) => dispatch(TabSelect(next)),
