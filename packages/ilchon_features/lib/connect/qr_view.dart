@@ -5,14 +5,24 @@ import 'package:ilchon_design/ilchon_design.dart';
 
 /// Black modules on white with a quiet zone of [quietModules] around them.
 final class QrView extends StatelessWidget {
-  const QrView({super.key, required this.modules, required this.size, this.quietModules = 4});
+  const QrView({super.key, required this.modules, required this.size, this.quietModules = 4, this.semanticLabel});
 
   final List<List<bool>> modules;
   final double size;
   final int quietModules;
 
+  /// What a screen reader announces for the code image.
+  final String? semanticLabel;
+
   @override
-  Widget build(BuildContext context) => FittedBox(
+  Widget build(BuildContext context) => Semantics(
+    label: semanticLabel,
+    image: true,
+    excludeSemantics: true,
+    child: _image(),
+  );
+
+  Widget _image() => FittedBox(
     fit: BoxFit.scaleDown,
     child: ClipRRect(
       borderRadius: BorderRadius.circular(IlchonRadius.card),

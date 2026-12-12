@@ -6,6 +6,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/connect/connect_screen.dart';
 import 'package:ilchon_features/connect/qr_view.dart';
+import 'package:ilchon_features/contacts/contact_renaming.dart';
 import 'package:ilchon_features/contacts/contact_sheet.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
 import 'package:ilchon_features/ilchon_features.dart';
@@ -51,7 +52,9 @@ final class _FakeCore implements IlchonCore {
   final connectStream = _Stream<ConnectView>(const ConnectIdle());
   final contactsStream = _Stream<List<ContactView>>(const []);
   final audienceStream = _Stream<Map<PeerId, bool>>(const {});
+  final offerStream = _Stream<MyOfferView?>(null);
   final calls = <String>[];
+  bool audienceResult = true;
 
   @override
   ViewStream<ConnectView> get connect => connectStream;
@@ -61,6 +64,25 @@ final class _FakeCore implements IlchonCore {
 
   @override
   ViewStream<Map<PeerId, bool>> get audience => audienceStream;
+
+  @override
+  ViewStream<MyOfferView?> get myOffer => offerStream;
+
+  @override
+  Future<Result<void, IlchonFailure>> include(PeerId peer) async {
+    calls.add('include:${peer.hex}');
+    if (!audienceResult) return const Err(IlchonFailure.notSaved);
+    audienceStream.push({...audienceStream.current, peer: true});
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void, IlchonFailure>> exclude(PeerId peer) async {
+    calls.add('exclude:${peer.hex}');
+    if (!audienceResult) return const Err(IlchonFailure.notSaved);
+    audienceStream.push({...audienceStream.current, peer: false});
+    return const Ok(null);
+  }
 
   @override
   Future<Result<void, IlchonFailure>> startConnect() async {
@@ -86,6 +108,30 @@ final class _FakeCore implements IlchonCore {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
+
+final class _RenamingCore extends _FakeCore implements ContactRenaming {
+  bool renameResult = true;
+
+  @override
+  Future<bool> rename(PeerId peer, String name) async {
+    calls.add('rename:${peer.hex}:$name');
+    return renameResult;
+  }
+}
+
+MyOfferView _myOffer() => MyOfferView(
+  offer: OfferNotice(
+    id: 'a' * 32,
+    n: 1,
+    side: Side.sell,
+    currency: Currency.krw,
+    amount: Money.fromMinor(50000)!,
+    feePct: 1,
+    methods: const {PayMethod.lightning},
+    createdAt: const Instant(1),
+  ),
+  postedAt: const Instant(1),
+);
 
 const _cameraPreview = ValueKey('camera-preview');
 
@@ -153,6 +199,7 @@ Future<void> _host(
     routerDelegate: _Delegate(screen(events.add)),
     themeMode: themeMode,
     routeInformationParser: const IlchonRouteParser(),
+    locale: const Locale('ko'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
   ),
@@ -253,7 +300,7 @@ void main() {
       expect(retry, isNot(same(first)));
       retry.started.complete(QrCameraStart.denied);
       await tester.pump();
-      await tester.tap(find.text(_l10n.connectPaste));
+      await tester.tap(find.text(_l10n.connectJumpPaste));
       await tester.pump();
       expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
 
@@ -276,7 +323,7 @@ void main() {
         attempt.started.complete(state);
         await tester.pump();
         expect(find.text(message), findsOneWidget);
-        expect(find.text(_l10n.connectPaste), findsOneWidget);
+        expect(find.text(_l10n.connectJumpPaste), findsOneWidget);
         expect(find.text(_l10n.connectRetry), canRetry ? findsOneWidget : findsNothing);
         expect(find.byKey(_cameraPreview), findsNothing);
         await _unmount(tester);
@@ -364,6 +411,7 @@ void main() {
           routerDelegate: delegate,
           routeInformationParser: const IlchonRouteParser(),
           routeInformationProvider: history,
+          locale: const Locale('ko'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
@@ -555,7 +603,7 @@ void main() {
       await _unmount(tester);
     });
 
-    testWidgets('done opens the room of the new contact after the screen closes', (tester) async {
+    testWidgets('done opens the room in place of this screen right away', (tester) async {
       final core = _FakeCore();
       final focus = PeerFocus();
       final events = <NavEvent>[];
@@ -571,9 +619,202 @@ void main() {
       expect(find.text(_l10n.connectDoneTitle), findsOneWidget);
 
       await tester.tap(find.text(_l10n.contactsOpenRoom));
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
       expect(focus.peer, _bo);
-      expect(events.map((e) => e.runtimeType), [Close, TapOpen]);
+      expect(events, [const TapOpen(LayerKind.room)]);
+      await tester.pump(const Duration(seconds: 1));
+      expect(events, [const TapOpen(LayerKind.room)]);
+      await _unmount(tester);
+    });
+
+    testWidgets('after I scan first, my QR, its copy button and the scan banner stay', (tester) async {
+      final core = _FakeCore();
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        qr: (_) => const [
+          [true],
+        ],
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(
+        ConnectShowing(payload: 'ilchon:mine', expiresAt: Instant(_now.epochMs + 30000), scanned: true),
+      );
+      await tester.pump();
+      expect(find.text(_l10n.connectScanDone), findsOneWidget);
+      expect(find.text(_l10n.connectScannedHint), findsOneWidget);
+      expect(find.byType(QrView), findsOneWidget);
+      expect(find.text(_l10n.connectCopy), findsOneWidget);
+      expect(find.text(_l10n.connectLead), findsOneWidget);
+      await _unmount(tester);
+    });
+
+    testWidgets('my QR image is announced to screen readers', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final core = _FakeCore();
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        qr: (_) => const [
+          [true],
+        ],
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(ConnectShowing(payload: 'ilchon:mine', expiresAt: Instant(_now.epochMs + 30000)));
+      await tester.pump();
+      expect(find.bySemanticsLabel(_l10n.connectMyQrImageLabel), findsOneWidget);
+      await _unmount(tester);
+      semantics.dispose();
+    });
+
+    testWidgets('the jump button moves focus to the code field', (tester) async {
+      final core = _FakeCore();
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        screen: (d) => ConnectScreen(dispatch: d, camera: _FakeCamera()),
+      );
+      core.connectStream.push(ConnectShowing(payload: 'p', expiresAt: Instant(_now.epochMs + 30000)));
+      await tester.pump();
+      await tester.tap(find.text(_l10n.connectJumpPaste));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+      await _unmount(tester);
+    });
+
+    testWidgets('the lead shows only while my QR is up', (tester) async {
+      final core = _FakeCore();
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(ConnectDone(_contact(_bo, 'Bo')));
+      await tester.pump();
+      expect(find.text(_l10n.connectLead), findsNothing);
+      core.connectStream.push(ConnectFailed(ConnectFailure.expired));
+      await tester.pump();
+      expect(find.text(_l10n.connectLead), findsNothing);
+      await _unmount(tester);
+    });
+
+    testWidgets('already a contact can go back to my QR', (tester) async {
+      final core = _FakeCore();
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(ConnectAlready(_contact(_ana, 'Ana')));
+      await tester.pump();
+      expect(core.calls, ['start']);
+      await tester.tap(find.text(_l10n.connectGoMine));
+      await tester.pump();
+      expect(core.calls, ['start', 'start']);
+      await _unmount(tester);
+    });
+
+    testWidgets('done offers my posted offer to the new contact, off until I turn it on', (tester) async {
+      final core = _FakeCore()..offerStream.current = _myOffer();
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(ConnectDone(_contact(_bo, 'Bo')));
+      await tester.pump();
+      expect(find.text(_l10n.connectShareOfferTitle), findsOneWidget);
+      expect(tester.widget<IlchonToggle>(find.byType(IlchonToggle)).value, isFalse);
+
+      await tester.tap(find.byType(IlchonToggle));
+      await tester.pump();
+      expect(core.calls.last, 'include:${_bo.hex}');
+      expect(tester.widget<IlchonToggle>(find.byType(IlchonToggle)).value, isTrue);
+      await _unmount(tester);
+    });
+
+    testWidgets('done without a posted offer has no sharing switch', (tester) async {
+      final core = _FakeCore();
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(ConnectDone(_contact(_bo, 'Bo')));
+      await tester.pump();
+      expect(find.byType(IlchonToggle), findsNothing);
+      await _unmount(tester);
+    });
+
+    testWidgets('a failed sharing change tells the user', (tester) async {
+      final core = _RenamingCore()
+        ..offerStream.current = _myOffer()
+        ..audienceResult = false;
+      await _host(
+        tester,
+        core: core,
+        events: [],
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(ConnectDone(_contact(_bo, 'Bo')));
+      await tester.pump();
+      await tester.ensureVisible(find.byType(IlchonToggle));
+      await tester.tap(find.byType(IlchonToggle));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(_l10n.contactsAudienceFailed), findsOneWidget);
+      expect(tester.widget<IlchonToggle>(find.byType(IlchonToggle)).value, isFalse);
+      await _unmount(tester);
+    });
+
+    testWidgets('opening the room saves the typed name first, then opens the room once', (tester) async {
+      final core = _RenamingCore();
+      final focus = PeerFocus();
+      final events = <NavEvent>[];
+      await _host(
+        tester,
+        core: core,
+        events: events,
+        focus: focus,
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(ConnectDone(_contact(_bo, '')));
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText).first, '  Bo  ');
+      await tester.tap(find.text(_l10n.contactsOpenRoom));
+      await tester.pump();
+      expect(core.calls.last, 'rename:${_bo.hex}:Bo');
+      expect(focus.peer, _bo);
+      expect(events, [const TapOpen(LayerKind.room)]);
+      await tester.pump(const Duration(seconds: 1));
+      expect(events, [const TapOpen(LayerKind.room)]);
+      await _unmount(tester);
+    });
+
+    testWidgets('a failed name save keeps the screen and the typed name', (tester) async {
+      final core = _RenamingCore()..renameResult = false;
+      final events = <NavEvent>[];
+      await _host(
+        tester,
+        core: core,
+        events: events,
+        screen: (d) => ConnectScreen(dispatch: d),
+      );
+      core.connectStream.push(ConnectDone(_contact(_bo, '')));
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText).first, 'Bo');
+      await tester.tap(find.text(_l10n.contactsOpenRoom));
+      await tester.pump();
+      expect(events, isEmpty);
+      expect(find.text(_l10n.connectNameSaveFailed), findsOneWidget);
+      expect(tester.widget<EditableText>(find.byType(EditableText).first).controller.text, 'Bo');
       await _unmount(tester);
     });
   });

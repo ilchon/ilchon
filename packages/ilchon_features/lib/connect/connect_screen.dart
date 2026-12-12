@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
 import '../app/qr_encode.dart';
+import '../board/board_parts.dart' show sideWord;
 import '../contacts/contact_parts.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../navigation/nav_controller.dart';
@@ -88,8 +89,10 @@ final class _ConnectView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(l10n.connectLead, style: theme.text.body1.copyWith(color: colors.textDim)),
-                      const SizedBox(height: IlchonSpace.space20),
+                      if (state is ConnectShowing) ...[
+                        Text(l10n.connectLead, style: theme.text.body1.copyWith(color: colors.textDim)),
+                        const SizedBox(height: IlchonSpace.space20),
+                      ],
                       switch (state) {
                         ConnectIdle() => _Busy(label: l10n.connectPreparing),
                         ConnectShowing() => _Showing(view: state, model: model, camera: camera),
@@ -110,6 +113,7 @@ final class _ConnectView extends StatelessWidget {
                           title: l10n.connectDoneTitle,
                           body: l10n.connectDoneBody,
                           contact: contact,
+                          extra: model.activeOffer == null ? null : _ShareOffer(contact: contact, model: model),
                           action: IlchonButton(label: l10n.contactsOpenRoom, onPressed: () => model.openRoom(contact)),
                           secondary: IlchonButton(
                             label: l10n.connectClose,
@@ -123,8 +127,13 @@ final class _ConnectView extends StatelessWidget {
                           contact: contact,
                           action: IlchonButton(label: l10n.contactsOpenRoom, onPressed: () => model.openRoom(contact)),
                           secondary: IlchonButton(
-                            label: l10n.connectClose,
+                            label: l10n.connectGoMine,
                             variant: IlchonButtonVariant.secondary,
+                            onPressed: model.retry,
+                          ),
+                          tertiary: IlchonButton(
+                            label: l10n.connectClose,
+                            variant: IlchonButtonVariant.text,
                             onPressed: model.close,
                           ),
                         ),
@@ -195,6 +204,7 @@ enum _CameraPhase { ready, requesting, scanning, denied, dismissed, unavailable,
 final class _ShowingState extends State<_Showing> {
   final TextEditingController _paste = TextEditingController();
   final FocusNode _pasteFocus = FocusNode();
+  final GlobalKey _pasteCard = GlobalKey();
   late final AppLifecycleListener _lifecycle;
   NavController? _navigation;
   bool _leaving = false;
@@ -311,6 +321,12 @@ final class _ShowingState extends State<_Showing> {
     showIlchonToast(context, ok ? l10n.connectCopied : l10n.connectCopyFailed);
   }
 
+  void _jumpToPaste() {
+    final target = _pasteCard.currentContext;
+    if (target != null) unawaited(Scrollable.ensureVisible(target, duration: IlchonMotion.durationSlow));
+    _pasteFocus.requestFocus();
+  }
+
   Future<void> _submit() async {
     final text = _paste.text;
     if (text.trim().isEmpty) {
@@ -367,11 +383,11 @@ final class _ShowingState extends State<_Showing> {
             IlchonButton(label: l10n.connectRetry, onPressed: _requestCamera),
           _ => const SizedBox.shrink(),
         },
-        if (!active && phase != _CameraPhase.ready && phase != _CameraPhase.submitted)
+        if (!active && phase != _CameraPhase.submitted)
           IlchonButton(
-            label: l10n.connectPaste,
-            variant: IlchonButtonVariant.secondary,
-            onPressed: _pasteFocus.requestFocus,
+            label: l10n.connectJumpPaste,
+            variant: phase == _CameraPhase.ready ? IlchonButtonVariant.text : IlchonButtonVariant.secondary,
+            onPressed: _jumpToPaste,
           ),
       ],
     );
@@ -388,23 +404,23 @@ final class _ShowingState extends State<_Showing> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (view.scanned)
-          Padding(
-            padding: const EdgeInsets.only(bottom: IlchonSpace.space16),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.successSoft,
-                borderRadius: BorderRadius.circular(IlchonRadius.md),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(IlchonSpace.space12),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(l10n.connectScanDone, style: theme.text.body1.copyWith(color: colors.text)),
-                ),
+        if (view.scanned) ...[
+          IlchonCard(
+            color: colors.primarySoft,
+            child: Semantics(
+              liveRegion: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.connectScanDone, style: theme.text.heading4.copyWith(color: colors.text)),
+                  const SizedBox(height: IlchonSpace.space4),
+                  Text(l10n.connectScannedHint, style: theme.text.body2.copyWith(color: colors.text)),
+                ],
               ),
             ),
           ),
+          const SizedBox(height: IlchonSpace.space12),
+        ],
         IlchonCard(
           color: colors.homeSurface,
           child: Column(
@@ -412,18 +428,15 @@ final class _ShowingState extends State<_Showing> {
             children: [
               Text(l10n.connectTabMine, style: theme.text.heading4.copyWith(color: colors.text)),
               const SizedBox(height: IlchonSpace.space4),
-              Text(
-                view.scanned ? l10n.connectScannedHint : l10n.connectMineHint,
-                style: theme.text.body2.copyWith(color: colors.textDim),
-              ),
+              Text(l10n.connectMineHint, style: theme.text.body2.copyWith(color: colors.textDim)),
               const SizedBox(height: IlchonSpace.space12),
               Center(
                 child: encode == null
                     ? Text(view.payload, style: theme.text.body3.copyWith(color: colors.text))
-                    : Semantics(
-                        label: l10n.connectTabMine,
-                        image: true,
-                        child: QrView(modules: encode(view.payload), size: 240),
+                    : QrView(
+                        modules: encode(view.payload),
+                        size: 240,
+                        semanticLabel: l10n.connectMyQrImageLabel,
                       ),
               ),
               const SizedBox(height: IlchonSpace.space8),
@@ -439,6 +452,7 @@ final class _ShowingState extends State<_Showing> {
         ],
         const SizedBox(height: IlchonSpace.space12),
         IlchonCard(
+          key: _pasteCard,
           color: colors.homeSurface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -448,8 +462,8 @@ final class _ShowingState extends State<_Showing> {
                 controller: _paste,
                 focusNode: _pasteFocus,
                 hintText: l10n.connectPastePlaceholder,
+                minLines: 2,
                 maxLines: 3,
-                minLines: 1,
               ),
               const SizedBox(height: IlchonSpace.space4),
               Text(l10n.connectPasteHelper, style: theme.text.body3.copyWith(color: colors.textDim)),
@@ -469,6 +483,7 @@ final class _Notice extends StatelessWidget {
     required this.body,
     this.action,
     this.secondary,
+    this.tertiary,
     this.contact,
     this.extra,
     this.danger = false,
@@ -479,6 +494,7 @@ final class _Notice extends StatelessWidget {
   final ContactView? contact;
   final Widget? action;
   final Widget? secondary;
+  final Widget? tertiary;
   final Widget? extra;
   final bool danger;
 
@@ -490,6 +506,7 @@ final class _Notice extends StatelessWidget {
     final contact = this.contact;
     final action = this.action;
     final secondary = this.secondary;
+    final tertiary = this.tertiary;
     final extra = this.extra;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -524,6 +541,7 @@ final class _Notice extends StatelessWidget {
         if (extra != null) ...[const SizedBox(height: IlchonSpace.space20), extra],
         if (action != null) ...[const SizedBox(height: IlchonSpace.space24), action],
         if (secondary != null) ...[const SizedBox(height: IlchonSpace.space8), secondary],
+        if (tertiary != null) ...[const SizedBox(height: IlchonSpace.space8), tertiary],
       ],
     );
   }
@@ -564,18 +582,78 @@ final class _NamedDoneState extends State<_NamedDone> {
             label: l10n.connectNameLabel,
             controller: _name,
             hintText: l10n.connectNamePlaceholder,
-            errorText: model.saveFailed ? l10n.connectSaveFailed : null,
+            errorText: model.saveFailed
+                ? (model.roomBlocked ? l10n.connectNameSaveFailed : l10n.connectSaveFailed)
+                : null,
           ),
           const SizedBox(height: IlchonSpace.space4),
           Text(l10n.connectNameHelper, style: theme.text.body3.copyWith(color: theme.colors.textDim)),
+          if (model.activeOffer != null) ...[
+            const SizedBox(height: IlchonSpace.space16),
+            _ShareOffer(contact: widget.contact, model: model),
+          ],
         ],
       ),
-      action: IlchonButton(label: l10n.contactsOpenRoom, onPressed: () => model.openRoom(widget.contact)),
+      action: IlchonButton(
+        label: l10n.contactsOpenRoom,
+        loading: model.saving,
+        onPressed: () => model.openRoom(widget.contact, name: _name.text),
+      ),
       secondary: IlchonButton(
         label: l10n.connectSaveAndClose,
         variant: IlchonButtonVariant.secondary,
         loading: model.saving,
         onPressed: () => model.saveNameAndClose(widget.contact, _name.text),
+      ),
+    );
+  }
+}
+
+/// Sends the offer I have posted now to the new contact, off until I turn it on.
+final class _ShareOffer extends StatelessWidget {
+  const _ShareOffer({required this.contact, required this.model});
+
+  final ContactView contact;
+  final ConnectViewModel model;
+
+  Future<void> _set(BuildContext context, bool share) async {
+    final failed = AppLocalizations.of(context)!.contactsAudienceFailed;
+    final ok = await model.setShareOffer(contact.peer, share);
+    if (!ok && context.mounted) showIlchonToast(context, failed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
+    final offer = model.activeOffer?.offer;
+    if (offer == null) return const SizedBox.shrink();
+    final on = model.shareOfferWith(contact.peer);
+    final summary = '${sideWord(l10n, offer.side)}${l10n.roomSep}${formatMoney(offer.amount.minor, offer.currency)}';
+    return IlchonCard(
+      color: colors.homeSurface,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.connectShareOfferTitle, style: theme.text.heading4.copyWith(color: colors.text)),
+                const SizedBox(height: IlchonSpace.space4),
+                Text(l10n.connectShareOfferHelp, style: theme.text.body3.copyWith(color: colors.textDim)),
+                const SizedBox(height: IlchonSpace.space4),
+                Text(summary, style: theme.text.body1Numeric.copyWith(color: colors.text)),
+              ],
+            ),
+          ),
+          const SizedBox(width: IlchonSpace.space12),
+          IlchonToggle(
+            value: on,
+            label: l10n.connectShareOfferTitle,
+            onChanged: (next) => unawaited(_set(context, next)),
+          ),
+        ],
       ),
     );
   }
