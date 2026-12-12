@@ -368,11 +368,15 @@ export class Profile {
     await expect(this.button('원화 ₩')).toHaveAttribute('aria-current', 'true');
     await this.button(/^(조건 올리기|수정하기)$/).click();
     await expect(this.page.getByRole('heading', { name: '일촌이 올린 조건', exact: true })).toBeVisible();
-    const price = Number(amount).toLocaleString('ko-KR');
-    const delivery = '(?: 일촌 \\d+명에게 보내는 중이에요| 고른 일촌에게 모두 보냈어요)?';
-    const offer = this.page.getByRole('group', { name: new RegExp(`^내 조건${delivery} ₩${price} ${side} · 원화 · `) });
-    await expect(offer).toBeVisible();
+    await expect(this.ownOffer(amount, side)).toBeVisible();
     await this.evidence('매물게시');
+  }
+  ownOffer(amount: string, side: '구매' | '판매', sendingTo?: number) {
+    const price = Number(amount).toLocaleString('ko-KR');
+    const delivery = sendingTo === undefined
+      ? '(?: 일촌 \\d+명에게 보내는 중이에요| 고른 일촌에게 모두 보냈어요)?'
+      : ` 일촌 ${sendingTo}명에게 보내는 중이에요`;
+    return this.page.getByRole('group', { name: new RegExp(`^내 조건${delivery} ₩${price} ${side} · 원화 · `) });
   }
   receivedOffer(name: string) { return this.page.getByRole('button', { name: new RegExp(`^${name} ·`) }); }
   async openReceived(name: string) {
@@ -456,7 +460,9 @@ export class Profile {
     await this.button('앱 설정').click();
     const count = connected ? '[1-9]\\d*' : '0';
     const status = connected ? '연결됨' : '연결 중';
-    await expect(this.text(new RegExp(`^${status}\\s+연결된 중계 서버\\s+${count}$`))).toBeVisible({ timeout: 60_000 });
+    // Flutter merges the two settings rows into a single accessible button.
+    const row = this.button(new RegExp(`^내 공개키 \\(npub\\), .*\\s${status}\\s+연결된 중계 서버\\s+${count}$`));
+    await expect(row).toBeVisible({ timeout: 60_000 });
   }
   async openContacts() {
     await this.board();
