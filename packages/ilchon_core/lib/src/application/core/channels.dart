@@ -583,9 +583,7 @@ final class CoreChannels {
       name: rec['name']! as String,
       since: instant(rec['createdAt']),
       restored: rec['via'] == 'restore',
-      channel: health == RoomHealth.missing || health == RoomHealth.unreadable || health == RoomHealth.removed
-          ? ChannelView.reopening
-          : ChannelView.open,
+      channel: _channelNeedsReopening(health) ? ChannelView.reopening : ChannelView.open,
     );
   }
 
@@ -695,17 +693,19 @@ final class CoreChannels {
   Future<void>? pendingRepair(PeerId? peer, RoomId room) =>
       peer == null || s.room(peer.hex) == room.value ? null : _repairs[peer.hex]?.future;
 
-  /// Checks known live and deleted peers for missing or unreadable channels.
+  static bool _channelNeedsReopening(RoomHealth health) =>
+      health == RoomHealth.missing ||
+      health == RoomHealth.unreadable ||
+      health == RoomHealth.removed ||
+      health == RoomHealth.stuck;
+
+  /// Checks known live and deleted peers for channels that need repair.
   Future<void> ensure() async {
     for (final peer in {...s.peers, ...s.data.keys.where((k) => k.startsWith('rel:t:')).map((k) => k.substring(6))}) {
       final room = s.room(peer);
       final health = room == null ? RoomHealth.missing : gate.network.health(RoomId(room));
       final ch = s.record('ch:$peer');
-      final broken =
-          health == RoomHealth.missing ||
-          health == RoomHealth.unreadable ||
-          health == RoomHealth.removed ||
-          health == RoomHealth.stuck;
+      final broken = _channelNeedsReopening(health);
       if (broken || ch?['moving'] != null) {
         await reopen(peer, answer: !broken && ch?['answerFrom'] != null);
       } else if (ch?['pending'] == true && room != null) {
