@@ -75,6 +75,7 @@ void main() {
       );
 
       expect(tester.widget<EditableText>(find.byType(EditableText)).obscureText, isTrue);
+      expect(tester.widget<TextField>(find.byType(TextField)).autofillHints, isNull);
       await tester.enterText(find.byType(TextField), '12ab3456789');
       expect(controller.text, '123456');
     });
@@ -86,6 +87,7 @@ void main() {
       );
 
       final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(tester.widget<TextField>(find.byType(TextField)).autofillHints, isNull);
       expect(editable.obscureText, isFalse);
       expect(editable.autocorrect, isFalse);
       expect(editable.enableSuggestions, isFalse);

@@ -84,7 +84,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardBuyerHintOnchain => '条件が合う売り手をタップしてルームを開きます。\n受け取り用のオンチェーンアドレスを送ります。';
 
   @override
-  String get boardChangeWarn => '売買の方向、通貨、取引方法を変えると、いま条件が合っているつながりは条件一覧から消えます。\n新しい条件で改めて探します。';
+  String get boardChangeWarn => '売買の方向、通貨、取引方法を変えると、選んだつながりへ新しい条件が送り直されます。';
 
   @override
   String get boardCheckingBody => '条件が合うつながりが見つかると、ここに表示されます';
@@ -153,7 +153,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardMarket => '相場';
 
   @override
-  String get boardMatchesKept => '金額・プレミアムだけを変えた場合、条件が合うつながりはそのまま残ります';
+  String get boardMatchesKept => '金額・プレミアムだけを変えても、選んだつながりにすぐ反映されます';
 
   @override
   String get boardMethodHint => '少なくとも1つは選んでください';
@@ -393,13 +393,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boardWaitBody => 'つながりが条件を登録すると、ここに表示されます';
 
   @override
-  String get boardWaitTitle => 'まだ条件が合うつながりがいません';
+  String get boardWaitTitle => 'まだ出ている条件がありません';
 
   @override
   String get boardWithdraw => '取り下げる';
 
   @override
-  String get boardWithdrawBody => '条件が合ったつながりの条件一覧からも、自分の条件が消えます';
+  String get boardWithdrawBody => '自分の条件を受け取ったつながりの条件一覧からも消えます';
 
   @override
   String get boardWithdrawFailed => '条件を取り下げられませんでした。\nしばらくしてからもう一度お試しください。';

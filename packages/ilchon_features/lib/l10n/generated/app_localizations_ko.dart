@@ -84,7 +84,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardBuyerHintOnchain => '맞는 판매자를 눌러 방을 열어요.\n받을 온체인 주소를 보내요.';
 
   @override
-  String get boardChangeWarn => '방향, 통화, 거래 방식을 바꾸면 지금 맞는 일촌이 게시판에서 사라져요.\n새 조건으로 다시 찾아요.';
+  String get boardChangeWarn => '방향, 통화, 거래 방식을 바꾸면 바뀐 조건이 고른 일촌에게 다시 전달돼요.';
 
   @override
   String get boardCheckingBody => '맞는 일촌을 찾으면 여기에 보여요';
@@ -153,7 +153,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardMarket => '시세';
 
   @override
-  String get boardMatchesKept => '금액·프리미엄만 바꾸면 맞는 일촌은 그대로 남아요';
+  String get boardMatchesKept => '금액·프리미엄만 바꿔도 바뀐 조건이 고른 일촌에게 바로 반영돼요';
 
   @override
   String get boardMethodHint => '하나는 꼭 골라야 해요';
@@ -393,13 +393,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardWaitBody => '일촌이 조건을 올리면 여기에 나타나요';
 
   @override
-  String get boardWaitTitle => '아직 맞는 일촌이 없어요';
+  String get boardWaitTitle => '아직 올라온 조건이 없어요';
 
   @override
   String get boardWithdraw => '내리기';
 
   @override
-  String get boardWithdrawBody => '조건이 맞는 일촌의 게시판에서도 내 조건이 사라져요';
+  String get boardWithdrawBody => '내 조건을 받은 일촌의 게시판에서도 사라져요';
 
   @override
   String get boardWithdrawFailed => '조건을 내리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';

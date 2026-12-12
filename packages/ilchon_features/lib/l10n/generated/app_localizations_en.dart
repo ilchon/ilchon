@@ -88,7 +88,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boardChangeWarn =>
-      'Changing the side, currency or method removes your current matches from the board.\nMatching starts again with the new terms.';
+      'Changing the side, currency or method sends the updated offer to your selected contacts.';
 
   @override
   String get boardCheckingBody => 'Matching contacts will appear here as we find them';
@@ -160,7 +160,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardMarket => 'Market';
 
   @override
-  String get boardMatchesKept => 'Changing only the amount or premium keeps your matches';
+  String get boardMatchesKept => 'Changing only the amount or premium updates your offer for your selected contacts';
 
   @override
   String get boardMethodHint => 'Keep at least one';
@@ -403,13 +403,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardWaitBody => 'Offers from your contacts will show up here';
 
   @override
-  String get boardWaitTitle => 'No match yet';
+  String get boardWaitTitle => 'No offers yet';
 
   @override
   String get boardWithdraw => 'Withdraw';
 
   @override
-  String get boardWithdrawBody => 'It also disappears from the boards of contacts you matched with';
+  String get boardWithdrawBody => 'It also disappears from the boards of contacts who received it';
 
   @override
   String get boardWithdrawFailed => 'Couldn\'t withdraw.\nTry again in a moment.';

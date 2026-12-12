@@ -74,6 +74,7 @@ final class IlchonTextField extends StatelessWidget {
       enableSuggestions: !isPin && !isWords,
       autocorrect: !isPin && !isWords,
       enableIMEPersonalizedLearning: !isPin && !isWords,
+      autofillHints: null,
       keyboardType: isPin
           ? TextInputType.number
           : isWords

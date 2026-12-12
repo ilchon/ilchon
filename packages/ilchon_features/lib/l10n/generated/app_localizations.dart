@@ -241,7 +241,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'방향, 통화, 거래 방식을 바꾸면 지금 맞는 일촌이 게시판에서 사라져요.\n새 조건으로 다시 찾아요.'**
+  /// **'방향, 통화, 거래 방식을 바꾸면 바뀐 조건이 고른 일촌에게 다시 전달돼요.'**
   String get boardChangeWarn;
 
   /// 조건 목록, 조건 올리기
@@ -379,7 +379,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'금액·프리미엄만 바꾸면 맞는 일촌은 그대로 남아요'**
+  /// **'금액·프리미엄만 바꿔도 바뀐 조건이 고른 일촌에게 바로 반영돼요'**
   String get boardMatchesKept;
 
   /// 조건 목록, 조건 올리기
@@ -775,7 +775,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'아직 맞는 일촌이 없어요'**
+  /// **'아직 올라온 조건이 없어요'**
   String get boardWaitTitle;
 
   /// 조건 목록, 조건 올리기
@@ -787,7 +787,7 @@ abstract class AppLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건이 맞는 일촌의 게시판에서도 내 조건이 사라져요'**
+  /// **'내 조건을 받은 일촌의 게시판에서도 사라져요'**
   String get boardWithdrawBody;
 
   /// 조건 목록, 조건 올리기
