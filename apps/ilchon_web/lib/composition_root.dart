@@ -60,7 +60,14 @@ Future<void> runIlchon(
         showApp: showApp,
         themeController: themeController,
       )
-    : _runIlchon(buildKind, push: push, showApp: showApp, demoForClock: _demoPorts, theme: themeController);
+    : _runIlchon(
+        buildKind,
+        push: push,
+        showApp: showApp,
+        demoForClock: _demoPorts,
+        previewOverride: (installed) => skipInstallForPreview(buildKind, Uri.base, installed),
+        theme: themeController,
+      );
 
 /// Starts the deployment build through an entry point the compiler can tree-shake independently.
 Future<void> runDeployIlchon({
@@ -106,6 +113,7 @@ Future<void> _runIlchon(
   DeployNetworkFactory? networkForIdentity,
   Future<void> Function()? prepareNetwork,
   DemoPorts Function(Clock)? demoForClock,
+  bool Function(bool installed)? previewOverride,
   IlchonThemeController? theme,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -116,8 +124,8 @@ Future<void> _runIlchon(
     return;
   }
   final install = await passInstallGate(
-    buildKind,
     Uri.base,
+    previewOverride: previewOverride,
     loadQrEncode: _loadQrEncode,
     themeController: themeController,
   );

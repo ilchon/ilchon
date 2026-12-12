@@ -13,12 +13,27 @@ import 'build_kind.dart';
 @JS('navigator.standalone')
 external JSBoolean? get _navigatorStandalone;
 
+/// Only the development and test entry point references the override parser.
+bool skipInstallForPreview(BuildKind kind, Uri page, bool installed) {
+  final build = switch (kind) {
+    BuildKind.deploy => InstallBuild.deploy,
+    BuildKind.test => InstallBuild.test,
+    BuildKind.dev => InstallBuild.dev,
+  };
+  final override = resolveBuildOverride(
+    build: build,
+    installed: installed,
+    testTokens: build == InstallBuild.test ? page.queryParameters['ilchon_test'] : null,
+  );
+  return override.skipGate || override.installed;
+}
+
 /// Returns the actual install state on entry, or null when the gate blocks entry.
 /// [loadQrEncode] is called only for the phone-only screen, which shows the page as a QR to scan with the phone.
 /// [themeController] draws the guidance in the appearance the person chose.
 Future<InstallState?> passInstallGate(
-  BuildKind buildKind,
   Uri page, {
+  bool Function(bool installed)? previewOverride,
   Future<QrEncode?> Function()? loadQrEncode,
   IlchonThemeController? themeController,
 }) async {
@@ -26,17 +41,7 @@ Future<InstallState?> passInstallGate(
     displayMode: web.window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'browser',
     navigatorStandalone: _navigatorStandalone?.toDart ?? false,
   ));
-  final build = switch (buildKind) {
-    BuildKind.deploy => InstallBuild.deploy,
-    BuildKind.test => InstallBuild.test,
-    BuildKind.dev => InstallBuild.dev,
-  };
-  final override = resolveBuildOverride(
-    build: build,
-    installed: state.installed,
-    testTokens: build == InstallBuild.test ? page.queryParameters['ilchon_test'] : null,
-  );
-  if (override.skipGate || override.installed) return state;
+  if (previewOverride?.call(state.installed) ?? state.installed) return state;
 
   final navigator = web.window.navigator;
   final userAgent = navigator.userAgent;
