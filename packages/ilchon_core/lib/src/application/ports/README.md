@@ -16,14 +16,18 @@
 
 외부에서 프로필 잠금을 획득한 뒤 `start(lockHeld: true)`를 호출한다.
 `lockHeld: false`이면 즉시 `NetFailure.profileOpenElsewhere`를 돌려준다.
+`recallBeforePublish`의 일촌이나 `recallRoomsBeforePublish`의 방에 속한 미발행 항목은
+중계 서버에 연결하기 전에 회수한다. `hello:`로 시작하는 키와 이미 발행을 시도한 항목은 보존한다.
 `stop()`은 정리를 최대 10초 동안 기다린다. 이 한도를 넘기면 같은 페이지에서
 다음 `start()`는 `NetFailure.reloadRequired`를 돌려준다.
 
 `send`가 성공하면 메시지가 저장되고 배달 책임이 구현체에 넘어간다.
 같은 항목의 재시도에는 같은 `OutboxKey`를 사용해 같은 영수증을 받는다.
+다시 시작해 이미 맡긴 발송의 상태를 갱신할 때는 `lookupReceipt`로 영수증을 읽는다.
 `kind`, `tags`, `createdAtS`는 코어에서 넘긴 값을 그대로 전달한다.
 `recall`은 어느 서버에도 전송을 시도하지 않은 지정 항목을 버리고 그 키를
 돌려준다. 일촌을 지울 때 보내는 회수 요청에는 인사 메시지 키를 넣지 않는다.
+보류 키를 읽을 수 없으면 `allNonHello: true`로 아직 전송을 시도하지 않은 인사 이외의 항목을 모두 회수한다.
 `pendingOutbox`는 아직 발행되거나 실패하지 않은 키를 반환하며 읽기에 실패하면
 예외를 던진다. `sendUpdates`에서 재전송 요청을 받은 뒤 재전송하지 않기로
 결정하면 `dropResend`를 호출한다.
@@ -59,3 +63,21 @@ LNURL 요청은 65,536바이트를 사용한다. 두 요청 모두 자격 증명
 `body`는 응답을 끝까지 받았고 세 표식이 모두 거짓일 때 제공한다. 헤더를 받기
 전 연결 실패는 `status`와 `body`가 모두 `null`이고 세 표식이 모두 거짓인
 결과로 돌려준다. 헤더를 받은 HTTP 오류 응답에는 해당 상태 코드를 돌려준다.
+
+## secure_kv.dart
+
+`SecureKv`는 화면 밖 모든 영속 값을 담는 암호화 키-값 저장소다. `write(ops)`는
+`Put`, `Del`, `DelPrefix`를 부른 순서대로 한꺼번에(전부 아니면 하나도 아님) 반영한다.
+`expect`를 주면 같은 트랜잭션에서 `wtokenKey`의 저장 바이트와 바이트 단위로 비교하고,
+다르거나 키가 없으면 아무것도 쓰지 않고 `StorageFailure.reloadRequired`로 실패한다.
+앞서 부른 쓰기가 끝나지 않았어도 뒤에 부른 읽기는 그 쓰기를 본다. 실패는
+`StorageException`이다. 키 목록과 값 글자는 `application/storage/`의
+`StoredKey`, `encodeRecord`, `decodeRecord`가 정한다. 구현이 지켜야 할 것은
+`ilchon_testkit`의 `secureKvConformance`(KV-1~KV-7)가 확인한다.
+
+## identity_derivation.dart
+
+`IdentityDerivation.pubkeyOf(words)`는 12단어(체크섬 포함)에서 공개키 16진수 글자를 돌려준다.
+12단어가 아니거나 체크섬이 틀리면 `IdentityFailure.badWords`, 계산하지 못하면
+`cryptoFailed`다. 비밀키는 구현체 안에만 있고 밖으로 나오지 않는다. 시험에서는
+`ilchon_testkit`의 `FakeIdentityDerivation`을 쓴다.

@@ -1,5 +1,46 @@
 # ilchon_design
 
-일촌의 Flutter 화면에서 공유하는 디자인 패키지입니다. 작업 공간 구성원의
-`dependencies`에 `ilchon_design: any`를 추가한 뒤, 공개 기능이 필요할 때
-`package:ilchon_design/ilchon_design.dart`를 가져옵니다. 현재 공개 기능은 비어 있습니다.
+Tokens, theme and the shared components that every screen is built from. Features import only this package for look and feel and never import material directly. Components wrap `material_ui` (text input, focus, scrolling stay with it) and read colors, sizes and type from the tokens.
+
+```dart
+MaterialApp(theme: IlchonTheme.themeData(locale: const Locale('ko')), home: const Screen());
+
+Scaffold(
+  appBar: IlchonAppBar(title: '12단어', onBack: goBack, backLabel: '뒤로'),
+  body: Padding(
+    padding: const EdgeInsets.all(IlchonSpace.page),
+    child: Column(
+      children: [
+        IlchonCard(child: Text('순서대로 안전한 곳에 적어 두세요')),
+        IlchonTextField(label: '12단어', kind: IlchonTextFieldKind.words),
+        IlchonTextField(label: 'PIN', kind: IlchonTextFieldKind.pin, maxLength: 6, onChanged: onPin),
+        IlchonButton(label: '다음', loading: saving, onPressed: next),
+        IlchonButton(label: '12단어로 복구', variant: IlchonButtonVariant.secondary, onPressed: restore),
+        IlchonButton(label: '나중에', variant: IlchonButtonVariant.text, onPressed: later),
+      ],
+    ),
+  ),
+);
+
+final reset = await showIlchonConfirmDialog(
+  context,
+  title: '12단어를 적어 두셨나요?',
+  confirmLabel: '초기화',
+  cancelLabel: '취소',
+  destructive: true,
+);
+showIlchonToast(context, '복사했어요');
+```
+
+| Component | Notes |
+|---|---|
+| `IlchonButton` | `primary`, `secondary`, `text`; `loading` disables and shows a spinner; `destructive` uses the danger color; at least touch size |
+| `IlchonTextField` | `text`, `pin` (obscured, digits only), `words` (multi-line, no autocorrect); `label` is the accessible name |
+| `IlchonAppBar` | `onBack` requires `backLabel`; no title means no header semantics |
+| `IlchonConfirmDialog`, `showIlchonConfirmDialog` | resolves `true` on confirm, `false` on cancel or dismissal |
+| `IlchonSpinner` | silent unless `semanticLabel` is set |
+| `IlchonCard`, `IlchonListRow` | a tappable card needs `semanticLabel`; a row is at least the row height |
+| `showIlchonToast` | one toast at a time, announced by the snack bar |
+| `IlchonIcon`, `IlchonIconKind` | back, close, copy, check, warning, eye, eyeOff, lock |
+
+Tokens (`IlchonColors`, `IlchonSpace`, `IlchonSize`, ...) are generated from `design/tokens`; do not edit `tokens.g.dart`.

@@ -1,7 +1,7 @@
 /**
  * The shipped build holds no development shortcut:
- * neither the lock-free module (src/lib/vault/no-lock.ts) nor the plain test storage
- * (src/lib/store/plain.ts). Looks for their markers in every .js and .html under dist/.
+ * neither the lock-free module (core_js/src/vault/no-lock.ts) nor the plain test storage
+ * (core_js/src/store/plain.ts). Looks for their markers in every .js and .html under dist/.
  * Also: no inline script, inline event handler or
  * javascript: URL in the HTML, no eval, Function constructor, string timer or WebAssembly in
  * the scripts (script-src 'self' without 'unsafe-inline' or 'unsafe-eval' must not break the

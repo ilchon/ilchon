@@ -63,7 +63,7 @@ export async function sFormat(): Promise<void> {
   await A.a.resetAll()
   expect(A.resets.length === 1 && A.resets[0].reason === 'user', `a user reset says 'user' (${JSON.stringify(A.resets)})`)
   expect(kvA.keys().length === 0, 'a user reset leaves nothing in the KV')
-  // A reset deletes the whole profile store, the Marmot state with it (src/lib/store).
+  // A reset deletes the whole profile store, the Marmot state with it (core_js/src/store).
   // The hub keeps a device's Marmot store apart from the engine KV and does not see the
   // reset, so its rooms are dropped here as the real reset drops them (INV-CH3 in finish).
   for (const g of w.hub.groupsOf(A.pk)) w.hub.loseGroup(A.pk, g)

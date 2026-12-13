@@ -1,0 +1,17 @@
+{
+  "name": "ilchon-core-js",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "dependencies": {
+    "@noble/curves": "^2.2.0",
+    "@noble/hashes": "^2.2.0",
+    "@scure/base": "^2.2.0",
+    "@scure/bip39": "2.4.0",
+    "applesauce-core": "7.0.3",
+    "applesauce-relay": "7.0.0",
+    "applesauce-signers": "7.0.1",
+    "qr-scanner": "^1.4.2",
+    "rxjs": "^7.8.2"
+  }
+}

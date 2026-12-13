@@ -12,7 +12,7 @@ import { validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
 import { npubOf, pubkeyOf } from '../src/lib/marmot/keys'
 import { typedUnknown } from '../src/screens/lock/util'
-import { deriveNip06, ILCHON_NIP06_ACCOUNT, newMnemonic, normalizeWords, secretFromMnemonic, wordProblems } from '../src/lib/seed/index'
+import { deriveNip06, ILCHON_NIP06_ACCOUNT, newMnemonic, normalizeWords, secretFromMnemonic, wordProblems } from '../core_js/src/seed/index'
 
 let failed = 0
 function check(name: string, ok: boolean, detail = ''): void {

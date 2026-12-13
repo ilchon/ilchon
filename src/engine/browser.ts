@@ -25,8 +25,8 @@ import { getProfileNamespace } from '../lib/profile'
 import { requestPersistence } from '../lib/pwa'
 import { createRatesSource } from '../lib/rates'
 import { createLnurl } from '../lib/lnurl'
-import { createProfileStorage } from '../lib/store'
-import { indexedDbBackend } from '../lib/store/backend'
+import { createProfileStorage } from '../../core_js/src/store'
+import { indexedDbBackend } from '../../core_js/src/store/backend'
 import { watchEngine } from '../lib/support-log'
 import { SUPPORT_LOG_KEY, setHeaderSource, supportLog } from '../lib/support-log/browser'
 import { createEngine, STORE_FORMAT } from './index'
@@ -100,7 +100,7 @@ export const engine = createEngine(
       format: STORE_FORMAT,
       // Development builds only: a shipped build drops this branch and the
       // no-lock chunk with it. pnpm build checks dist/ (scripts/check-dist.ts).
-      noLock: import.meta.env.DEV ? () => import('../lib/vault/no-lock') : undefined,
+      noLock: import.meta.env.DEV ? () => import('../../core_js/src/vault/no-lock') : undefined,
     }),
     marmot,
     match: matchCrypto,

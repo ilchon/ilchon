@@ -11,11 +11,11 @@ import { createCredential, createSimpleGroup, deserializeClientState, generateKe
 import { defaultCryptoProvider, getCiphersuiteImpl } from '@internet-privacy/marmot-ts/mls'
 import { base64urlnopad } from '@scure/base'
 import { PrivateKeySigner } from 'applesauce-signers'
-import { memoryBackend, type MemoryBackend, type LockEntries } from '../src/lib/store/backend.ts'
-import { decode, encode } from '../src/lib/store/codec.ts'
-import { createProfileStorage, passkeyName, waitAfter, type LockRecord } from '../src/lib/store/index.ts'
-import type { ProfileStorage, Tables } from '../src/lib/store/types.ts'
-import { checkPin, PIN_ITERATIONS, pinKek } from '../src/lib/vault/index.ts'
+import { memoryBackend, type MemoryBackend, type LockEntries } from '../core_js/src/store/backend.ts'
+import { decode, encode } from '../core_js/src/store/codec.ts'
+import { createProfileStorage, passkeyName, waitAfter, type LockRecord } from '../core_js/src/store/index.ts'
+import type { ProfileStorage, Tables } from '../core_js/src/store/types.ts'
+import { checkPin, PIN_ITERATIONS, pinKek } from '../core_js/src/vault/index.ts'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import type { ChatMessage, Contact, PayMethod } from '../src/contracts.ts'
@@ -31,7 +31,7 @@ import { createLnurl } from '../src/lib/lnurl/index.ts'
 
 const BOTH: PayMethod[] = ['lightning', 'onchain']
 import { generateSecretKeyHex, pubkeyOf } from '../src/lib/marmot/keys.ts'
-import { newMnemonic, secretFromMnemonic } from '../src/lib/seed/index.ts'
+import { newMnemonic, secretFromMnemonic } from '../core_js/src/seed/index.ts'
 import { getProfileNamespace } from '../src/lib/profile.ts'
 import { createFakeClock, createFakeHub } from './fake-transport.ts'
 import { plainTextIn } from './node-storage.ts'
@@ -100,7 +100,7 @@ function same(a: unknown, b: unknown): boolean {
 
 const clock = { t: Date.UTC(2026, 10, 13, 12), now: () => clock.t }
 const NS = 'ilchon:test'
-const noLock = () => import('../src/lib/vault/no-lock.ts')
+const noLock = () => import('../core_js/src/vault/no-lock.ts')
 function storage(backend: MemoryBackend, o: { format?: number; noLock?: boolean; namespace?: string } = {}): ProfileStorage {
   return createProfileStorage({
     backend,
@@ -922,13 +922,14 @@ await section(29, async () => {
       const code = line.trim()
       // Comments and type positions (erased by the build) do not load the module.
       if (code.startsWith('*') || code.startsWith('//') || code.startsWith('/*')) return
-      if (/typeof import\(['"][./a-z-]*no-lock['"]\)/.test(code) || code.startsWith('import type')) return
+      if (/typeof import\(['"][./a-z_-]*no-lock['"]\)/.test(code) || code.startsWith('import type')) return
       // Only a static or dynamic import loads it.
       if (!/import\(['"][^'"]*no-lock['"]\)|from\s+['"][^'"]*no-lock['"]/.test(code)) return
       uses.push(`${relative(ROOT, f)}:${i + 1}: ${code}`)
     })
   }
-  const ok = uses.length === 1 && uses[0]!.startsWith('src/engine/browser.ts:') && /noLock: import\.meta\.env\.DEV \? \(\) => import\('\.\.\/lib\/vault\/no-lock'\) : undefined/.test(uses[0]!)
+  const ok =
+    uses.length === 1 && uses[0]!.startsWith('src/engine/browser.ts:') && /noLock: import\.meta\.env\.DEV \? \(\) => import\('\.\.\/\.\.\/core_js\/src\/vault\/no-lock'\) : undefined/.test(uses[0]!)
   check('29 source: only src/engine/browser.ts loads no-lock, under import.meta.env.DEV', ok, uses.join('\n  '))
 })
 
@@ -961,6 +962,31 @@ await section(28, async () => {
   const allowed = new Set(['src/lib/support-log/browser.ts', 'src/engine/browser.ts'])
   const uses = codeLines(/\b(localStorage|sessionStorage|localforage)\b/, ['src', 'public']).filter((l) => !allowed.has(l.slice(0, l.indexOf(':'))))
   check('28 source: localStorage, sessionStorage and localforage only in the support log module and the legacy sweep', uses.length === 0, uses.join('\n  '))
+})
+
+// The app signs with its own key only: nothing in src/ reaches for the browser extension's identity (NIP-07 `window.nostr`).
+await section('no window.nostr', async () => {
+  const re = /\b(window|globalThis|self|top|parent)\s*(\.\s*nostr\b|\[\s*['"`]nostr['"`]\s*\])/
+  const uses = codeLines(re, ['src'])
+  check('source: no window.nostr (NIP-07) access in src/', uses.length === 0, uses.join('\n  '))
+  // The matcher itself: it must catch each way of reaching it, and let the ordinary word pass.
+  const hits = ['window.nostr.getPublicKey()', 'globalThis.nostr', "window['nostr']", 'self . nostr', 'window.nostrRelays'].map((t) => re.test(t))
+  check('source: the window.nostr matcher catches the access forms and not nostrRelays', hits.join() === 'true,true,true,true,false', hits.join())
+})
+
+// The marmot-ts version is pinned exactly in package.json: its stored group state and wire format change between
+// versions, so no caret, tilde, range or tag.
+await section('marmot pin', async () => {
+  const exact = (v: unknown) => typeof v === 'string' && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v)
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as Record<string, Record<string, string> | undefined>
+  const found = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'].flatMap((k) =>
+    Object.entries(pkg[k] ?? {})
+      .filter(([n]) => n.includes('marmot-ts'))
+      .map(([n, v]) => `${k}.${n}=${v}`),
+  )
+  const bad = found.filter((f) => !exact(f.split('=')[1]))
+  check('package.json: marmot-ts is pinned to an exact version', found.length > 0 && bad.length === 0, found.length === 0 ? 'no marmot-ts entry' : bad.join('\n  '))
+  check('package.json: the exact-version matcher refuses ^, ~, ranges, tags', ['^0.9.0', '~0.9.0', '>=0.9.0', '0.9.x', 'latest', '*'].every((v) => !exact(v)) && exact('0.9.0') && exact('1.0.0-rc.1'))
 })
 
 // 30: pushState and replaceState are called only in the history

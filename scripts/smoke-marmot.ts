@@ -53,9 +53,10 @@ import { PrivateKeySigner } from 'applesauce-signers'
 import { decodeList, encodeList, LIST_BYTES } from '../src/engine/contact-list'
 import { createTransport, generateSecretKeyHex, npubOf } from '../src/lib/marmot/index'
 import { isHex64, pubkeyOf, randomHex, secretKeyBytes } from '../src/lib/marmot/keys'
-import { LIST_KIND, fetchCopies, listDOf, listPubkeyOf, openList, publishListEvent, sealList } from '../src/lib/marmot/list'
+import { fetchCopies, publishListEvent } from '../src/lib/marmot/list'
+import { LIST_KIND, listDOf, listPubkeyOf, openList, sealList } from '../core_js/src/list_crypto'
 import { RelayNetwork } from '../src/lib/marmot/network'
-import { memoryBackend, type MemoryBackend } from '../src/lib/store/backend'
+import { memoryBackend, type MemoryBackend } from '../core_js/src/store/backend'
 import { nodeStorage } from './node-storage'
 
 if (process.env.DEBUG_MARMOT) (globalThis as { ILCHON_DEBUG?: boolean }).ILCHON_DEBUG = true

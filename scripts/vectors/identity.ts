@@ -1,6 +1,6 @@
 /**
  * Vectors for the rules of the 12 words: how typed or pasted text is normalized and what the restore screen
- * reports about it (src/lib/seed), and which text is an identity (@scure/bip39, English list). Every function
+ * reports about it (core_js/src/seed), and which text is an identity (@scure/bip39, English list). Every function
  * takes the same texts. The first cases of each group come from scripts/check-seed.ts.
  *
  * validate: true only for exactly 12 words with a right checksum, the words `secretFromMnemonic` accepts.
@@ -11,7 +11,7 @@
  */
 import { mnemonicToEntropy, validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
-import { normalizeWords, wordProblems } from '../../src/lib/seed'
+import { normalizeWords, wordProblems } from '../../core_js/src/seed'
 import { type CaseSpec, defineFunction, type VectorFile } from './kit'
 
 const isTwelve = (normalized: string) => normalized.split(' ').length === 12

@@ -1,0 +1,5 @@
+{
+  "color": {
+    "accent": { "$type": "color", "$value": "{palette.missing}" }
+  }
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { memo } from '../../engine/browser'
 import { useT } from '../../i18n'
 import { Avatar, Button, TextField } from '../../ui'
-import { fetchProfile, parseNpubOrHex, saveLinkedProfile, verifyNip05, type LinkedProfile } from '../../lib/nostr-profile'
+import { fetchProfile, parseNpubOrHex, saveLinkedProfile, verifyNip05, type LinkedProfile } from '../../../core_js/src/nostr-profile'
 import { NS } from './strings'
 
 /** Result of the NIP-05 check the user asked for. Lives only while this section is open. */

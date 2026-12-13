@@ -1,3 +1,5 @@
+import 'ascii_fold.g.dart';
+
 const int _kelvinSign = 0x212a;
 
 /// Whether the UTF-16 [unit] is A to Z.
@@ -16,4 +18,14 @@ String lowerAscii(String text) {
   final units = text.codeUnits;
   if (!units.any(isLowerable)) return text;
   return String.fromCharCodes([for (final u in units) isUpperAscii(u) ? u + 0x20 : (u == _kelvinSign ? 0x6b : u)]);
+}
+
+/// Replaces characters whose compatibility decomposition is all ASCII. Other characters stay as they are.
+String foldAscii(String text) {
+  if (!text.codeUnits.any((unit) => unit >= 0x80)) return text;
+  final out = StringBuffer();
+  for (final rune in text.runes) {
+    out.write(asciiFold[rune] ?? String.fromCharCode(rune));
+  }
+  return out.toString();
 }

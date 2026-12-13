@@ -19,8 +19,17 @@ Directory _tempDir() {
   return dir;
 }
 
-Future<ProcessResult> _run(String manifest, String worker) =>
-    Process.run(Platform.resolvedExecutable, ['run', 'tool/sw_manifest.dart', '--manifest', manifest, '--out', worker]);
+Future<ProcessResult> _run(String manifest, String worker, {String? headers, String? fallbackFonts}) =>
+    Process.run(Platform.resolvedExecutable, [
+      'run',
+      'tool/sw_manifest.dart',
+      '--manifest',
+      manifest,
+      '--out',
+      worker,
+      if (headers != null) ...['--headers', headers],
+      if (fallbackFonts != null) ...['--fallback-fonts', fallbackFonts],
+    ]);
 
 /// Fills a fresh copy of the fixture worker from [manifest] and returns the filled text.
 Future<String> _fill(Map<String, Object?> manifest) async {
@@ -59,7 +68,7 @@ void main() {
   test('SWM-2 a changed hash of any one listed file changes the version name', () async {
     final before = _version(await _fill(_manifest()));
 
-    for (final url in ['index.html', 'ilchon_mdk_facade_bg.b62f18d5.wasm']) {
+    for (final url in ['index.html', 'ilchon_mdk_wasm_bg.b62f18d5.wasm']) {
       final manifest = _manifest();
       _entries(manifest).singleWhere((entry) => entry['url'] == url)['hash'] = 'ffffffff';
 
@@ -86,7 +95,7 @@ void main() {
   test('MDK files are listed apart from the files kept at install', () async {
     final worker = await _fill(_manifest());
 
-    expect(_urls(worker, 'mdk'), ['ilchon_mdk_facade.4e7a90c3.js', 'ilchon_mdk_facade_bg.b62f18d5.wasm']);
+    expect(_urls(worker, 'mdk'), ['ilchon_mdk_wasm.4e7a90c3.js', 'ilchon_mdk_wasm_bg.b62f18d5.wasm']);
     expect(_urls(worker, 'install'), [
       'assets/AssetManifest.bin.c820842b.json',
       'assets/assets/my%2520image.7ab2525f.png',
@@ -120,6 +129,59 @@ void main() {
 
     expect(result.exitCode, 0, reason: 'ERROR ${result.stderr}');
     expect(worker.readAsStringSync(), filled);
+  });
+
+  test('Pages revalidates mutable files and applies immutable caching only to exact hashed paths', () async {
+    final dir = _tempDir();
+    final worker = File('$_fixtures/sw.js').copySync(p.join(dir.path, 'sw.js'));
+    final template = File('apps/ilchon_web/web/_headers');
+    final headers = template.copySync(p.join(dir.path, '_headers'));
+    final manifest = '$_fixtures/precache_manifest.json';
+    final result = await _run(manifest, worker.path, headers: headers.path);
+    final rendered = headers.readAsStringSync();
+
+    expect(result.exitCode, 0, reason: 'ERROR ${result.stderr}');
+    expect(rendered, startsWith(template.readAsStringSync()));
+    expect(rendered, contains('  Cache-Control: no-cache\n'));
+    expect(rendered, contains('/*.wasm\n  Content-Type: application/wasm\n'));
+    expect(rendered, isNot(contains('/canvaskit/chromium/canvaskit.wasm\n')));
+    expect(rendered, isNot(contains('/flutter_bootstrap.js\n')));
+    expect(
+      rendered,
+      contains('/main.dart.ad0947bb.js\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n'),
+    );
+    expect(rendered, contains('/assets/assets/my%2520image.7ab2525f.png\n'));
+    expect(rendered, contains('/ilchon_mdk_wasm_bg.b62f18d5.wasm\n'));
+
+    final repeated = await _run(manifest, worker.path, headers: headers.path);
+    expect(repeated.exitCode, 0, reason: 'ERROR ${repeated.stderr}');
+    expect(headers.readAsStringSync(), rendered);
+  });
+
+  test('fallback WOFF2 files are versioned but held outside the install and header lists', () async {
+    final dir = _tempDir();
+    final worker = File('$_fixtures/sw.js').copySync(p.join(dir.path, 'sw.js'));
+    final headers = File('apps/ilchon_web/web/_headers').copySync(p.join(dir.path, '_headers'));
+    final fonts = p.join(dir.path, 'fonts', 'fallback');
+    final font = File(p.join(fonts, 'notosanskr', 'v37', 'korean.0.woff2'));
+    font.createSync(recursive: true);
+    font.writeAsStringSync('first');
+    File(p.join(fonts, 'LICENSE.txt')).writeAsStringSync('license');
+    const url = 'fonts/fallback/notosanskr/v37/korean.0.woff2';
+    final manifest = '$_fixtures/precache_manifest.json';
+
+    final result = await _run(manifest, worker.path, headers: headers.path, fallbackFonts: fonts);
+    final first = worker.readAsStringSync();
+
+    expect(result.exitCode, 0, reason: 'ERROR ${result.stderr}');
+    expect(_written(first)['fonts'], [url]);
+    expect(_urls(first, 'install'), isNot(contains(url)));
+    expect(headers.readAsStringSync(), isNot(contains(url)));
+
+    font.writeAsStringSync('second');
+    final repeated = await _run(manifest, worker.path, headers: headers.path, fallbackFonts: fonts);
+    expect(repeated.exitCode, 0, reason: 'ERROR ${repeated.stderr}');
+    expect(_version(worker.readAsStringSync()), isNot(_version(first)));
   });
 
   test('a missing manifest fails with sw-manifest missing', () async {

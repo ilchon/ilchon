@@ -66,7 +66,7 @@ import { isCurrency, isMinor, requestSats } from '../lib/money'
 import { bip21, parseAddress } from '../lib/onchain'
 import { hasPayRef, payRefOf, splitText } from '../lib/pay'
 import { cleanRelayList } from '../lib/relays'
-import { newMnemonic, normalizeWords, secretFromMnemonic } from '../lib/seed'
+import { newMnemonic, normalizeWords, secretFromMnemonic } from '../../core_js/src/seed'
 import {
   EMPTY_DIGEST,
   applyPlanTo,
@@ -84,7 +84,7 @@ import { tradeBounds, tradeView } from './trade'
 import { NAME_MAX, createSerial, randomId, short } from './util'
 
 /**
- * Format of the stored data, kept beside the lock record (src/lib/store: written by
+ * Format of the stored data, kept beside the lock record (core_js/src/store: written by
  * create, checked by status before anything is read). Only a change that alters the shape
  * or meaning of a key already stored raises it by one. A new key or optional field
  * that reads with a default does not. No code reads old values: boot

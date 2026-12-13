@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:ilchon_core/src/application/codecs/lnurl_codec.dart';
 import 'package:ilchon_core/src/domain/lnaddress/lnaddress.dart';
 import 'package:ilchon_core/src/domain/shared/instant.dart';
 import 'package:test/test.dart';
@@ -45,7 +46,9 @@ void main() {
   test('LN-NEW-3', () {
     // An invoice for 30,000 sats whose description hash is over the metadata with U+FFFD for the surrogate.
     const invoice =
-        'lnbc300u1p45n5sqpp5qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurshp5cjrzzl5sycs020hlh6g7wpdcck5zvfvsw46w3xdjpl39qj7nn75sqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqm548sv';
+        'lnbc300u1p45n5sqpp5qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurshp5cjrzzl5sycs020hlh6g7wpdcck'
+        '5zvfvsw46w3xdjpl39qj7nn75sqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'
+        'qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqm548sv';
     final judged = _judge(
       _payRequest(metadata: '[["text/plain","${String.fromCharCode(0xd800)}"]]'),
       second: jsonEncode({'pr': invoice}),
