@@ -407,4 +407,89 @@ void main() {
     await r.settle();
     expect(((await r.json('mdk/meta'))['epoch_since']! as JsonMap)['ab'], 100);
   });
+
+  group('queued relay signals', () {
+    const relay3 = 'wss://three.example';
+    Iterable<String> methods(String name) => r.factory.calls.map((c) => c.$1).where((m) => m == name);
+
+    Future<void> startWithThreeRelays() async {
+      r.fresh(writeRelays: [relay, relay2, relay3]);
+      await r.network.start(lockHeld: true);
+    }
+
+    Future<void> publishToThreeRelays() async {
+      r.factory.initial['obligations'] = [
+        obligation(5, kind: 'relay_list', roomId: null, relays: [relay, relay2, relay3]),
+      ];
+      await startWithThreeRelays();
+      r.pool.emit(const RelayOpened(relay));
+      r.pool.emit(const RelayOpened(relay2));
+      r.pool.emit(const RelayOpened(relay3));
+      await r.settle();
+      expect(r.pool.published.map((p) => p.$1), unorderedEquals([relay, relay2, relay3]));
+      r.factory.calls.clear();
+    }
+
+    test('a burst of opened relays restores connectivity and exports once', () async {
+      await startWithThreeRelays();
+      r.factory.calls.clear();
+      r.pool.emit(const RelayOpened(relay));
+      r.pool.emit(const RelayOpened(relay2));
+      r.pool.emit(const RelayOpened(relay3));
+      await r.settle();
+      expect(methods('connectivity_restored'), hasLength(1));
+      expect(methods('export_state'), hasLength(1));
+      expect(r.pool.subscriptions.map((s) => s.$1).toSet(), {relay, relay2, relay3});
+    });
+
+    test('a burst of OKs for one event reports every target in one exported step', () async {
+      await publishToThreeRelays();
+      r.pool.emit(RelayOk(relay, hexId(5), true, ''));
+      r.pool.emit(RelayOk(relay2, hexId(5), true, ''));
+      r.pool.emit(RelayOk(relay3, hexId(5), true, ''));
+      await r.settle();
+      expect(methods('export_state'), hasLength(1));
+      final reports = r.factory.calls.where((c) => c.$1 == 'attempt_report');
+      expect(reports.map((c) => c.$2['target_index']), [0, 1, 2]);
+      expect(r.factory.engines.last.obligations, isEmpty);
+    });
+
+    test('a disconnect between opens is handled in arrival order', () async {
+      await r.start();
+      r.factory.calls.clear();
+      r.pool.emit(const RelayOpened(relay));
+      r.pool.emit(const RelayDisconnected(relay));
+      r.pool.emit(const RelayOpened(relay));
+      await r.settle();
+      expect(methods('connectivity_restored'), hasLength(2));
+      final groups = r.pool.subscriptions.where((s) => s.$1 == relay && (s.$3['kinds']! as List).contains(445));
+      expect(groups, hasLength(2));
+      expect(r.pool.unsubscriptions, isNot(contains((relay, groups.last.$2))));
+    });
+
+    test('a facade error inside batched OKs reopens the saved state instead of keeping unexported changes', () async {
+      await publishToThreeRelays();
+      final saved = await r.kv.get('mdk/state');
+      final engines = r.factory.engines.length;
+      r.factory.errors['attempt_report'] = ['bad_input'];
+      r.pool.emit(RelayOk(relay, hexId(5), true, ''));
+      r.pool.emit(RelayOk(relay2, hexId(5), true, ''));
+      r.pool.emit(RelayOk(relay3, hexId(5), true, ''));
+      await r.settle();
+      expect(methods('attempt_report'), hasLength(1));
+      expect(r.factory.engines, hasLength(engines + 1));
+      expect(await r.kv.get('mdk/state'), saved);
+      final live = r.factory.engines.last.obligations.single;
+      expect((live['targets']! as List).cast<JsonMap>().map((t) => t['status']), everyElement('not_attempted'));
+
+      r.factory.calls.clear();
+      r.pool.emit(const RelayDisconnected(relay));
+      r.pool.emit(const RelayOpened(relay));
+      await r.settle();
+      expect(methods('export_state'), isNotEmpty);
+      await r.network.stop();
+      await r.fresh(writeRelays: [relay, relay2, relay3]).start(lockHeld: true);
+      expect(r.factory.engines.last.obligations.single['targets'], live['targets']);
+    });
+  });
 }
