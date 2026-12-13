@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_features/ilchon_features.dart';
@@ -28,11 +29,40 @@ void _testWithCrashScreen(String description, Future<void> Function(WidgetTester
 }
 
 void main() {
+  _testWithCrashScreen('the install gate can draw the first frame without calling showApp', (tester) async {
+    var frames = 0;
+    runWithCrashScreen(
+      reload: () {},
+      logErrors: false,
+      start: (_) async => runApp(_ready),
+      onFirstFrame: () => frames++,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('App is ready'), findsOneWidget);
+    expect(frames, 1);
+  });
+
+  _testWithCrashScreen('startup failure reports the first frame of the crash screen once', (tester) async {
+    var frames = 0;
+    runWithCrashScreen(
+      reload: () {},
+      logErrors: false,
+      start: (_) async => throw StateError('startup failed'),
+      onFirstFrame: () => frames++,
+    );
+    expect(frames, 0);
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.shellCrashTitle), findsOneWidget);
+    expect(frames, 1);
+  });
+
   _testWithCrashScreen('an uncaught future error leaves a persistent crash screen', (tester) async {
+    final frames = <SchedulerPhase>[];
     final fail = Completer<void>();
     final finishStartup = Completer<void>();
     final startupFinished = Completer<void>();
     runWithCrashScreen(
+      onFirstFrame: () => frames.add(tester.binding.schedulerPhase),
       reload: () {},
       logErrors: false,
       start: (showApp) async {
@@ -48,6 +78,7 @@ void main() {
       },
     );
     await tester.pumpAndSettle();
+    expect(frames, [SchedulerPhase.postFrameCallbacks]);
     expect(find.text('App is ready'), findsOneWidget);
 
     fail.complete();
@@ -62,6 +93,7 @@ void main() {
     finishStartup.complete();
     await tester.pumpAndSettle();
     expect(startupFinished.isCompleted, isTrue);
+    expect(frames, hasLength(1));
     expect(tester.element(title), same(firstTitle));
     expect(find.text('App is ready'), findsNothing);
     expect(find.textContaining('another private error'), findsNothing);

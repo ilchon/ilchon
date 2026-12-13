@@ -69,6 +69,7 @@ Object? _freeze(Object? value) => switch (value) {
 /// An immutable JSON value validated against a facade function's schema.
 class BoundaryValue {
   BoundaryValue(Object? value) : _value = _freeze(value);
+  BoundaryValue._frozen(this._value);
   final Object? _value;
   Object? toJson() => _value;
 }
@@ -83,6 +84,12 @@ final class FacadeInput extends BoundaryValue {
 /// A successful or failed facade envelope. Unknown optional fields survive round trips.
 final class FacadeOutput extends BoundaryValue {
   FacadeOutput._(JsonMap super.value);
+  FacadeOutput._export(JsonMap envelope, Uint8List bytes)
+    : super._frozen(
+        Map<String, Object?>.unmodifiable(
+          envelope.map((key, value) => MapEntry(key, key == 'value' ? bytes.asUnmodifiableView() : _freeze(value))),
+        ),
+      );
   JsonMap get fields => toJson()! as JsonMap;
   bool get ok => fields['ok']! as bool;
   Object? get value => fields['value'];
@@ -107,13 +114,12 @@ final class NostrEvent extends BoundaryValue {
 
 /// The persisted facade state envelope before compression.
 final class StateBlob extends BoundaryValue {
-  StateBlob.fromBytes(Uint8List bytes) : super(bytes.toList()) {
-    _bytes(bytes.toList());
-    if (bytes.length < 26 || ascii.decode(bytes.take(4).toList(), allowInvalid: true) != 'IMDK') {
+  StateBlob.fromBytes(Uint8List bytes) : super(bytes) {
+    if (bytes.length < 26 || ascii.decode(Uint8List.sublistView(bytes, 0, 4), allowInvalid: true) != 'IMDK') {
       throw const FormatException('invalid_state_header');
     }
   }
-  Uint8List get bytes => Uint8List.fromList((toJson()! as List).cast<int>());
+  Uint8List get bytes => toJson()! as Uint8List;
   int get format => bytes[4] * 256 + bytes[5];
 }
 
@@ -218,6 +224,7 @@ _Check _shape(Map<String, _Check> fields, [Map<String, _Check> optional = const 
   }
 };
 void _bytes(Object? v) {
+  if (v is Uint8List) return;
   if (v is! List) throw const FormatException('expected_array');
   for (final b in v) {
     if (b is! int || b < 0 || b > 255) throw const FormatException('invalid_byte');
@@ -652,6 +659,12 @@ abstract interface class FacadeFactory {
 /// Function-specific parsing with forward-compatible optional fields.
 abstract final class FacadeBoundary {
   static Set<String> get methods => Set.unmodifiable(_inputs.keys);
+  static void validateInput(String method, JsonMap input) {
+    final check = _inputs[method];
+    if (check == null) throw const FormatException('unknown_function');
+    check(input);
+  }
+
   static FacadeInput parseInput(String method, String json) {
     final check = _inputs[method];
     if (check == null) throw const FormatException('unknown_function');
@@ -670,7 +683,9 @@ abstract final class FacadeBoundary {
       if (!m.containsKey('value')) throw const FormatException('missing_value');
       if (method == 'ingest' && m['value'] is JsonMap) _normalizeIngest(m['value']! as JsonMap);
       check(m['value']);
-      if (method == 'export_state') m['value'] = Uint8List.fromList((m['value']! as List).cast<int>());
+      if (method == 'export_state') {
+        return FacadeOutput._export(m, Uint8List.fromList((m['value']! as List).cast<int>()));
+      }
     } else {
       _shape({'code': _enum(_errors), 'retry': _bool, 'detail': _string})(m);
       if (m['retry'] != {'room_busy', 'transient'}.contains(m['code']) ||

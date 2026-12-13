@@ -243,8 +243,9 @@ final class MarmotNetwork implements MessagingNetwork {
   Future<Object?> _call(String method, [JsonMap input = const {}]) async {
     final engine = _engine;
     if (engine == null) throw const _FacadeFailure('closed');
-    FacadeBoundary.parseInput(method, jsonEncode(input));
-    final output = FacadeBoundary.parseOutput(method, await engine.call(method, jsonEncode(input)));
+    FacadeBoundary.validateInput(method, input);
+    final encoded = jsonEncode(input);
+    final output = FacadeBoundary.parseOutput(method, await engine.call(method, encoded));
     if (!output.ok) {
       if (output.code == 'not_ready') _diagnose(HostDiagnostic.facadeNotReady);
       throw _FacadeFailure(output.code!);
@@ -302,15 +303,23 @@ final class MarmotNetwork implements MessagingNetwork {
     }
   }, export: false);
   Future<void> _load() async {
-    _snapshot = await store.get('mdk/state');
-    _token = await store.get(wtokenKey);
-    final meta = await store.get('mdk/meta');
+    final loaded = await Future.wait<Object?>([
+      store.get('mdk/state'),
+      store.get(wtokenKey),
+      store.get('mdk/meta'),
+      for (final prefix in ['in', 'park', 'fx', 'own', 'inv', 'seen']) store.keys(prefix: 'mdk/$prefix/'),
+    ]);
+    _snapshot = loaded[0] as Uint8List?;
+    _snapshotBytes = _snapshot?.length ?? 0;
+    _token = loaded[1] as Uint8List?;
+    final meta = loaded[2] as Uint8List?;
     _meta = {..._emptyMeta(), if (meta != null) ..._decode(meta)};
     final rows = <String, JsonMap>{};
-    for (final prefix in ['in', 'park', 'fx', 'own', 'inv', 'seen']) {
-      for (final key in await store.keys(prefix: 'mdk/$prefix/')) {
-        final bytes = await store.get(key);
-        if (bytes != null) rows[key] = _decode(bytes);
+    final keys = loaded.skip(3).cast<List<String>>().expand((list) => list).toList();
+    for (var offset = 0; offset < keys.length; offset += 16) {
+      final batch = await Future.wait(keys.skip(offset).take(16).map(store.get));
+      for (final (index, bytes) in batch.indexed) {
+        if (bytes != null) rows[keys[offset + index]] = _decode(bytes);
       }
     }
     _rows = rows;
@@ -344,8 +353,7 @@ final class MarmotNetwork implements MessagingNetwork {
   }
 
   Future<void> _open(Uint8List? state, {bool recovering = false}) async {
-    var opened =
-        await _call('open', {'state': state?.toList(), 'now_ms': _now, 'identity_pubkey': identity.pubkey}) as JsonMap;
+    var opened = await _call('open', {'state': state, 'now_ms': _now, 'identity_pubkey': identity.pubkey}) as JsonMap;
     final needsProof = opened['status'] == 'needs_signature';
     if (needsProof) opened = await _completeOpenProof(opened);
     _quarantined = (opened['quarantined']! as List).cast<String>().toSet();
@@ -443,13 +451,15 @@ final class MarmotNetwork implements MessagingNetwork {
           return const Err(NetFailure.versionMismatch);
         }
         final state = _snapshot == null ? null : await codec.decompress(_snapshot!);
-        if (state != null && StateBlob.fromBytes(state).format > (info['state_format']! as int)) {
-          await _disposeEngine();
-          return const Err(NetFailure.storageFormat);
-        }
         if (state != null) {
+          _dbBytes = state.length;
+          final format = StateBlob.fromBytes(state).format;
+          if (format > (info['state_format']! as int)) {
+            await _disposeEngine();
+            return const Err(NetFailure.storageFormat);
+          }
           final commit = state.sublist(6, 26).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-          if (commit != info['mdk_commit'] || StateBlob.fromBytes(state).format != info['state_format']) {
+          if (commit != info['mdk_commit'] || format != info['state_format']) {
             _pendingPrevious = _snapshot;
           }
         }
@@ -706,8 +716,10 @@ final class MarmotNetwork implements MessagingNetwork {
         step.linkQueued();
         step.cleanupOwn();
       }
-      step.meta['revision'] = pendingOpenRevision ?? await _call('state_revision');
-      if (export) {
+      final prevRevision = _meta['revision'] as int?;
+      final nextRevision = pendingOpenRevision ?? await _call('state_revision') as int;
+      if (export) step.meta['revision'] = nextRevision;
+      if (export && (_snapshot == null || _pendingPrevious != null || nextRevision != prevRevision)) {
         final bytes = await _call('export_state') as Uint8List;
         dbBytes = bytes.length;
         snapshot = await codec.compress(bytes);
@@ -720,6 +732,7 @@ final class MarmotNetwork implements MessagingNetwork {
         ...step.extra,
       ];
       for (final e in step.rows.entries) {
+        if (identical(_rows[e.key], e.value)) continue;
         if (!_rows.containsKey(e.key) || jsonEncode(_rows[e.key]) != jsonEncode(e.value)) {
           ops.add(Put(e.key, _encode(e.value)));
         }
@@ -780,6 +793,8 @@ final class MarmotNetwork implements MessagingNetwork {
       _dbBytes = dbBytes;
       _snapshotBytes = snapshot.length;
       _pendingPrevious = null;
+    }
+    if (export) {
       _storageFailures = 0;
       _storageRetry?.cancel();
       _storageRetry = null;
@@ -2348,7 +2363,8 @@ final class MarmotNetwork implements MessagingNetwork {
 final class _Step {
   _Step(this.host)
     : meta = _copy(host._meta),
-      rows = {for (final e in host._rows.entries) e.key: _copy(e.value)},
+      // Replace changed rows so unchanged rows can be shared until the write commits.
+      rows = Map.of(host._rows),
       initialEpochs = {for (final r in host._rooms) r['room_id']! as String: r['epoch']! as int} {
     currentEpochs.addAll(initialEpochs);
   }
@@ -2402,18 +2418,20 @@ final class _Step {
           addEffect(effect);
         case 'withdrawn':
           if (effect['own'] == true && effect['reason'] == 'losing_branch') {
-            final own = rows['mdk/own/${effect['app_event_id']}'];
+            final key = 'mdk/own/${effect['app_event_id']}';
+            final own = rows[key];
             if (own != null) {
-              own['status'] = 'resend_owed';
+              rows[key] = {...own, 'status': 'resend_owed'};
               resend(own);
             }
           }
         case 'own_published' || 'own_failed':
-          final own = rows['mdk/own/${effect['app_event_id']}'];
+          final key = 'mdk/own/${effect['app_event_id']}';
+          final own = rows[key];
           if (own != null) {
             final next = effect['type'] == 'own_published' ? 'published' : 'failed';
             if (own['status'] != next) {
-              own['status'] = next;
+              rows[key] = {...own, 'status': next};
               updates.add(
                 SendUpdate(
                   r: SendReceipt(own['receipt']! as String),
@@ -2456,8 +2474,7 @@ final class _Step {
       if (own.value['queued'] == true) {
         final o = host._obligations.where((o) => o['app_event_id'] == own.value['receipt']).firstOrNull;
         if (o != null) {
-          own.value.remove('queued');
-          own.value['obligation_id'] = o['id'];
+          rows[own.key] = {...own.value, 'obligation_id': o['id']}..remove('queued');
         }
       }
     }

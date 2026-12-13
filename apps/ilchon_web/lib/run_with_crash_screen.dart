@@ -9,6 +9,7 @@ void runWithCrashScreen({
   required Future<void> Function(void Function(Widget) showApp) start,
   required VoidCallback reload,
   required bool logErrors,
+  VoidCallback? onFirstFrame,
   IlchonThemeController? themeController,
 }) {
   late final Zone appZone;
@@ -45,6 +46,8 @@ void runWithCrashScreen({
       return true;
     };
     WidgetsFlutterBinding.ensureInitialized();
+    // The install gate can draw the first frame directly, before showApp or the crash screen.
+    if (onFirstFrame != null) WidgetsBinding.instance.addPostFrameCallback((_) => onFirstFrame());
     unawaited(
       start((app) {
         if (!hasCrashed) runApp(app);

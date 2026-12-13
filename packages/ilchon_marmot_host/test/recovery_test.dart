@@ -28,6 +28,72 @@ void main() {
     r.pool.emit(RelayReceived(sub.$1, sub.$2, NostrEvent.fromJson(event(id, time: time))));
   }
 
+  test('revision zero needs an initial snapshot and an unchanged restart only commits host data', () async {
+    r.factory.initial['rooms'] = <JsonMap>[];
+    await r.start();
+    expect(r.factory.calls.map((c) => c.$1).takeWhile((m) => m != 'key_package_sweep'), contains('export_state'));
+    expect(r.kv.writeLog.first, containsAll(['mdk/state', 'mdk/meta', wtokenKey]));
+    await r.network.stop();
+    final snapshot = await r.kv.get('mdk/state');
+    final revision = (await r.json('mdk/meta'))['revision'];
+    r.factory.calls.clear();
+    final writes = r.kv.writeLog.length;
+    await r.start();
+    expect(r.factory.calls.map((c) => c.$1), contains('state_revision'));
+    expect(r.factory.calls.map((c) => c.$1), isNot(contains('export_state')));
+    expect(r.kv.writeLog.skip(writes).single, unorderedEquals(['mdk/meta', wtokenKey]));
+    expect(await r.kv.get('mdk/state'), snapshot);
+    expect((await r.json('mdk/meta'))['revision'], revision);
+
+    await r.network.stop();
+    r.factory.commit = '1' * 40;
+    await r.start();
+    expect(r.factory.calls.where((c) => c.$1 == 'export_state'), hasLength(1));
+    expect(r.kv.writeLog.last, containsAll(['mdk/state.prev', 'mdk/state', 'mdk/meta', wtokenKey]));
+    expect(await r.kv.get('mdk/state.prev'), snapshot);
+  });
+
+  test('changed revision exports once and host-only deletion still commits with the write token', () async {
+    await r.start();
+    r.factory.calls.clear();
+    expect(await send(r), isA<Ok<SendReceipt, NetFailure>>());
+    expect(r.factory.calls.where((c) => c.$1 == 'export_state'), hasLength(1));
+    final receipt = hexId(1010);
+    expect(r.kv.writeLog.last, containsAll(['mdk/state', 'mdk/own/$receipt', 'mdk/meta', wtokenKey]));
+    final token = await r.kv.get(wtokenKey);
+    r.factory.calls.clear();
+    await r.network.dropResend(SendReceipt(receipt));
+    expect(r.factory.calls.map((c) => c.$1), isNot(contains('export_state')));
+    expect(r.kv.writeLog.last, unorderedEquals(['mdk/own/$receipt', 'mdk/meta', wtokenKey]));
+    expect(await r.kv.get(wtokenKey), isNot(token));
+    expect(await r.kv.get('mdk/own/$receipt'), isNull);
+  });
+
+  test('restore schedules metadata and row reads in parallel, preserving storage failures', () async {
+    final keys = [for (var i = 0; i < 19; i++) 'mdk/seen/${hexId(i)}'];
+    for (final key in keys) {
+      await r.put(key, {'code': 'processed', 'created_at': 1000});
+    }
+    final store = CrashKv(r.kv);
+    r.hostStore = store;
+    final bursts = <int>[];
+    var reads = 0;
+    store.beforeGet = (_) {
+      if (reads++ == 0) {
+        scheduleMicrotask(() {
+          bursts.add(reads);
+          reads = 0;
+        });
+      }
+    };
+    await r.start();
+    expect(bursts.take(3), [3, 16, 3]);
+    expect(store.getCalls, containsAll(keys));
+    await r.network.stop();
+    r.kv.damage(keys.last);
+    expect(await r.fresh().start(lockHeld: true), const Err<void, NetFailure>(NetFailure.storageCorrupt));
+  });
+
   test('storage upgrade preserves the pre-migration compressed snapshot as state.prev', () async {
     await r.start();
     await send(r);

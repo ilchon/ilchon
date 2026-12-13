@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:web/web.dart' as web;
+
 import 'adapters/page_web.dart';
 import 'adapters/theme_pref_web.dart';
 import 'build_kind.dart';
@@ -14,6 +18,12 @@ void main() {
         ? runIlchon(buildKind, showApp: showApp, themeController: theme)
         : runDeployIlchon(showApp: showApp, themeController: theme),
     reload: reloadPage,
+    onFirstFrame: () {
+      final boot = web.document.getElementById('boot');
+      if (boot == null) return;
+      boot.setAttribute('data-done', '');
+      Timer(const Duration(milliseconds: 180), () => boot.remove());
+    },
     logErrors: buildKind == BuildKind.dev,
     themeController: theme,
   );

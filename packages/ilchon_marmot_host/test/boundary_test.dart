@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ilchon_marmot_host/src/boundary.dart';
 import 'package:test/test.dart';
@@ -67,9 +68,49 @@ void main() {
       final input = jsonEncode(vector['input']);
       final output = jsonEncode(vector['output']);
       final error = jsonEncode(fixture['error']);
+      FacadeBoundary.validateInput(entry.key, vector['input'] as JsonMap);
       expect(FacadeBoundary.parseInput(entry.key, input).toJson(), jsonDecode(input), reason: entry.key);
       expect(FacadeBoundary.parseOutput(entry.key, output).toJson(), jsonDecode(output), reason: entry.key);
       expect(FacadeBoundary.parseOutput(entry.key, error).toJson(), jsonDecode(error), reason: entry.key);
+    }
+  });
+  test('large state bytes stay immutable and serialize as an open request array', () {
+    final bytes = Uint8List(256 * 1024)
+      ..setAll(0, ascii.encode('IMDK'))
+      ..[5] = 1
+      ..last = 255;
+    final blob = StateBlob.fromBytes(bytes);
+    final encoded = jsonEncode(bytes);
+    bytes.last = 0;
+    expect(blob.format, 1);
+    expect(blob.bytes.last, 255);
+    expect(blob.bytes, same(blob.toJson()));
+    expect(() => blob.bytes[0] = 0, throwsUnsupportedError);
+    expect(jsonEncode(blob), encoded);
+    final request = FacadeRequests.open(state: blob, nowMs: 0, identityPubkey: Hex32('a' * 64));
+    expect(jsonEncode(request.fields['state']), encoded);
+    FacadeBoundary.validateInput('open', {...request.fields, 'state': blob.bytes});
+    final output = FacadeBoundary.parseOutput('export_state', '{"ok":true,"value":$encoded,"extra":[1]}');
+    final exported = output.value! as Uint8List;
+    expect(jsonEncode(exported), encoded);
+    expect(() => exported[0] = 0, throwsUnsupportedError);
+    expect(() => output.fields['value'] = null, throwsUnsupportedError);
+    expect(() => (output.fields['extra']! as List)[0] = 2, throwsUnsupportedError);
+  });
+  test('invalid headers, methods and non-byte arrays are rejected before conversion', () {
+    expect(() => StateBlob.fromBytes(Uint8List(25)), throwsFormatException);
+    expect(() => StateBlob.fromBytes(Uint8List(26)), throwsFormatException);
+    expect(() => FacadeBoundary.validateInput('unknown', {}), throwsFormatException);
+    for (final bad in [-1, 256, 1.5, '1', null]) {
+      final input = <String, Object?>{
+        'state': [0, bad],
+        'now_ms': 0,
+        'identity_pubkey': 'a' * 64,
+      };
+      expect(() => FacadeBoundary.validateInput('open', input), throwsFormatException);
+      expect(() => FacadeBoundary.parseInput('open', jsonEncode(input)), throwsFormatException);
+      final output = jsonEncode({'ok': true, 'value': input['state']});
+      expect(() => FacadeBoundary.parseOutput('export_state', output), throwsFormatException);
     }
   });
   test('필수 필드, 종류, 바이트와 열거형이 잘못되면 거부한다', () {
