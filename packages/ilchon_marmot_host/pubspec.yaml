@@ -1,0 +1,12 @@
+name: ilchon_marmot_host
+description: Pure Dart host for the MDK facade.
+version: 0.0.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  ilchon_core: any
+dev_dependencies:
+  ilchon_testkit: any
+  test: ^1.26.0

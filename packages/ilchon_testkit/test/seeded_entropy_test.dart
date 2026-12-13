@@ -1,12 +1,17 @@
 @Tags(['web'])
 library;
 
+import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_testkit/src/seeded_entropy.dart';
 import 'package:test/test.dart';
 
 String _hex(List<int> bytes) => [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
 
 void main() {
+  test('SeededEntropy is an Entropy', () {
+    expect(SeededEntropy('probe'), isA<Entropy>());
+  });
+
   // SHA-256(78 00000000), then SHA-256(78 00000001).
   const x =
       '17c996ae257a995448d8c9c9d138138d6a986fc389087bb1520b65bbdc4aad97'

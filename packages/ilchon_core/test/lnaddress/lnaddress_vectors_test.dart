@@ -1,6 +1,7 @@
 @Tags(['web', 'zone-pending-vec-lnaddress'])
 library;
 
+import 'package:ilchon_core/src/application/codecs/lnurl_codec.dart';
 import 'package:ilchon_core/src/domain/lnaddress/lnaddress.dart';
 import 'package:ilchon_core/src/domain/shared/instant.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';

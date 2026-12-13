@@ -6,51 +6,6 @@
 
 import '../shared/ascii.dart';
 
-/// White space as the web platform defines it for `trim()` and `\s`: tab, line feed, vertical tab, form
-/// feed, carriage return, space, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F,
-/// U+3000 and the byte order mark U+FEFF. U+0085, U+180E and U+200B are not white space.
-bool isWhitespaceUnit(int unit) => switch (unit) {
-  0x09 || 0x0a || 0x0b || 0x0c || 0x0d || 0x20 || 0xa0 || 0x1680 => true,
-  0x2028 || 0x2029 || 0x202f || 0x205f || 0x3000 || 0xfeff => true,
-  _ => unit >= 0x2000 && unit <= 0x200a,
-};
-
-/// [text] without white space at either end.
-String trimWhitespace(String text) {
-  var start = 0;
-  var end = text.length;
-  while (start < end && isWhitespaceUnit(text.codeUnitAt(start))) {
-    start++;
-  }
-  while (end > start && isWhitespaceUnit(text.codeUnitAt(end - 1))) {
-    end--;
-  }
-  return text.substring(start, end);
-}
-
-/// [text] cut at every run of white space. With [keepSeparators] the runs are kept as parts of their own,
-/// so the parts joined give [text] back. Leading or trailing white space gives an empty first or last part.
-List<String> splitAtWhitespace(String text, {bool keepSeparators = false}) {
-  final parts = <String>[];
-  var start = 0;
-  var i = 0;
-  while (i < text.length) {
-    if (!isWhitespaceUnit(text.codeUnitAt(i))) {
-      i++;
-      continue;
-    }
-    final runStart = i;
-    while (i < text.length && isWhitespaceUnit(text.codeUnitAt(i))) {
-      i++;
-    }
-    parts.add(text.substring(start, runStart));
-    if (keepSeparators) parts.add(text.substring(runStart, i));
-    start = i;
-  }
-  parts.add(text.substring(start));
-  return parts;
-}
-
 /// Whether [text] holds a character outside ASCII: a UTF-16 unit of 0x80 or more.
 bool hasNonAscii(String text) => text.codeUnits.any((unit) => unit >= 0x80);
 

@@ -1,0 +1,182 @@
+# MDK 규약 행 → 실행 시험 이름 (Dart 시험 전체가 통과해도 미검증 행은 완료가 아님)
+# 상태 표 65행. T-OBL-10은 폐기된 번호라 넣지 않는다.
+# 열: 명세 행 / 상태 / 시험 이름 / 파일
+# INV는 가짜 창구의 호스트 검증이다. 실제 MLS 및 F28 비교를 증명하지 않는다.
+T-ROOM-01	시험 있음	T-ROOM-01 openRoomWith persists the stable room and signed welcome before publication	packages/ilchon_marmot_host/test/room_ports_test.dart
+T-ROOM-01	시험 있음	accept joins once and returns the saved room for repeated and duplicate welcomes	packages/ilchon_marmot_host/test/room_ports_test.dart
+T-ROOM-02	시험 있음	T-ROOM-02 owed self update persists the returned pending lifecycle	packages/ilchon_marmot_host/test/row_test.dart
+T-ROOM-03	시험 있음	T-ROOM-03 commit acknowledgement reports the new stable epoch	packages/ilchon_marmot_host/test/row_test.dart
+T-ROOM-04	시험 있음	T-ROOM-04 terminally rejected commit retains the old epoch	packages/ilchon_marmot_host/test/row_test.dart
+T-ROOM-05	시험 있음	T-ROOM-05 competing input is forwarded and facade convergence is driven at its wake time	packages/ilchon_marmot_host/test/row_test.dart
+T-ROOM-06	시험 있음	T-ROOM-06 parked room stays parked at startup without F16	packages/ilchon_marmot_host/test/policy_test.dart
+T-ROOM-07	시험 있음	T-ROOM-07 user retry invokes F16 once and stores returned lifecycle	packages/ilchon_marmot_host/test/policy_test.dart
+T-ROOM-08	시험 있음	T-ROOM-08 quarantined and unrecoverable rooms report unreadable	packages/ilchon_marmot_host/test/policy_test.dart
+T-ROOM-09	시험 있음	T-ROOM-09 removed room takes precedence over queued sends	packages/ilchon_marmot_host/test/policy_test.dart
+T-ROOM-10	시험 있음	T-ROOM-10 forget atomically removes room records and leaves other rooms intact	packages/ilchon_marmot_host/test/room_ports_test.dart
+T-ROOM-12	시험 있음	T-ROOM-12 competing input is forwarded and facade convergence is driven at its wake time	packages/ilchon_marmot_host/test/row_test.dart
+T-ROOM-11	시험 있음	T-ROOM-11 superseded invitation validates all replacement packages and retries once	packages/ilchon_marmot_host/test/policy_test.dart
+T-OBL-01	시험 있음	T-OBL-01 new publication duty is durable even with all sockets closed	packages/ilchon_marmot_host/test/policy_test.dart
+T-OBL-02	시험 있음	H1 C3 T-OBL-02 publication observes durable obligation and attempting marker	packages/ilchon_marmot_host/test/host_test.dart
+T-OBL-03	시험 있음	T-OBL-03 subscription readback acknowledges exactly that relay target	packages/ilchon_marmot_host/test/host_test.dart
+T-OBL-04	시험 있음	T-OBL-04 terminal refusal fails an unexposed target	packages/ilchon_marmot_host/test/policy_test.dart
+T-OBL-05	시험 있음	T-OBL-05 socket closes before send and reports provable not_sent	packages/ilchon_marmot_host/test/row_test.dart
+T-OBL-06	시험 있음	T-OBL-06 timeout reports unknown at 12 seconds and keeps retry duty	packages/ilchon_marmot_host/test/host_test.dart
+T-OBL-07	시험 있음	T-OBL-07 unknown publication retries only at facade deadline using identical bytes	packages/ilchon_marmot_host/test/row_test.dart
+T-OBL-08	시험 있음	T-OBL-08 H4 accepted commit permits continued secondary replication	packages/ilchon_marmot_host/test/policy_test.dart
+T-OBL-09	시험 있음	T-OBL-09 H3 all terminal refusals let facade roll back without host rollback API	packages/ilchon_marmot_host/test/policy_test.dart
+T-OBL-11	시험 있음	T-OBL-11 all completed non-app obligations retire without a policy-end call	packages/ilchon_marmot_host/test/row_test.dart
+T-OBL-12	시험 있음	H5 T-OBL-12 restart retries byte-identical uncertain event	packages/ilchon_marmot_host/test/host_test.dart
+T-OBL-13	시험 있음	T-OBL-13 completed accepted app is retired by F33 in the same saved step	packages/ilchon_marmot_host/test/policy_test.dart
+T-FAN-01	시험 있음	T-FAN-01 non-MLS publication delegates outcome without exposure bookkeeping	packages/ilchon_marmot_host/test/policy_test.dart
+T-FAN-02	시험 있음	T-FAN-02 non-MLS publication delegates outcome without exposure bookkeeping	packages/ilchon_marmot_host/test/policy_test.dart
+T-FAN-03	시험 있음	T-FAN-03 non-MLS publication delegates outcome without exposure bookkeeping	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-01	시험 있음	T-IN-01 H6 original deletion and effects share state transaction	packages/ilchon_marmot_host/test/host_test.dart
+T-IN-02	시험 있음	T-IN-02 processed input advances catchup while buffered input does not	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-03	시험 있음	T-IN-03 H12 resource refusal is refetched and never terminally seen	packages/ilchon_marmot_host/test/host_test.dart
+T-IN-04	시험 있음	T-IN-04 transient retries wait for virtual time and do not write seen	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-05	시험 있음	T-IN-05 eight transient failures park the exact original input	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-06	시험 있음	T-IN-06 facade version change requeues parked input before daily expiry	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-07	시험 있음	T-IN-07 daily maintenance drops parks aged seven days	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-08	시험 있음	T-IN-08 successful gift preview stores outer id and authenticated inviter	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-09	시험 있음	T-IN-09 deferred never advances catchup and eight events arm old epoch refetch	packages/ilchon_marmot_host/test/host_test.dart
+T-IN-10	시험 있음	T-IN-10 quiet deferred stream arms refetch after 60 seconds without restart	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-11	시험 있음	T-IN-11 refetch clears only after EOSE from all connected targets	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-12	시험 있음	T-IN-12 unknown group is retried without terminal seen then parked	packages/ilchon_marmot_host/test/policy_test.dart
+T-IN-13	시험 있음	T-IN-13 single poisoned input parks after reopening without dropping neighbours	packages/ilchon_marmot_host/test/policy_test.dart
+T-FX-01	시험 있음	T-FX-01 stable effect ids deduplicate pending effects without using seen	packages/ilchon_marmot_host/test/policy_test.dart
+T-FX-02	시험 있음	T-FX-02 H7 effect waits for consumer acknowledgement	packages/ilchon_marmot_host/test/host_test.dart
+T-FX-03	시험 있음	T-FX-03 successful consumer deletes only its acknowledged durable effect	packages/ilchon_marmot_host/test/host_test.dart
+T-FX-04	시험 있음	T-FX-04 failed consumer replays in effect order on restart	packages/ilchon_marmot_host/test/policy_test.dart
+T-FX-06	시험 있음	T-FX-06 host-only effects do not retain unacknowledgeable records	packages/ilchon_marmot_host/test/policy_test.dart
+T-FX-05	시험 있음	T-FX-05 publication observers see only the durable F24 own status	packages/ilchon_marmot_host/test/row_test.dart
+T-OWN-01	시험 있음	T-OWN-01 H19 send preserves content metadata and stores receipt atomically	packages/ilchon_marmot_host/test/host_test.dart
+T-OWN-02	시험 있음	T-OWN-02 queued intent links receipt to later facade obligation	packages/ilchon_marmot_host/test/policy_test.dart
+T-OWN-03	시험 있음	H2 T-OWN-03 F24 effects persist before published and F33	packages/ilchon_marmot_host/test/host_test.dart
+T-OWN-04	시험 있음	T-OWN-04 all terminally rejected targets emit failed after durable own update	packages/ilchon_marmot_host/test/policy_test.dart
+T-OWN-05	시험 있음	H13 H18 T-OWN-05 losing branch durably asks core to resend without F18	packages/ilchon_marmot_host/test/host_test.dart
+T-OWN-06	시험 있음	T-OWN-06 dropResend resolves own record and its durable notification atomically	packages/ilchon_marmot_host/test/row_test.dart
+T-OWN-07	시험 있음	T-OWN-07 same-epoch own record is retained until a full stable hour	packages/ilchon_marmot_host/test/policy_test.dart
+T-OWN-09	시험 있음	T-OWN-09 recall returns only unattempted keys and preserves room	packages/ilchon_marmot_host/test/host_test.dart
+T-OWN-08	시험 있음	T-OWN-08 INV-12 CP-19 restart returns same receipt without second F18	packages/ilchon_marmot_host/test/host_test.dart
+T-KP-01	시험 있음	T-KP-01 H22 first package is signed and persisted before any byte leaves	packages/ilchon_marmot_host/test/key_package_test.dart
+T-KP-02	시험 있음	T-KP-02 virtual seven days creates rotation without restarting	packages/ilchon_marmot_host/test/key_package_test.dart
+T-KP-03	시험 있음	T-KP-03 old current remains until replacement receives an acknowledgement	packages/ilchon_marmot_host/test/key_package_test.dart
+T-KP-05	시험 있음	T-KP-05 replacement acknowledgement promotes key and retires old in one write	packages/ilchon_marmot_host/test/key_package_test.dart
+T-KP-04	시험 있음	T-KP-04 retired key is swept after the 24 hour grace period	packages/ilchon_marmot_host/test/key_package_test.dart
+T-RL-01	시험 있음	T-RL-01 relay-list order alone does not generate a new signature request	packages/ilchon_marmot_host/test/policy_test.dart
+T-TMR-01	시험 있음	T-TMR-01 wake plan deadline is armed without an early advance	packages/ilchon_marmot_host/test/row_test.dart
+T-TMR-02	시험 있음	T-TMR-02 visible lifecycle wakes every room even without a pending timer	packages/ilchon_marmot_host/test/row_test.dart
+T-TMR-04	시험 있음	T-TMR-04 connectivity calls F30 before any EOSE	packages/ilchon_marmot_host/test/host_test.dart
+T-TMR-03	시험 있음	T-TMR-03 fired timer commits advance and does not repeat a consumed plan	packages/ilchon_marmot_host/test/row_test.dart
+H1	시험 있음	H1 C3 T-OBL-02 publication observes durable obligation and attempting marker	packages/ilchon_marmot_host/test/host_test.dart
+H2	시험 있음	H2 T-OWN-03 F24 effects persist before published and F33	packages/ilchon_marmot_host/test/host_test.dart
+H3	시험 있음	T-OBL-09 H3 all terminal refusals let facade roll back without host rollback API	packages/ilchon_marmot_host/test/policy_test.dart
+H4	시험 있음	T-OBL-08 H4 accepted commit permits continued secondary replication	packages/ilchon_marmot_host/test/policy_test.dart
+H5	시험 있음	H5 T-OBL-12 restart retries byte-identical uncertain event	packages/ilchon_marmot_host/test/host_test.dart
+H6	시험 있음	T-IN-01 H6 original deletion and effects share state transaction	packages/ilchon_marmot_host/test/host_test.dart
+H7	시험 있음	T-FX-02 H7 effect waits for consumer acknowledgement	packages/ilchon_marmot_host/test/host_test.dart
+H8	시험 있음	H8 start rejects absent lock before storage or facade access	packages/ilchon_marmot_host/test/host_test.dart
+H8	시험 있음	H8 overlapping sends and relay callbacks never overlap facade calls	packages/ilchon_marmot_host/test/host_test.dart
+H9	시험 있음	CP-07 H9 confirmed commit is durable before a held welcome can leave	packages/ilchon_marmot_host/test/crash_test.dart
+H10	시험 있음	H10 live subscriptions use actual variable room id and nostr group id separately	packages/ilchon_marmot_host/test/policy_test.dart
+H11	시험 있음	H11 startup advances every room without synthesizing periodic self updates	packages/ilchon_marmot_host/test/policy_test.dart
+H12	시험 있음	T-IN-03 H12 resource refusal is refetched and never terminally seen	packages/ilchon_marmot_host/test/host_test.dart
+H13	시험 있음	H13 H18 T-OWN-05 losing branch durably asks core to resend without F18	packages/ilchon_marmot_host/test/host_test.dart
+H14	시험 있음	T-OWN-01 H19 send preserves content metadata and stores receipt atomically	packages/ilchon_marmot_host/test/host_test.dart
+H15	시험 있음	H15 profile relock finishes queued work then closes sockets and facade	packages/ilchon_marmot_host/test/row_test.dart
+H16	시험 있음	H16 orphan snapshot is retained and unreadable survives subsequent restarts	packages/ilchon_marmot_host/test/host_test.dart
+H16	시험 있음	H16 internal command discards facade memory without retrying F18	packages/ilchon_marmot_host/test/recovery_test.dart
+H17	시험 있음	C6 H17 quota failure emits no bytes and reopens without repeating F18	packages/ilchon_marmot_host/test/host_test.dart
+H18	시험 있음	H13 H18 T-OWN-05 losing branch durably asks core to resend without F18	packages/ilchon_marmot_host/test/host_test.dart
+H19	시험 있음	T-OWN-01 H19 send preserves content metadata and stores receipt atomically	packages/ilchon_marmot_host/test/host_test.dart
+H20	시험 있음	H20 stop timeout forbids reopening the same page	packages/ilchon_marmot_host/test/host_test.dart
+H21	시험 있음	H21 accept saves the join and self-update debt together on room_busy	packages/ilchon_marmot_host/test/room_ports_test.dart
+H21	시험 있음	H21 accept saves the join and self-update debt together on transient	packages/ilchon_marmot_host/test/room_ports_test.dart
+H21	시험 있음	H21 H16 accept restores the previous snapshot when self-update returns internal	packages/ilchon_marmot_host/test/room_ports_test.dart
+H21	시험 있음	H21 H16 accept restores the previous snapshot when self-update returns closed	packages/ilchon_marmot_host/test/room_ports_test.dart
+H22	시험 있음	T-KP-01 H22 first package is signed and persisted before any byte leaves	packages/ilchon_marmot_host/test/key_package_test.dart
+H22	시험 있음	H22 locked signer retains pending request for open after unlock	packages/ilchon_marmot_host/test/key_package_test.dart
+INV-1	시험 있음	INV-1 INV-2 INV-5 INV-6 INV-9 INV-10 INV-12 two hosts deliver one durable outbox item once across replay	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-2	시험 있음	INV-1 INV-2 INV-5 INV-6 INV-9 INV-10 INV-12 two hosts deliver one durable outbox item once across replay	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-3	시험 있음	INV-3 INV-7 INV-8 INV-11 hosts drive facade convergence to stable within the virtual time bound	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-4	미검증: 실제 창구의 canonical snapshot·암호 상태 비교는 외부 적합성 하니스 필요	—	—
+INV-5	시험 있음	INV-1 INV-2 INV-5 INV-6 INV-9 INV-10 INV-12 two hosts deliver one durable outbox item once across replay	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-6	시험 있음	INV-1 INV-2 INV-5 INV-6 INV-9 INV-10 INV-12 two hosts deliver one durable outbox item once across replay	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-7	시험 있음	INV-3 INV-7 INV-8 INV-11 hosts drive facade convergence to stable within the virtual time bound	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-8	시험 있음	INV-3 INV-7 INV-8 INV-11 hosts drive facade convergence to stable within the virtual time bound	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-9	시험 있음	INV-1 INV-2 INV-5 INV-6 INV-9 INV-10 INV-12 two hosts deliver one durable outbox item once across replay	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-10	시험 있음	INV-1 INV-2 INV-5 INV-6 INV-9 INV-10 INV-12 two hosts deliver one durable outbox item once across replay	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-11	시험 있음	INV-3 INV-7 INV-8 INV-11 hosts drive facade convergence to stable within the virtual time bound	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-12	시험 있음	INV-1 INV-2 INV-5 INV-6 INV-9 INV-10 INV-12 two hosts deliver one durable outbox item once across replay	packages/ilchon_marmot_host/test/invariant_test.dart
+INV-12	시험 있음	T-OWN-08 INV-12 CP-19 restart returns same receipt without second F18	packages/ilchon_marmot_host/test/host_test.dart
+CP-01	시험 있음	CP-01 mutation before snapshot write leaves no externally observable obligation	packages/ilchon_marmot_host/test/crash_test.dart
+CP-02	시험 있음	CP-02 partial atomic write failure leaves both own and state at previous step	packages/ilchon_marmot_host/test/crash_test.dart
+CP-03	시험 있음	CP-03 committed send before first byte resumes exact persisted event	packages/ilchon_marmot_host/test/crash_test.dart
+CP-04	시험 있음	CP-04 send without OK resumes identical bytes instead of creating a new event	packages/ilchon_marmot_host/test/crash_test.dart
+CP-05	시험 있음	CP-05 OK before report interrupted keeps uncertainty recoverable	packages/ilchon_marmot_host/test/crash_test.dart
+CP-06	시험 있음	CP-06 report before durable publication effect reopens from attempting	packages/ilchon_marmot_host/test/crash_test.dart
+CP-07	시험 있음	CP-07 H9 confirmed commit is durable before a held welcome can leave	packages/ilchon_marmot_host/test/crash_test.dart
+CP-08	시험 있음	CP-08 replacing instance after arming cancels the old publication timer	packages/ilchon_marmot_host/test/crash_test.dart
+CP-09	시험 있음	CP-09 advance before write regenerates queued duty after restart without F18	packages/ilchon_marmot_host/test/crash_test.dart
+CP-10	시험 있음	CP-10 admitted input before ingest survives instance replacement	packages/ilchon_marmot_host/test/crash_test.dart
+CP-11	시험 있음	CP-11 ingested input before step write is replayed from durable original	packages/ilchon_marmot_host/test/crash_test.dart
+CP-12	시험 있음	CP-12 refetch remains durable while catchup has not received EOSE	packages/ilchon_marmot_host/test/crash_test.dart
+CP-13	시험 있음	CP-13 durable resend debt is replayed without reconstructing application content	packages/ilchon_marmot_host/test/crash_test.dart
+CP-14	시험 있음	CP-14 uncommitted key replacement retains old accepted reference after reopening	packages/ilchon_marmot_host/test/crash_test.dart
+CP-15	시험 있음	CP-15 saved effect before core acknowledgement is delivered after restart	packages/ilchon_marmot_host/test/crash_test.dart
+CP-16	시험 있음	CP-16 seeded interruption among sequential sends restores exactly committed receipts	packages/ilchon_marmot_host/test/crash_test.dart
+CP-17	시험 있음	CP-17 report effect committed before next step preserves published receipt	packages/ilchon_marmot_host/test/crash_test.dart
+CP-18	시험 있음	CP-18 a restart after the accept write publishes the saved self-update and makes the creator see the join	packages/ilchon_marmot_host/test/room_ports_test.dart
+CP-19	시험 있음	T-OWN-08 INV-12 CP-19 restart returns same receipt without second F18	packages/ilchon_marmot_host/test/host_test.dart
+# §5.2 표식이 필요한 포트 연산의 실행 시험
+PORT-openRoomWith	시험 있음	T-ROOM-01 openRoomWith persists the stable room and signed welcome before publication	packages/ilchon_marmot_host/test/room_ports_test.dart
+PORT-openRoomWith	시험 있음	openRoomWith keeps the welcome durable when delivery times out	packages/ilchon_marmot_host/test/room_ports_test.dart
+PORT-accept	시험 있음	accept joins once and returns the saved room for repeated and duplicate welcomes	packages/ilchon_marmot_host/test/room_ports_test.dart
+PORT-accept	시험 있음	accept maps a missing key package to inviteExpired without consuming the welcome	packages/ilchon_marmot_host/test/room_ports_test.dart
+PORT-ignore	시험 있음	ignore deletes only its welcome and an absent invite requires no write	packages/ilchon_marmot_host/test/room_ports_test.dart
+PORT-forget	시험 있음	T-ROOM-10 forget atomically removes room records and leaves other rooms intact	packages/ilchon_marmot_host/test/room_ports_test.dart
+PORT-peekInviteTag	시험 있음	peekInviteTag previews the stored gift without changing state or publishing	packages/ilchon_marmot_host/test/policy_test.dart
+PORT-ensureMyInviteRefPublished	시험 있음	ensureMyInviteRefPublished keeps the current key when offline or found on a write relay	packages/ilchon_marmot_host/test/key_package_test.dart
+PORT-ensureMyInviteRefPublished	시험 있음	MC-06c ensureMyInviteRefPublished replaces a missing current key and returns on the first acceptance	packages/ilchon_marmot_host/test/key_package_test.dart
+# §3.5 시작 순서: 단계 13은 타이머, 원문 단계 14의 유지도 처리한다.
+START-01	시험 있음	H8 start rejects absent lock before storage or facade access	packages/ilchon_marmot_host/test/host_test.dart
+START-02	시험 있음	startup waits for profile unlock before reading any secure storage	packages/ilchon_marmot_host/test/host_test.dart
+START-03	시험 있음	T-OWN-08 INV-12 CP-19 restart returns same receipt without second F18	packages/ilchon_marmot_host/test/host_test.dart
+START-04	시험 있음	C1 start version mismatch never calls open or deletes state	packages/ilchon_marmot_host/test/host_test.dart
+START-05	시험 있음	H16 orphan snapshot is retained and unreadable survives subsequent restarts	packages/ilchon_marmot_host/test/host_test.dart
+START-06	시험 있음	H22 locked signer retains pending request for open after unlock	packages/ilchon_marmot_host/test/key_package_test.dart
+START-07	시험 있음	T-FX-04 failed consumer replays in effect order on restart	packages/ilchon_marmot_host/test/policy_test.dart
+START-08	시험 있음	H10 live subscriptions use actual variable room id and nostr group id separately	packages/ilchon_marmot_host/test/policy_test.dart
+START-09	시험 있음	H1 C3 T-OBL-02 publication observes durable obligation and attempting marker	packages/ilchon_marmot_host/test/host_test.dart
+START-10	시험 있음	H11 startup advances every room without synthesizing periodic self updates	packages/ilchon_marmot_host/test/policy_test.dart
+START-11	시험 있음	CP-13 durable resend debt is replayed without reconstructing application content	packages/ilchon_marmot_host/test/crash_test.dart
+START-12	시험 있음	startup drains every admitted input in bounded batches before daily maintenance	packages/ilchon_marmot_host/test/storage_policy_test.dart
+START-13	시험 있음	startup asks for its wake plan before step fourteen key and relay maintenance	packages/ilchon_marmot_host/test/row_test.dart
+START-14	시험 있음	T-RL-01 relay-list order alone does not generate a new signature request	packages/ilchon_marmot_host/test/policy_test.dart
+# 보관·입력 예산과 저장 실패
+POLICY-IN-512	시험 있음	room admission cap refuses only that room input and preserves its refetch timestamp	packages/ilchon_marmot_host/test/storage_policy_test.dart
+POLICY-IN-2048	시험 있음	account admission cap applies across rooms without creating a refetch for an unknown group	packages/ilchon_marmot_host/test/storage_policy_test.dart
+POLICY-INV-50	시험 있음	invite cap retains the newest fifty authenticated invitations	packages/ilchon_marmot_host/test/storage_policy_test.dart
+POLICY-PARK-256	시험 있음	park cap evicts oldest blocked inputs without admitting them to the facade	packages/ilchon_marmot_host/test/storage_policy_test.dart
+POLICY-SEEN-9D	시험 있음	daily seen retention removes old events while retaining recent ones	packages/ilchon_marmot_host/test/storage_policy_test.dart
+POLICY-STATE-8M	시험 있음	compressed state budget refuses group input while welcome and own send remain available	packages/ilchon_marmot_host/test/storage_policy_test.dart
+POLICY-QUOTA	시험 있음	quota recovery prunes half-retention seen records after one minute without repeating send	packages/ilchon_marmot_host/test/storage_policy_test.dart
+# 받기 복구, 잊은 방과 방 작업 재호출
+T-IN-08	시험 있음	terminal Welcome kp_gone does not block the inbox or restart	packages/ilchon_marmot_host/test/inbox_failures_test.dart
+T-IN-08	시험 있음	terminal Welcome kp_expired does not block the inbox or restart	packages/ilchon_marmot_host/test/inbox_failures_test.dart
+T-IN-08	시험 있음	terminal Welcome duplicate does not block the inbox or restart	packages/ilchon_marmot_host/test/inbox_failures_test.dart
+T-IN-08	시험 있음	terminal Welcome bad_input does not block the inbox or restart	packages/ilchon_marmot_host/test/inbox_failures_test.dart
+H12	시험 있음	terminal group key-package errors leave following inputs processable	packages/ilchon_marmot_host/test/inbox_failures_test.dart
+T-IN-04	시험 있음	inbox welcome_preview transient retries after the delay while the next input is processed	packages/ilchon_marmot_host/test/inbox_failures_test.dart
+T-IN-04	시험 있음	inbox ingest room_busy retries after the delay while the next input is processed	packages/ilchon_marmot_host/test/inbox_failures_test.dart
+T-IN-12	시험 있음	inbox unknown_room parks after its wait and leaves the next input processable	packages/ilchon_marmot_host/test/inbox_failures_test.dart
+T-ROOM-10	시험 있음	forget closes the live group subscription after catchup completes	packages/ilchon_marmot_host/test/room_ports_test.dart
+T-ROOM-10	시험 있음	thirty late events for a forgotten room leave the other room parks intact after restart	packages/ilchon_marmot_host/test/room_ports_test.dart
+POLICY-QUOTA	시험 있음	quota pruning does not announce an accepted Welcome again	packages/ilchon_marmot_host/test/room_ports_test.dart
+PORT-accept	시험 있음	accept retries the same transient Welcome join after the virtual delay	packages/ilchon_marmot_host/test/room_ports_test.dart
+H21	시험 있음	startup clears a permanent self-update failure without failing the accepted room	packages/ilchon_marmot_host/test/room_ports_test.dart
+H16	시험 있음	startup leaves an unreadable room self-update owed without calling the facade	packages/ilchon_marmot_host/test/room_ports_test.dart
+H16	시험 있음	a failed F34 cannot persist the preceding F15 in the next step	packages/ilchon_marmot_host/test/recovery_test.dart
+PORT-openRoomWith	시험 있음	openRoomWith replays the saved room and Welcome with the same ticket after interruption	packages/ilchon_marmot_host/test/room_ports_test.dart
+PORT-ensureMyInviteRefPublished	시험 있음	ensureMyInviteRefPublished leaves the key alone when the relay read is incomplete	packages/ilchon_marmot_host/test/key_package_test.dart
+PORT-openRoomWith	시험 있음	openRoomWith resumes publication if the saved creation did not reach the relay	packages/ilchon_marmot_host/test/room_ports_test.dart

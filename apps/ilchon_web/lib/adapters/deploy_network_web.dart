@@ -1,0 +1,165 @@
+import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:typed_data';
+
+import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_marmot_host/ilchon_marmot_host.dart';
+import 'package:ilchon_mdk_web/ilchon_mdk_web.dart';
+import 'package:web/web.dart' as web;
+
+import 'core_js/core_js_bindings.dart';
+import 'locks_web.dart';
+import 'signer_web.dart';
+
+const _moduleFile = String.fromEnvironment('ILCHON_MDK_JS', defaultValue: 'ilchon_mdk_wasm.js');
+const _wasmFile = String.fromEnvironment('ILCHON_MDK_WASM', defaultValue: 'ilchon_mdk_wasm_bg.wasm');
+const _testRelays = String.fromEnvironment('ILCHON_TEST_RELAYS');
+
+// Keep the values and order from DEFAULT_RELAYS and LOOKUP_RELAYS in src/contracts.ts.
+const _writeRelays = [
+  'wss://relay.coinos.io',
+  'wss://nostr.mom',
+  'wss://nostr.21crypto.ch',
+  'wss://relay.us.whitenoise.chat',
+];
+const _lookupRelays = ['wss://purplepag.es'];
+
+/// The deploy transport factory for the tab that owns the profile lock.
+final class WebDeployNetwork implements FacadeFactory {
+  WebDeployNetwork({
+    required Uri assets,
+    required this._lock,
+    required this._signer,
+    required this._clock,
+    required this._entropy,
+  }) : _facade = WebFacadeFactory(module: assets.resolve(_moduleFile), wasm: assets.resolve(_wasmFile));
+
+  final WebProfileLock _lock;
+  final SignerWeb _signer;
+  final Clock _clock;
+  final Entropy _entropy;
+  final WebFacadeFactory _facade;
+  Future<void>? _ready;
+  _ProfileLifecycle? _lifecycle;
+
+  /// Downloads both assets and compiles the wasm. Instantiation waits for the first network start.
+  Future<void> prepare() => _ready ??= Future.wait<void>([
+    _facade.prepare(),
+    importModule(_facade.module.toString().toJS).toDart.then<void>((_) {}),
+  ], eagerError: true);
+
+  @override
+  Future<FacadeEngine> create() async {
+    await prepare();
+    return _facade.create();
+  }
+
+  /// Uses the active vault session for storage and signing without exporting its handle or account secret.
+  MarmotNetwork networkForIdentity(PeerId peer, VaultSession? Function() session) {
+    VaultSession? unlockedSession() => _lock.lockHeld ? session() : null;
+    final testRelays = _testRelays.isEmpty ? null : _testRelays.split(',');
+
+    return MarmotNetwork(
+      factory: this,
+      relays: WebRelayPool(),
+      store: _SessionKv(unlockedSession),
+      clock: _clock,
+      entropy: _entropy,
+      identity: _VaultIdentity(peer.hex, _signer, unlockedSession),
+      codec: const WebStateCodec(),
+      digest: const WebHostDigest(),
+      profileLock: _lock,
+      lifecycle: _lifecycle ??= _ProfileLifecycle(_lock),
+      writeRelays: testRelays ?? _writeRelays,
+      lookupRelays: testRelays ?? _lookupRelays,
+      resetChannelsOnStart: testRelays != null && const bool.fromEnvironment('ILCHON_TEST_RESET_CHANNELS'),
+    );
+  }
+
+  /// Detaches lifecycle listeners when the composition is torn down.
+  Future<void> dispose() async => _lifecycle?.web.dispose();
+}
+
+final class _SessionKv implements SecureKv {
+  const _SessionKv(this._session);
+
+  final VaultSession? Function() _session;
+
+  SecureKv get _kv => _session()?.kv ?? (throw const StorageException(StorageFailure.locked));
+
+  @override
+  Future<Uint8List?> get(String key) async => _kv.get(key);
+
+  @override
+  Future<List<String>> keys({String prefix = ''}) async => _kv.keys(prefix: prefix);
+
+  @override
+  Future<void> write(List<KvOp> ops, {Uint8List? expect}) async => _kv.write(ops, expect: expect);
+}
+
+final class _VaultIdentity implements HostIdentity {
+  const _VaultIdentity(this.pubkey, this._signer, this._session);
+
+  @override
+  final String pubkey;
+  final SignerWeb _signer;
+  final VaultSession? Function() _session;
+
+  @override
+  bool get unlocked => _session() != null;
+
+  @override
+  Future<void> waitUntilUnlocked() async {
+    // RealCore starts the network after opening the vault. A missing session here means access was lost.
+    if (!unlocked) throw const StorageException(StorageFailure.locked);
+  }
+
+  @override
+  Future<List<JsonMap>> sign(List<SignRequest> requests) async {
+    final results = <JsonMap>[];
+    for (final request in requests) {
+      if (!unlocked) break;
+      final fields = request.fields;
+      final unsigned = fields['unsigned']! as JsonMap;
+      final wrap = fields['purpose'] == 'welcome_wrap';
+      final result = await (wrap
+          ? _signer.wrapWelcome(jsonEncode(unsigned), fields['recipient']! as String)
+          : _signer.signEvent(jsonEncode(unsigned)));
+      if (result is! CoreJsOk<String>) throw const StorageException(StorageFailure.unavailable);
+      if (_testRelays.isNotEmpty && unsigned['kind'] == 450) {
+        web.console.info('ILCHON_TEST_MDK_SIGNED_450'.toJS);
+      }
+      results.add({
+        'request_id': fields['request_id'],
+        if (wrap) 'wrap': jsonDecode(result.value) else 'sig': result.value,
+      });
+    }
+    return results;
+  }
+
+  @override
+  Future<JsonMap?> unwrap(NostrEvent wrap) async {
+    if (!unlocked) return null;
+    return switch (await _signer.unwrapGift(jsonEncode(wrap.fields))) {
+      CoreJsOk(:final value) => {
+        'rumor': jsonDecode(value.rumorJson),
+        'seal_pubkey': value.sealPubkey,
+        'wrap_id': value.wrapId,
+      },
+      CoreJsFailure() => null,
+    };
+  }
+}
+
+final class _ProfileLifecycle implements HostLifecycle {
+  _ProfileLifecycle(this._lock);
+
+  final WebProfileLock _lock;
+  final web = WebHostLifecycle();
+
+  @override
+  Stream<LifecycleSignal> get signals => web.signals;
+
+  @override
+  void reload() => _lock.reloadOnce();
+}

@@ -93,6 +93,39 @@ importers:
       wrangler:
         specifier: 4.157.0
         version: 4.157.0(@types/node@24.19.2)
+      ws:
+        specifier: 8.21.0
+        version: 8.21.0
+
+  core_js:
+    dependencies:
+      '@noble/curves':
+        specifier: ^2.2.0
+        version: 2.4.0
+      '@noble/hashes':
+        specifier: ^2.2.0
+        version: 2.4.0
+      '@scure/base':
+        specifier: ^2.2.0
+        version: 2.4.0
+      '@scure/bip39':
+        specifier: 2.4.0
+        version: 2.4.0
+      applesauce-core:
+        specifier: 7.0.3
+        version: 7.0.3(typescript@5.9.3)
+      applesauce-relay:
+        specifier: 7.0.0
+        version: 7.0.0(typescript@5.9.3)
+      applesauce-signers:
+        specifier: 7.0.1
+        version: 7.0.1(@capacitor/core@8.6.0)(typescript@5.9.3)
+      qr-scanner:
+        specifier: ^1.4.2
+        version: 1.4.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
 
 packages:
 

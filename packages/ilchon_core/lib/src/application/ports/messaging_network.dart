@@ -6,7 +6,8 @@ import 'result.dart';
 /// 방, 초대, 송수신을 다루는 메시지 네트워크 경계.
 abstract interface class MessagingNetwork {
   /// 프로필 잠금을 획득한 뒤 시작한다. 잠금이 없으면 즉시 거절한다.
-  Future<Result<void, NetFailure>> start({required bool lockHeld});
+  /// 지정한 일촌과 방에서 아직 발행을 시도하지 않은 hello 이외의 메시지를 먼저 회수한다.
+  Future<Result<void, NetFailure>> start({required bool lockHeld, Set<PeerId> recallBeforePublish = const {}, Set<RoomId> recallRoomsBeforePublish = const {}});
   /// 최대 10초 동안 정리를 기다린다. 시간이 초과되면 다음 시작에 페이지를 다시 불러와야 한다.
   Future<void> stop();
   /// 현재 네트워크 상태.
@@ -42,12 +43,15 @@ abstract interface class MessagingNetwork {
 
   /// 메시지를 저장하고 배달 책임을 인수한다. 같은 키에는 같은 영수증을 반환한다.
   Future<Result<SendReceipt, NetFailure>> send(RoomId room, PeerPayload content, OutboxKey key, {required int kind, required List<List<String>> tags, required int createdAtS});
+  /// 이미 맡긴 키의 영수증을 읽는다. 새 발송은 만들지 않는다.
+  Future<SendReceipt?> lookupReceipt(OutboxKey key);
   /// 맡은 메시지의 발행 상태 변경을 전달한다.
   Stream<SendUpdate> get sendUpdates;
   /// 코어가 재전송하지 않기로 한 요청을 정리한다.
   Future<void> dropResend(SendReceipt r);
   /// 아직 서버에 시도하지 않은 지정 항목을 버리고 그 키를 반환한다.
-  Future<Set<OutboxKey>> recall(RoomId room, Set<OutboxKey> keys);
+  /// [allNonHello]가 참이면 키 목록 대신 아직 시도하지 않은 hello 이외의 항목을 모두 회수한다.
+  Future<Set<OutboxKey>> recall(RoomId room, Set<OutboxKey> keys, {bool allNonHello = false});
   /// 아직 발행되거나 실패하지 않은 키를 반환한다. 읽기 실패는 예외로 알린다.
   Future<Set<OutboxKey>> pendingOutbox(RoomId room);
   /// 메시지를 적어도 한 번 전달한다. 소비자의 성공적인 완료를 수신 확인으로 처리한다.

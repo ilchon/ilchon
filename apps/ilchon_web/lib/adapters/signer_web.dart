@@ -1,0 +1,50 @@
+import 'dart:convert';
+
+import 'core_js/core_js_bindings.dart';
+
+/// A NIP-59 gift-wrapped rumor verified and decrypted by `core_js`.
+final class UnwrappedGift {
+  const UnwrappedGift({required this.rumorJson, required this.sealPubkey, required this.wrapId});
+
+  final String rumorJson;
+  final String sealPubkey;
+  final String wrapId;
+}
+
+/// Thin web adapter over [CoreJsBindings] for signing and NIP-59 welcome wrapping.
+final class SignerWeb {
+  const SignerWeb(this._bindings);
+
+  final CoreJsBindings _bindings;
+
+  Future<CoreJsResult<String>> signEvent(String unsignedJson) => _bindings.signEvent(unsignedJson);
+
+  Future<CoreJsResult<String>> wrapWelcome(String rumorJson, String recipientHex) =>
+      _bindings.wrapWelcome(rumorJson, recipientHex);
+
+  Future<CoreJsResult<UnwrappedGift>> unwrapGift(String eventJson) async {
+    final result = await _bindings.unwrapGift(eventJson);
+    return switch (result) {
+      CoreJsOk(:final value) => _parseUnwrappedGift(value),
+      CoreJsFailure(:final code) => CoreJsFailure(code),
+    };
+  }
+}
+
+CoreJsResult<UnwrappedGift> _parseUnwrappedGift(String json) {
+  try {
+    final decoded = jsonDecode(json);
+    if (decoded is! Map<String, Object?>) {
+      return const CoreJsFailure(CoreJsErrorCode.loadFailed);
+    }
+    final rumor = decoded['rumor'];
+    final sealPubkey = decoded['seal_pubkey'];
+    final wrapId = decoded['wrap_id'];
+    if (rumor is! Map<String, Object?> || sealPubkey is! String || wrapId is! String) {
+      return const CoreJsFailure(CoreJsErrorCode.loadFailed);
+    }
+    return CoreJsOk(UnwrappedGift(rumorJson: jsonEncode(rumor), sealPubkey: sealPubkey, wrapId: wrapId));
+  } catch (_) {
+    return const CoreJsFailure(CoreJsErrorCode.loadFailed);
+  }
+}

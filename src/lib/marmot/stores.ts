@@ -4,7 +4,7 @@ import type { InboxEntry } from './durable-inbox'
 import { isHex64, randomHex } from './keys'
 import { warn } from './log'
 
-/** Every durable table the Marmot client needs, one profile's encrypted tables (src/lib/store). */
+/** Every durable table the Marmot client needs, one profile's encrypted tables (core_js/src/store). */
 export interface MarmotStores {
   groups: GenericKeyValueStore<SerializedClientState>
   keyPackages: GenericKeyValueStore<StoredKeyPackage>

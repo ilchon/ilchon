@@ -1,0 +1,5 @@
+{
+  "space": {
+    "16": { "$type": "dimension", "$value": { "value": 16, "unit": "rem" } }
+  }
+}

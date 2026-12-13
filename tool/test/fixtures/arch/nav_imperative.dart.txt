@@ -1,0 +1,16 @@
+import 'package:flutter/material.dart' as flutter;
+
+void navigate(flutter.BuildContext context, flutter.WidgetBuilder builder, flutter.Route<void> route) {
+  flutter.Navigator.push(context, route);
+  flutter.Navigator.of(context).pop();
+  flutter.showDialog<void>(context: context, builder: builder);
+  flutter.showModalBottomSheet<void>(context: context, builder: builder);
+  flutter.showGeneralDialog<void>(context: context, pageBuilder: (context, _, _) => builder(context));
+  flutter.MaterialPageRoute<void>(builder: builder);
+  flutter.MaterialPageRoute<void>(builder: builder, settings: const flutter.MaterialPage(child: flutter.SizedBox()));
+  Navigator.push();
+}
+
+class Navigator {
+  static void push() {}
+}

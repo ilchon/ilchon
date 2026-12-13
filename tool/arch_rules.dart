@@ -28,21 +28,36 @@ class PackageRule {
 
 /// Key `ilchon_workspace` is the root package: it owns `tool/`.
 const Map<String, PackageRule> packageRules = {
-  'ilchon_workspace': PackageRule(dependencies: {}, devDependencies: {'analyzer', 'lints', 'path', 'test', 'yaml'}),
+  'ilchon_workspace': PackageRule(
+    dependencies: {},
+    devDependencies: {'analyzer', 'crypto', 'lints', 'path', 'test', 'yaml'},
+  ),
   'ilchon_core': PackageRule(
-    dependencies: {'meta', 'collection', 'crypto'},
+    dependencies: {'meta', 'collection', 'blockchain_utils', 'crypto', 'unorm_dart'},
     devDependencies: {'ilchon_testkit', 'test'},
     pure: true,
   ),
   'ilchon_testkit': PackageRule(dependencies: {'ilchon_core', 'meta'}, devDependencies: {'test'}, pure: true),
-  'ilchon_design': PackageRule(dependencies: {'flutter', 'material_ui'}, flutter: true),
+  'ilchon_marmot_host': PackageRule(
+    dependencies: {'ilchon_core', 'meta', 'collection'},
+    devDependencies: {'ilchon_testkit', 'test', 'lints'},
+  ),
+  'ilchon_mdk_web': PackageRule(
+    dependencies: {'ilchon_marmot_host', 'web', 'web_socket_channel'},
+    devDependencies: {'ilchon_core', 'ilchon_testkit', 'stream_channel', 'test'},
+  ),
+  'ilchon_design': PackageRule(
+    dependencies: {'flutter', 'material_ui'},
+    devDependencies: {'flutter_test'},
+    flutter: true,
+  ),
   'ilchon_features': PackageRule(
     dependencies: {'flutter', 'flutter_localizations', 'ilchon_design', 'ilchon_core', 'provider', 'intl'},
     devDependencies: {'ilchon_testkit', 'flutter_test'},
     flutter: true,
   ),
   'ilchon_web': PackageRule(
-    dependencies: {'flutter', 'ilchon_features', 'ilchon_core', 'http', 'web'},
+    dependencies: {'flutter', 'ilchon_features', 'ilchon_core', 'ilchon_marmot_host', 'ilchon_mdk_web', 'http', 'web'},
     devDependencies: {'flutter_test', 'ilchon_testkit', 'stream_channel', 'test'},
     flutter: true,
   ),
@@ -87,13 +102,37 @@ const Map<String, Set<String>> zoneMap = {
   'trade': {'relationship', 'channel', 'matching'},
   'recovery': {'relationship', 'channel'},
   'payments': {},
+  'lnaddress': {'payments'},
   'identity': {},
   'protection': {},
   'preferences': {},
   'support_log': {},
+  'offer': {},
+  'rates': {},
   'shared': {},
   'wire': {},
 };
+
+/// Names that no Dart file of the apps and packages may use, matched in the token stream
+/// (so comments never match; a string matches by its whole content).
+
+/// Event names a page unload handler is registered under, compared in lower case.
+const Set<String> bannedEventNames = {'unload', 'beforeunload'};
+
+/// Identifiers that register an unload handler through a property, compared in lower case without `_`.
+const Set<String> bannedHandlerNames = {'onunload', 'onbeforeunload', 'beforeunload'};
+
+/// Word sequences that may not appear in any identifier, split at capitals and underscores, compared in lower case.
+const List<List<String>> bannedIdentifierWords = [
+  ['verified', 'match'],
+  ['offer', 'disclosure'],
+];
+
+/// `<Type>.<member>` pairs that may not be called.
+const Set<String> bannedMemberUses = {'Clipboard.getData'};
+
+/// Shapes of tracking numbers that a comment may not cite, as regular expressions over the comment text.
+const List<String> internalIdPatterns = [r'결정 ?\d+', r'\bOD-\d+\b', r'\bO-\d+\b', r'\bV-[A-Z]+(?:-[A-Z0-9]+)+\b'];
 
 /// Zones every zone may use without a row in [zoneMap].
 const Set<String> openZones = {'shared', 'wire'};
@@ -120,6 +159,34 @@ const Set<String> forbiddenInApplication = {
   'dart:core::DateTime.timestamp',
   'dart:core::Stopwatch',
   'dart:math::Random',
+};
+
+const flutterNavigatorLibrary = 'package:flutter/src/widgets/navigator.dart';
+const flutterCupertinoRouteLibrary = 'package:flutter/src/cupertino/route.dart';
+const popScopeIdentifier = 'package:flutter/src/widgets/pop_scope.dart::PopScope';
+const goRouterLibraryPrefix = 'package:go_router/';
+
+const navigationIdentifiers = <String, Map<String, Set<String>>>{
+  'arch:nav-imperative': {
+    flutterNavigatorLibrary: {'Navigator.push', 'Navigator.pop', 'NavigatorState.push', 'NavigatorState.pop'},
+    'package:flutter/src/material/dialog.dart': {'showDialog'},
+    'package:flutter/src/material/bottom_sheet.dart': {'showModalBottomSheet'},
+    'package:flutter/src/widgets/routes.dart': {'showGeneralDialog'},
+  },
+  'arch:nav-cupertino': {
+    flutterCupertinoRouteLibrary: {'CupertinoPageTransitionsBuilder', 'CupertinoPageRoute'},
+  },
+};
+
+/// Route constructors that accept settings without requiring a Page.
+const navigationRouteTypes = <String, Set<String>>{
+  'package:flutter/src/material/page.dart': {'MaterialPageRoute'},
+  'package:flutter/src/material/dialog.dart': {'DialogRoute'},
+  'package:flutter/src/material/bottom_sheet.dart': {'ModalBottomSheetRoute'},
+  'package:flutter/src/widgets/pages.dart': {'PageRouteBuilder'},
+  'package:flutter/src/widgets/routes.dart': {'RawDialogRoute'},
+  flutterCupertinoRouteLibrary: {'CupertinoModalPopupRoute', 'CupertinoDialogRoute'},
+  'package:flutter/src/cupertino/sheet.dart': {'CupertinoSheetRoute'},
 };
 
 /// Real clocks and timers, as `<library>::<Name>` or `<library>::<Type>.<member>`. Time reaches `ilchon_core`
@@ -155,5 +222,6 @@ const Set<String> realTimeParents = {'packages', 'apps'};
 /// The one file that may wait for real time and read the clock. It is excused from both rules above.
 const String waitUntilPath = 'packages/ilchon_testkit/lib/src/realtime/wait_until.dart';
 
-/// Folders (at any depth) whose files may import [waitUntilPath].
+/// Folders (at any depth) whose files may import [waitUntilPath] and wait for real time. A web test lives in
+/// `test/test_realtime/`: `flutter test --platform chrome` compiles only files under `test/`.
 const Set<String> realTimeFolders = {'integration_test', 'test_realtime'};
