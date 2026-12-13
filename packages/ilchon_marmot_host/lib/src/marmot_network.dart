@@ -172,6 +172,7 @@ final class MarmotNetwork implements MessagingNetwork {
   int _storageFailures = 0;
   int _committedSteps = 0;
   int _dbBytes = 0;
+  bool _exportOwed = false;
   StreamSubscription<RelaySignal>? _relaySub;
   StreamSubscription<LifecycleSignal>? _lifeSub;
   Future<void> Function(InboundMessage)? _consumer;
@@ -247,6 +248,8 @@ final class MarmotNetwork implements MessagingNetwork {
     final encoded = jsonEncode(input);
     final output = FacadeBoundary.parseOutput(method, await engine.call(method, encoded));
     if (!output.ok) {
+      // A facade call can mutate persisted engine state before returning an error without bumping revision.
+      _exportOwed = true;
       if (output.code == 'not_ready') _diagnose(HostDiagnostic.facadeNotReady);
       throw _FacadeFailure(output.code!);
     }
@@ -323,6 +326,7 @@ final class MarmotNetwork implements MessagingNetwork {
       }
     }
     _rows = rows;
+    _exportOwed = false;
     _refreshInviteRef();
   }
 
@@ -719,7 +723,7 @@ final class MarmotNetwork implements MessagingNetwork {
       final prevRevision = _meta['revision'] as int?;
       final nextRevision = pendingOpenRevision ?? await _call('state_revision') as int;
       if (export) step.meta['revision'] = nextRevision;
-      if (export && (_snapshot == null || _pendingPrevious != null || nextRevision != prevRevision)) {
+      if (export && (_snapshot == null || _pendingPrevious != null || _exportOwed || nextRevision != prevRevision)) {
         final bytes = await _call('export_state') as Uint8List;
         dbBytes = bytes.length;
         snapshot = await codec.compress(bytes);
@@ -793,6 +797,7 @@ final class MarmotNetwork implements MessagingNetwork {
       _dbBytes = dbBytes;
       _snapshotBytes = snapshot.length;
       _pendingPrevious = null;
+      _exportOwed = false;
     }
     if (export) {
       _storageFailures = 0;

@@ -22,7 +22,7 @@ final class _SheetRoute<T> extends RawDialogRoute<T> {
 
   @override
   Duration get reverseTransitionDuration =>
-      transitionDuration == Duration.zero ? Duration.zero : const Duration(milliseconds: 160);
+      transitionDuration == Duration.zero ? Duration.zero : IlchonMotion.durationBase * 0.8;
 }
 
 /// A bottom sheet layer. The barrier, a downward drag, Escape and the close button all end in [onClose];

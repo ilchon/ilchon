@@ -105,6 +105,7 @@ final _physicalDigits = <LogicalKeyboardKey, String>{
 };
 
 final class _IlchonPinPadState extends State<IlchonPinPad> with SingleTickerProviderStateMixin {
+  static const double _zero = 0;
   late final _shake = AnimationController(vsync: this, duration: IlchonMotion.durationShake);
 
   @override
@@ -176,7 +177,7 @@ final class _IlchonPinPadState extends State<IlchonPinPad> with SingleTickerProv
             final t = _shake.value;
             final dx = reduceMotion ? 0.0 : IlchonSpace.space8 * (1 - t) * math.sin(6 * math.pi * t);
             return Transform.translate(
-              offset: Offset(dx, 0),
+              offset: Offset(dx, _zero),
               child: _PinBoxes(length: widget.length, filled: filled, error: _shake.isAnimating),
             );
           },

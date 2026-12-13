@@ -38,7 +38,7 @@ final class ScreenPage<T> extends Page<T> {
     route = PageRouteBuilder<T>(
       settings: this,
       transitionDuration: reducedMotion ? Duration.zero : IlchonMotion.durationBase,
-      reverseTransitionDuration: reducedMotion ? Duration.zero : const Duration(milliseconds: 160),
+      reverseTransitionDuration: reducedMotion ? Duration.zero : IlchonMotion.durationBase * 0.8,
       pageBuilder: (context, animation, secondaryAnimation) {
         final page = route.settings as ScreenPage<T>;
         return Material(

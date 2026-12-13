@@ -94,6 +94,23 @@ void main() {
     expect(await r.fresh().start(lockHeld: true), const Err<void, NetFailure>(NetFailure.storageCorrupt));
   });
 
+  test('failed facade call forces snapshot export on next commit even when revision stays unchanged', () async {
+    await r.start();
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    r.factory.calls.clear();
+    r.factory.errors['ingest'] = ['bad_input'];
+    final sub = groupSubscription(relay);
+    // Simulate an engine call that mutates MLS state (epoch 1 -> 9) before returning Err without bumping revision.
+    r.factory.engines.last.rooms.first['epoch'] = 9;
+    groupEvent(sub, 777, 1000);
+    await r.settle();
+    expect(r.factory.calls.where((c) => c.$1 == 'export_state'), hasLength(1));
+    await r.network.stop();
+    await r.fresh().start(lockHeld: true);
+    expect(r.factory.engines.last.rooms.first['epoch'], 9);
+  });
+
   test('storage upgrade preserves the pre-migration compressed snapshot as state.prev', () async {
     await r.start();
     await send(r);
