@@ -278,15 +278,13 @@ export class Profile {
   }
   async nameContact(name: string) {
     await this.evidence('연결성공');
-    if (this.isWebKit) {
-      const edit = Profile.nameEditing.then(() => this.inputContactNameByKeyboard(name));
-      Profile.nameEditing = edit.catch(() => {});
-      await edit;
-    } else {
-      await this.input('이 사람을 뭐라고 부를까요?', name);
-    }
-    await this.button('저장하고 닫기').click();
-    await expect(this.button('조건')).toBeVisible();
+    const edit = Profile.nameEditing.then(async () => {
+      await this.inputContactNameByKeyboard(name);
+      await this.button('저장하고 닫기').click();
+      await expect(this.button('조건')).toBeVisible();
+    });
+    Profile.nameEditing = edit.catch(() => {});
+    await edit;
     await this.evidence('일촌등록');
   }
   private async inputContactNameByKeyboard(name: string) {
