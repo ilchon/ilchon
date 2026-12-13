@@ -36,6 +36,8 @@ final class _UnlockView extends StatefulWidget {
 final class _UnlockViewState extends State<_UnlockView> {
   static const _pinLength = 6;
   String _pin = '';
+  bool _submitting = false;
+  int _errorEpoch = 0;
 
   @override
   void dispose() {
@@ -55,14 +57,28 @@ final class _UnlockViewState extends State<_UnlockView> {
   }
 
   Future<void> _enterDigit(String digit, UnlockViewModel model) async {
-    if (model.blocked || _pin.length >= _pinLength) return;
+    if (model.blocked || _submitting || _pin.length >= _pinLength) return;
     final entered = _pin + digit;
     if (entered.length < _pinLength) {
       setState(() => _pin = entered);
       return;
     }
-    setState(() => _pin = '');
-    await model.submit(entered);
+    setState(() {
+      _pin = '';
+      _submitting = true;
+    });
+    var ok = false;
+    try {
+      ok = await model.submit(entered);
+    } finally {
+      if (mounted && !ok) {
+        setState(() {
+          _submitting = false;
+          _pin = '';
+          _errorEpoch++;
+        });
+      }
+    }
   }
 
   Future<void> _reset(BuildContext context, UnlockViewModel model) async {
@@ -109,8 +125,11 @@ final class _UnlockViewState extends State<_UnlockView> {
                       subtitle: l10n.pinUnlockPrompt,
                       pin: _pin,
                       length: _pinLength,
-                      enabled: !model.blocked,
-                      busy: model.busy,
+                      enabled: model.waitLeft == null,
+                      filledCount: _submitting ? _pinLength : null,
+                      busy: model.busy || _submitting,
+                      busyLabel: _submitting ? l10n.pinUnlockChecking : null,
+                      errorEpoch: _errorEpoch,
                       errorText: _error(l10n, model),
                       deleteLabel: l10n.pinKeypadDelete,
                       clearLabel: l10n.pinKeypadClear,
@@ -126,7 +145,7 @@ final class _UnlockViewState extends State<_UnlockView> {
                         variant: IlchonButtonVariant.text,
                         destructive: true,
                         expand: false,
-                        onPressed: model.busy ? null : () => _reset(context, model),
+                        onPressed: model.busy || _submitting ? null : () => _reset(context, model),
                       ),
                     ),
                   ),

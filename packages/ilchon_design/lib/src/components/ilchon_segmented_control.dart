@@ -61,10 +61,11 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
                       button: true,
                       selected: segment.value == selected,
                       label: segment.label,
+                      onTap: () => onChanged(segment.value),
                       child: ExcludeSemantics(
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTap: () => onChanged(segment.value),
+                          onTapDown: (_) => onChanged(segment.value),
                           child: SizedBox(
                             height: IlchonSize.controlMd - IlchonSpace.space4,
                             child: Center(

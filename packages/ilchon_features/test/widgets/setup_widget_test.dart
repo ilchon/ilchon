@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/l10n/generated/app_localizations.dart';
+import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:provider/provider.dart';
 
 import '../setup/setup_harness.dart';
@@ -34,6 +37,31 @@ final class _CoverDelegate extends RouterDelegate<Object> with ChangeNotifier {
   Future<bool> popRoute() async => false;
 }
 
+final class _DelayedVault implements ProfileVault {
+  _DelayedVault(this.inner);
+
+  final ProfileVault inner;
+  final resume = Completer<void>();
+
+  @override
+  Future<VaultStatus?> status() => inner.status();
+
+  @override
+  Future<VaultSession> create(String pin, {required List<KvOp> initial}) async {
+    await resume.future;
+    return inner.create(pin, initial: initial);
+  }
+
+  @override
+  Future<VaultSession> unlock(String pin) async {
+    await resume.future;
+    return inner.unlock(pin);
+  }
+
+  @override
+  Future<void> wipe() => inner.wipe();
+}
+
 /// Hosts one first-run screen in IlchonApp, with the flow, lock session and clock provided.
 /// [cover] puts it outside the router's Navigator, which refuses imperative routes such as dialogs.
 Future<void> _host(
@@ -41,10 +69,22 @@ Future<void> _host(
   SetupHarness h,
   Widget Function(NavDispatch dispatch) screen, {
   bool cover = false,
+  _DelayedVault? vault,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final lock = vault == null
+      ? h.lock
+      : await LockSession.open(
+          vault: vault,
+          clock: h.clock,
+          page: () => (hidden: false, focused: true, blurCovers: false),
+        );
+  final flow = vault == null || cover
+      ? h.flow
+      : (SetupFlow(entropy: SeededEntropy('setup'), derivation: h.derivation, lock: lock, clock: h.clock)
+          ..draftNewWords());
   final history = FakeHistory();
   final controller = NavController(history: history, activation: FakeActivation(), clock: h.clock)
     ..boot(serial: 0, token: null, place: const MemoPlace(), hasIdentity: true);
@@ -58,8 +98,8 @@ Future<void> _host(
   await tester.pumpWidget(
     MultiProvider(
       providers: [
-        Provider<SetupFlow>.value(value: h.flow),
-        Provider<LockSession>.value(value: h.lock),
+        Provider<SetupFlow>.value(value: flow),
+        Provider<LockSession>.value(value: lock),
         Provider<Clock>.value(value: h.clock),
       ],
       child: IlchonApp.router(
@@ -96,8 +136,20 @@ Future<void> _enterPin(WidgetTester tester, String pin) async {
     final key = find.descendant(of: pad, matching: find.text(digit));
     await tester.ensureVisible(key);
     await tester.tap(key);
-    await tester.pumpAndSettle();
+    await tester.pump();
   }
+}
+
+void _expectBoxes(WidgetTester tester, {required bool filled}) {
+  final pad = tester.widget<IlchonPinPad>(find.byType(IlchonPinPad));
+  expect(pad.pin, isEmpty);
+  expect(pad.busy, filled);
+  for (var index = 0; index < 6; index++) {
+    final box = find.byKey(ValueKey('ilchon-pin-box-$index'));
+    expect(box, findsOneWidget);
+    expect(find.descendant(of: box, matching: find.byType(DecoratedBox)), filled ? findsOneWidget : findsNothing);
+  }
+  expect(find.byType(IlchonSpinner), filled ? findsOneWidget : findsNothing);
 }
 
 void main() {
@@ -166,6 +218,36 @@ void main() {
       h.flow.draftNewWords();
       await _host(tester, h, (d) => SetupLockScreen(dispatch: d));
       return h;
+    }
+
+    for (final success in [true, false]) {
+      testWidgets('pending setup keeps confirmation filled until completion (success=$success)', (tester) async {
+        final h = await SetupHarness.open();
+        final vault = _DelayedVault(h.vault);
+        if (!success) h.vault.failNext(VaultFailure.identityExists);
+        await _host(tester, h, (d) => SetupLockScreen(dispatch: d), vault: vault);
+        await _enterPin(tester, goodPin);
+        await _enterPin(tester, goodPin);
+
+        expect(h.events, isEmpty);
+        expect(find.text(_l10n.pinSetupStep1Title), findsNothing);
+        expect(find.text(_l10n.pinSetupStep2Title), findsOneWidget);
+        expect(find.text(_l10n.pinStepProgress(2)), findsOneWidget);
+        expect(find.byTooltip(_l10n.lockBack), findsNothing);
+        expect(find.text(_l10n.pinSetupSaving), findsOneWidget);
+        _expectBoxes(tester, filled: true);
+
+        vault.resume.complete();
+        await tester.pump();
+        await tester.pump(IlchonMotion.durationBase);
+        _expectBoxes(tester, filled: success);
+        expect(find.text(_l10n.pinSetupStep1Title), success ? findsNothing : findsOneWidget);
+        if (success) {
+          expect(h.events, [const SetupDone()]);
+        } else {
+          expect(find.text(_l10n.lockErrIdentityExists), findsOneWidget);
+        }
+      });
     }
 
     testWidgets('PIN mismatch returns to the first step with an empty keypad', (tester) async {
@@ -251,6 +333,26 @@ void main() {
       h.lock.lock();
       await _host(tester, h, (_) => const UnlockScreen(), cover: true);
       return h;
+    }
+
+    for (final success in [true, false]) {
+      testWidgets('pending unlock keeps all boxes filled until completion (success=$success)', (tester) async {
+        final h = await SetupHarness.open();
+        await h.lock.create(goodPin, initial: const []);
+        h.lock.lock();
+        final vault = _DelayedVault(h.vault);
+        await _host(tester, h, (_) => const UnlockScreen(), cover: true, vault: vault);
+        await _enterPin(tester, success ? goodPin : otherPin);
+        expect(find.text(_l10n.pinUnlockChecking), findsOneWidget);
+        _expectBoxes(tester, filled: true);
+        expect(tester.widget<IlchonButton>(find.widgetWithText(IlchonButton, _l10n.pinForgotLink)).onPressed, isNull);
+
+        vault.resume.complete();
+        await tester.pump();
+        await tester.pump(IlchonMotion.durationBase);
+        _expectBoxes(tester, filled: success);
+        expect(find.text(_l10n.lockErrWrongPin), success ? findsNothing : findsOneWidget);
+      });
     }
 
     testWidgets('a wrong PIN shows the notice and the right one opens the vault', (tester) async {

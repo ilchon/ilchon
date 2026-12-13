@@ -53,6 +53,10 @@ void main() {
       await tester.tap(find.byType(IlchonButton), warnIfMissed: false);
       expect(taps, 0);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      final button = tester.widget<FilledButton>(find.byType(FilledButton));
+      expect(button.style!.backgroundColor!.resolve({WidgetState.disabled}), IlchonColors.primary);
+      final opacity = find.ancestor(of: find.byType(FilledButton), matching: find.byType(Opacity));
+      expect(tester.widget<Opacity>(opacity.first).opacity, 0.8);
       expect(find.bySemanticsLabel('확인'), findsOneWidget);
       handle.dispose();
     });
@@ -526,6 +530,8 @@ void main() {
       VoidCallback? onClear,
       bool enabled = true,
       bool busy = false,
+      String? busyLabel,
+      int errorEpoch = 0,
       String? errorText,
     }) => IlchonPinPad(
       title: 'PIN을 입력해 주세요',
@@ -535,6 +541,8 @@ void main() {
       onClear: onClear,
       enabled: enabled,
       busy: busy,
+      busyLabel: busyLabel,
+      errorEpoch: errorEpoch,
       errorText: errorText,
     );
 
@@ -569,6 +577,63 @@ void main() {
       await tester.tap(find.text('전체 지우기'));
       expect(clears, 1);
       handle.dispose();
+    });
+
+    testWidgets('a key responds once on pointer down without waiting for release', (tester) async {
+      final digits = <String>[];
+      await tester.pumpWidget(themed(pad(onDigit: digits.add)));
+      expect(
+        find.descendant(of: find.byType(IlchonPinPad), matching: find.byType(SingleChildScrollView)),
+        findsNothing,
+      );
+      final key = find.text('7');
+      final scale = find.ancestor(of: key, matching: find.byType(AnimatedScale));
+      final press = await tester.startGesture(tester.getCenter(key));
+      expect(digits, ['7']);
+      await tester.pump();
+      expect(tester.widget<AnimatedScale>(scale).scale, 0.97);
+      expect(tester.widget<AnimatedScale>(scale).duration, Duration.zero);
+      await press.up();
+      await tester.pump();
+      expect(tester.widget<AnimatedScale>(scale).duration, IlchonMotion.durationPress);
+      expect(digits, ['7']);
+    });
+
+    testWidgets('dragging a short pad scrolls without entering a digit', (tester) async {
+      final digits = <String>[];
+      await tester.pumpWidget(themed(SizedBox(height: 320, child: pad(onDigit: digits.add))));
+      final key = find.text('1');
+      final before = tester.getTopLeft(key);
+      await tester.drag(key, const Offset(0, -80));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(key).dy, lessThan(before.dy));
+      expect(digits, isEmpty);
+      await tester.tap(key);
+      expect(digits, ['1']);
+    });
+
+    testWidgets('repeated failures shake the boxes and reduced motion only marks the border', (tester) async {
+      final box = find.byKey(const ValueKey('ilchon-pin-box-0'));
+      Color border() => ((tester.widget<DecoratedBox>(box).decoration as BoxDecoration).border! as Border).top.color;
+      await tester.pumpWidget(themed(MediaQuery(data: const MediaQueryData(), child: pad())));
+      final before = tester.getTopLeft(box);
+      for (final epoch in [1, 2, 3]) {
+        final reduce = epoch == 3;
+        await tester.pumpWidget(
+          themed(
+            MediaQuery(
+              data: MediaQueryData(disableAnimations: reduce),
+              child: pad(errorEpoch: epoch),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(border(), IlchonColors.danger);
+        expect(tester.getTopLeft(box).dx, reduce ? before.dx : greaterThan(before.dx));
+        await tester.pump(IlchonMotion.durationShake);
+        expect(tester.getTopLeft(box), before);
+        expect(border(), isNot(IlchonColors.danger));
+      }
     });
 
     testWidgets('physical digit and Backspace keys reach the callbacks', (tester) async {
@@ -608,6 +673,9 @@ void main() {
       final before = tester.getTopLeft(find.text('1'));
       await tester.pumpWidget(themed(pad(errorText: 'PIN이 맞지 않아요')));
       expect(find.text('PIN이 맞지 않아요'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('1')), before);
+      await tester.pumpWidget(themed(pad(busy: true, busyLabel: '확인 중')));
+      expect(find.byType(IlchonSpinner), findsOneWidget);
       expect(tester.getTopLeft(find.text('1')), before);
     });
 
@@ -695,7 +763,11 @@ void main() {
             brightness: brightness,
           ),
         );
-        await tester.tap(find.bySemanticsLabel('항목 선택'));
+        final press = await tester.startGesture(tester.getCenter(find.bySemanticsLabel('항목 선택')));
+        await tester.pump();
+        expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 0.97);
+        expect(taps, 0);
+        await press.up();
         await tester.pumpAndSettle();
         expect(taps, 1, reason: '$brightness');
         expect(tester.takeException(), isNull);

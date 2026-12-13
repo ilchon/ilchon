@@ -440,6 +440,8 @@ final class _LockViewState extends State<_LockView> {
   String _pin = '';
   SetupLockProblem? _lastReportedProblem;
   bool _confirmingLeave = false;
+  bool _submitting = false;
+  int _errorEpoch = 0;
 
   @override
   void dispose() {
@@ -459,7 +461,7 @@ final class _LockViewState extends State<_LockView> {
   /// On the first step going back drops the words, so the person confirms first; on the second step
   /// it only restarts the PIN.
   void _handleBack(SetupLockViewModel model) {
-    if (model.busy) return;
+    if (model.busy || _submitting) return;
     if (_step == 1) {
       setState(() => _confirmingLeave = true);
       return;
@@ -480,7 +482,7 @@ final class _LockViewState extends State<_LockView> {
   }
 
   Future<void> _enterDigit(String digit, SetupLockViewModel model) async {
-    if (model.busy || _confirmingLeave || _pin.length >= _pinLength) return;
+    if (model.busy || _submitting || _confirmingLeave || _pin.length >= _pinLength) return;
     final entered = _pin + digit;
     if (entered.length < _pinLength) {
       setState(() => _pin = entered);
@@ -491,6 +493,7 @@ final class _LockViewState extends State<_LockView> {
         setState(() {
           _pin = '';
           _lastReportedProblem = SetupLockProblem.weakPin;
+          _errorEpoch++;
         });
         return;
       }
@@ -507,10 +510,24 @@ final class _LockViewState extends State<_LockView> {
     setState(() {
       _firstPin = '';
       _pin = '';
-      _step = 1;
+      _submitting = true;
     });
-    final saved = await model.submit(first, entered);
-    if (mounted && !saved) setState(() => _lastReportedProblem = model.problem);
+    var saved = false;
+    try {
+      saved = await model.submit(first, entered);
+    } finally {
+      // Keep confirmation visible until navigation removes this screen.
+      if (mounted && !saved) {
+        setState(() {
+          _submitting = false;
+          _step = 1;
+          _pin = '';
+          _firstPin = '';
+          _lastReportedProblem = model.problem ?? SetupLockProblem.generic;
+          _errorEpoch++;
+        });
+      }
+    }
   }
 
   @override
@@ -535,7 +552,7 @@ final class _LockViewState extends State<_LockView> {
                       child: IlchonAppBar(
                         title: l10n.lockChoosePin,
                         backLabel: l10n.lockBack,
-                        onBack: model.busy ? null : () => _handleBack(model),
+                        onBack: model.busy || _submitting ? null : () => _handleBack(model),
                       ),
                     ),
                     Expanded(
@@ -546,7 +563,10 @@ final class _LockViewState extends State<_LockView> {
                           subtitle: _step == 1 && _lastReportedProblem == null ? l10n.lockLockScope : null,
                           pin: _pin,
                           length: _pinLength,
-                          busy: model.busy,
+                          filledCount: _submitting ? _pinLength : null,
+                          busy: model.busy || _submitting,
+                          busyLabel: _submitting ? l10n.pinSetupSaving : null,
+                          errorEpoch: _errorEpoch,
                           errorText: _step == 1 ? _error(l10n) : null,
                           headerExtra: DecoratedBox(
                             decoration: BoxDecoration(

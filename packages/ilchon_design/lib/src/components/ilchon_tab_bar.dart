@@ -38,6 +38,8 @@ final class IlchonTabBar extends StatelessWidget {
                     selected: i == selectedIndex,
                     child: InkWell(
                       onTap: () => onSelected(i),
+                      splashFactory: NoSplash.splashFactory,
+                      overlayColor: WidgetStatePropertyAll(colors.pressedOverlay),
                       child: Center(
                         child: ExcludeSemantics(
                           child: Text(

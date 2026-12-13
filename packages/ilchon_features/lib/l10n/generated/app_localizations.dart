@@ -2203,6 +2203,12 @@ abstract class AppLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
+  /// **'안전하게 저장하고 있어요'**
+  String get pinSetupSaving;
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
   /// **'PIN 6자리를 입력해 주세요'**
   String get pinSetupStep1Title;
 
@@ -2217,6 +2223,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{step} / 2'**
   String pinStepProgress(int step);
+
+  /// 잠금, 키 만들기, 12단어
+  ///
+  /// In ko, this message translates to:
+  /// **'확인하고 있어요'**
+  String get pinUnlockChecking;
 
   /// 잠금, 키 만들기, 12단어
   ///
