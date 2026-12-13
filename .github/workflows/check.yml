@@ -34,7 +34,7 @@ jobs:
         timeout-minutes: 15
         working-directory: ${{ runner.temp }}
         env:
-          FACADE_REV: 370442a6ff0cb740237917147e12cda323470d75
+          FACADE_REV: 09fca4d6e3c77fb8fdbe6f4a59df9a9903942974
         run: |
           set -euo pipefail
           git init --quiet facade

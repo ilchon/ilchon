@@ -29,6 +29,7 @@ const _maxDurationMs = 0x4000000000000;
 // Browsers use a signed 32-bit millisecond delay for setTimeout.
 const _maxWakeDelayMs = 0x7fffffff;
 const _queuedIntentWakeMs = 400;
+const _retainedCommitRecheck = Duration(hours: 1);
 int _retryDelayMs(int tries) => (1000 * (1 << (tries - 1))).clamp(1000, 120000);
 const _terminalInputCodes = {'bad_input', 'duplicate', 'kp_gone', 'kp_expired', 'kp_incompatible', 'not_supported'};
 
@@ -149,6 +150,9 @@ final class MarmotNetwork implements MessagingNetwork {
   final _pending = <String, _Pending>{};
   final _retryAfter = <String, int>{};
   final _due = <String, int>{};
+  final _retainedCommitRecheckAt = <String, int>{};
+  bool _retainedCommitQueryRunning = false;
+  bool? _supportsRetainedCommits;
   final _subscriptions = <_RelaySubscriptionId, _Subscription>{};
   final _subscriptionFailures = <String, Set<String>>{};
   final _subscriptionRetryAt = <String, int>{};
@@ -427,6 +431,7 @@ final class MarmotNetwork implements MessagingNetwork {
       if (_running) return const Ok(null);
       _stopping = false;
       _generation++;
+      _supportsRetainedCommits = null;
       _deliveryFailed = false;
       try {
         await identity.waitUntilUnlocked();
@@ -540,6 +545,8 @@ final class MarmotNetwork implements MessagingNetwork {
     _wakeTimer = null;
     _wakeAt = null;
     _wakeQueued = false;
+    _retainedCommitQueryRunning = false;
+    _retainedCommitRecheckAt.clear();
     _storageRetry?.cancel();
     _storageRetry = null;
     for (final pending in _pending.values) {
@@ -1424,6 +1431,75 @@ final class MarmotNetwork implements MessagingNetwork {
     }
   }
 
+  Future<void> _scheduleRetainedCommits(int now, List<int> times) async {
+    if (_supportsRetainedCommits == false || _retainedCommitQueryRunning || _reloadRequired) return;
+    final List<JsonMap> commits;
+    try {
+      commits = _maps(await _call('retained_commits', {'now_ms': now}));
+    } on _FacadeFailure catch (e) {
+      // Earlier 1.1 builds use bad_input for an unknown function.
+      if (_supportsRetainedCommits != null || !{'bad_input', 'not_supported'}.contains(e.code)) rethrow;
+      _supportsRetainedCommits = false;
+      return;
+    }
+    _supportsRetainedCommits = true;
+    if (!_running || _stopping) return;
+    final retainedIds = commits.map((commit) => commit['event_id']).toSet();
+    _retainedCommitRecheckAt.removeWhere((id, _) => !retainedIds.contains(id));
+    final publishing = _obligations.map((obligation) => obligation['id']).toSet();
+    for (final commit in commits) {
+      final id = commit['event_id']! as String;
+      final relay = _allowedWriteRelay(commit['acknowledged_relay']! as String);
+      if (relay == null || !relays.isOpen(relay) || publishing.contains(id)) continue;
+      final checkAt = commit['check_at_ms']! as int;
+      final recheckAt = _retainedCommitRecheckAt[id] ?? checkAt;
+      final due = checkAt > recheckAt ? checkAt : recheckAt;
+      if (due > now) {
+        times.add(due);
+      } else {
+        _retainedCommitQueryRunning = true;
+        unawaited(_queryRetainedCommit(relay, id, _generation));
+        return;
+      }
+    }
+  }
+
+  Future<void> _queryRetainedCommit(String relay, String id, int generation) async {
+    // The relay can take up to the query timeout to send EOSE. Keep the host queue free.
+    var missing = false;
+    try {
+      final read = await _query(
+        [relay],
+        {
+          'ids': [id],
+        },
+      );
+      missing = read.completed && read.events.isEmpty;
+    } on Object {
+      // A failed read leaves the relay copy's presence unknown until the next check.
+    }
+    _background(() async {
+      if (generation != _generation || _reloadRequired) return;
+      _retainedCommitQueryRunning = false;
+      _retainedCommitRecheckAt[id] = _now + _retainedCommitRecheck.inMilliseconds;
+      if (missing && !await profileLock.verifyHeld()) {
+        _reloadRequired = true;
+        lifecycle.reload();
+        return;
+      }
+      if (_stopping) return;
+      try {
+        if (missing) {
+          final result =
+              await _step((s) => s.call('republish_same_bytes', {'event_id': id, 'now_ms': _now})) as JsonMap;
+          if (result['staged'] == true) await _flush();
+        }
+      } finally {
+        await _schedule();
+      }
+    });
+  }
+
   Future<void> _schedule() async {
     if (!_running || _stopping) return;
     // F26 changes are included in the next durable engine step.
@@ -1487,6 +1563,8 @@ final class MarmotNetwork implements MessagingNetwork {
     for (final first in _map('own_stable_since').values.cast<int>()) {
       if (first + 3600000 > _now) times.add(first + 3600000);
     }
+    await _scheduleRetainedCommits(plannedAt, times);
+    if (!_running || _stopping) return;
     final now = _now;
     _armWake(times.isEmpty ? null : now + (times.reduce((a, b) => a < b ? a : b) - now).clamp(0, _maxWakeDelayMs));
   }

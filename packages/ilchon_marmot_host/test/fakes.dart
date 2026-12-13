@@ -102,6 +102,7 @@ final class FakeFactory implements FacadeFactory {
   final quarantined = <String>[];
   final proofRestoration = <String, List<String>>{};
   final proofUnavailableRooms = <String>{};
+  final retainedCommits = <JsonMap>[];
   int? ingestsAtFirstSweep;
   bool generatePackageRequests = false;
   bool requireProof = false;
@@ -241,6 +242,10 @@ final class FakeEngine implements FacadeEngine {
             }
           }
           value = obligations;
+        case 'retained_commits':
+          value = owner.retainedCommits;
+        case 'republish_same_bytes':
+          value = <String, Object?>{'staged': false};
         case 'app_send':
           mutation = true;
           final n = state['next']! as int;
@@ -646,6 +651,8 @@ final class FakePool implements RelayPool, RelayReconnect {
   final subscriptions = <(String, String, JsonMap)>[];
   final unsubscriptions = <(String, String)>[];
   final reads = <RelayRead>[];
+  final idReads = <RelayRead>[];
+  final queries = <(List<String>, JsonMap)>[];
   Future<RelayRead>? pendingRead;
   final connections = <Set<String>>[];
   void Function(String, NostrEvent)? onPublish;
@@ -688,6 +695,8 @@ final class FakePool implements RelayPool, RelayReconnect {
   void unsubscribe(String r, String id) => unsubscriptions.add((r, id));
   @override
   Future<RelayRead> query(List<String> relays, JsonMap filter, {required Duration timeout}) async {
+    queries.add((List.of(relays), clone(filter)));
+    if (filter.containsKey('ids') && idReads.isNotEmpty) return idReads.removeAt(0);
     final pending = pendingRead;
     pendingRead = null;
     if (pending != null) return pending;

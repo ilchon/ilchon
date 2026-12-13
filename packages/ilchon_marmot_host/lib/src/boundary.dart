@@ -499,6 +499,9 @@ final _inputs = <String, _Check>{
     },
   ),
   'attempt_report': _shape({'obligation_id': _h32, 'target_index': _nat, 'outcome': _outcome, 'now_ms': _int}),
+  'retained_commits': _shape({}, {'now_ms': _int}),
+  'republish_same_bytes': _shape({'event_id': _h32, 'now_ms': _int}, {'targets': _list(_relay)}),
+  'peer_progress_seen': _shape({'room_id': _room, 'epoch': _nat}),
   'set_clock_ms': _shape({'ms': _int}),
   'app_published_ack': _shape({'event_ids': _list(_h32)}),
   'sign_complete': _shape({
@@ -535,6 +538,7 @@ final _outputs = <String, _Check>{
     'set_clock_ms',
     'app_published_ack',
     'commit_refusals_ack',
+    'peer_progress_seen',
   ])
     n: _null,
   'relay_lists_prepare': _shape({'sign_requests': _list(_sign), ..._mutation}),
@@ -596,6 +600,10 @@ final _outputs = <String, _Check>{
     ..._mutation,
   }),
   'obligations': _list(_obligation),
+  'retained_commits': _list(
+    _shape({'event_id': _h32, 'room_id': _room, 'acknowledged_relay': _relay, 'check_at_ms': _nat}),
+  ),
+  'republish_same_bytes': _shape({'staged': _bool}, {'obligations': _list(_obligation), ..._mutation}),
   'attempts_begin': _shape({
     'persist_required': _bool,
     'targets': _list(_shape({'index': _nat, 'status': _enum(_statuses), 'refused': _bool, 'held': _bool})),
