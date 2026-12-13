@@ -150,6 +150,14 @@ void reloadPage() {
   );
 }
 
+/// Marks the static HTML boot splash done after Flutter paints its first frame and removes it after its fade.
+void dismissBootSplash() {
+  final boot = web.document.getElementById('boot');
+  if (boot == null) return;
+  boot.setAttribute('data-done', '');
+  Timer(const Duration(milliseconds: 180), () => boot.remove());
+}
+
 Future<bool> openWalletLink(String uri, Clock clock) {
   const visibilityChange = web.EventStreamProvider<web.Event>('visibilitychange');
   return launchWallet(

@@ -120,4 +120,17 @@ void main() {
     expect(afterDispose1.type, 'password');
     expect(afterDispose2.type, 'password');
   });
+
+  test('dismissBootSplash marks #boot done immediately and removes it after the fade', () async {
+    final boot = web.document.createElement('div') as web.HTMLDivElement..id = 'boot';
+    addTearDown(() => boot.remove());
+    web.document.body!.appendChild(boot);
+
+    dismissBootSplash();
+    expect(boot.hasAttribute('data-done'), isTrue);
+    expect(web.document.getElementById('boot'), isNotNull);
+
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    expect(web.document.getElementById('boot'), isNull);
+  });
 }

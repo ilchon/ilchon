@@ -65,4 +65,22 @@ void main() {
       _checkWorker(File('$app/build/web/sw.js'));
     });
   }
+
+  test('every web entrypoint dismisses the boot splash on first frame', () {
+    final entrypoints =
+        Directory('$app/lib')
+            .listSync()
+            .whereType<File>()
+            .where((file) => file.uri.pathSegments.last.startsWith('main') && file.path.endsWith('.dart'))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    expect(entrypoints.length, greaterThanOrEqualTo(2));
+    for (final file in entrypoints) {
+      expect(
+        file.readAsStringSync(),
+        contains('onFirstFrame: dismissBootSplash'),
+        reason: '${file.path} must dismiss #boot on first frame',
+      );
+    }
+  });
 }
