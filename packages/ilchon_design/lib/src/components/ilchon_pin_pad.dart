@@ -145,16 +145,45 @@ final class _IlchonPinPadState extends State<IlchonPinPad> with SingleTickerProv
     final subtitle = widget.subtitle;
     final errorText = widget.errorText;
     final busyLabel = widget.busy ? widget.busyLabel : null;
+    final statusText = busyLabel ?? errorText;
+    final hasStatus = statusText != null && statusText.isNotEmpty;
     final filled = widget.filledCount ?? widget.pin.length;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final headerExtra = widget.headerExtra;
     final footer = widget.footer;
+
+    final statusSlot = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: IlchonSpace.space20),
+      child: hasStatus
+          ? Semantics(
+              container: true,
+              liveRegion: true,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (busyLabel != null) ...[
+                    const IlchonSpinner(size: IlchonSpace.space16),
+                    const SizedBox(width: IlchonSpace.space8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      statusText,
+                      textAlign: TextAlign.center,
+                      style: theme.text.body3.copyWith(color: busyLabel == null ? colors.dangerText : colors.textDim),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : const SizedBox.shrink(),
+    );
 
     final header = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
+          container: true,
           header: true,
           child: Text(
             widget.title,
@@ -183,28 +212,7 @@ final class _IlchonPinPadState extends State<IlchonPinPad> with SingleTickerProv
           },
         ),
         const SizedBox(height: IlchonSpace.space12),
-        Semantics(
-          liveRegion: true,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: IlchonSpace.space20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (busyLabel != null) ...[
-                  const IlchonSpinner(size: IlchonSpace.space16),
-                  const SizedBox(width: IlchonSpace.space8),
-                ],
-                Flexible(
-                  child: Text(
-                    busyLabel ?? errorText ?? '',
-                    textAlign: TextAlign.center,
-                    style: theme.text.body3.copyWith(color: busyLabel == null ? colors.dangerText : colors.textDim),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        statusSlot,
         if (headerExtra != null) ...[const SizedBox(height: IlchonSpace.space8), Center(child: headerExtra)],
       ],
     );
@@ -305,6 +313,7 @@ final class _PinBoxes extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = IlchonTheme.of(context).colors;
     return Semantics(
+      container: true,
       value: '$filled / $length',
       child: FittedBox(
         fit: BoxFit.scaleDown,

@@ -695,6 +695,32 @@ void main() {
         expect(find.descendant(of: find.byType(IlchonPinPad), matching: find.byType(EditableText)), findsNothing);
       }
     });
+
+    testWidgets('title stays an isolated header semantics node separate from subtitle, boxes and progress', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          themed(
+            IlchonPinPad(
+              title: 'PIN 6자리를 입력해 주세요',
+              subtitle: '잠금을 풀어야 일촌을 볼 수 있어요',
+              headerExtra: const Text('1 / 2'),
+              pin: '',
+              onDigit: (_) {},
+              onDelete: () {},
+            ),
+          ),
+        );
+
+        final node = tester.getSemantics(find.text('PIN 6자리를 입력해 주세요'));
+        expect(node, matchesSemantics(isHeader: true, label: 'PIN 6자리를 입력해 주세요'));
+        expect(find.bySemanticsLabel('PIN 6자리를 입력해 주세요'), findsOneWidget);
+      } finally {
+        handle.dispose();
+      }
+    });
   });
 
   group('light and dark themes', () {
