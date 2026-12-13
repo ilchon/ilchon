@@ -130,6 +130,41 @@ test('switches only the requesting profile to version 2 at the same origin', asy
   } finally { await run.close(); }
 });
 
+test('keeps each profile build on its own origin without cookies and closes both servers', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'ilchon-profile-build-'));
+  const v2 = await mkdtemp(path.join(tmpdir(), 'ilchon-profile-build-v2-'));
+  await writeFile(path.join(root, 'index.html'), 'version one');
+  await writeFile(path.join(v2, 'index.html'), 'version two');
+  await writeFile(path.join(root, 'sw.js'), '// worker one');
+  await writeFile(path.join(v2, 'sw.js'), '// worker two');
+  const run = await launch({ build: false, webRoot: root, webRootV2: v2, evidenceRoot: root, perProfileBuilds: true });
+  const a = run.deviceAURL;
+  const b = run.baseURL;
+  const select = (url, version) => fetch(`${url}/__e2e/build`, { method: 'POST', body: JSON.stringify({ version }) });
+  const content = async (url, file = '') => (await fetch(`${url}/${file}`)).text();
+  try {
+    assert.ok(a);
+    assert.notEqual(a, b);
+    assert.equal(await content(a), 'version one');
+    assert.equal(await content(b), 'version one');
+    assert.equal((await select(a, '2')).status, 200);
+    assert.equal(await content(a), 'version two');
+    assert.equal(await content(a, 'sw.js'), '// worker two');
+    assert.equal(await content(b), 'version one');
+    assert.equal(await content(b, 'sw.js'), '// worker one');
+    assert.equal((await select(b, '2')).status, 200);
+    assert.equal((await select(a, '1')).status, 200);
+    assert.equal(await content(a, 'sw.js'), '// worker one');
+    assert.equal(await content(b, 'sw.js'), '// worker two');
+    assert.equal((await select(b, 'missing')).status, 400);
+    assert.equal(await content(b, 'sw.js'), '// worker two');
+    assert.equal((await select(b, '1')).status, 200);
+    assert.equal(await content(b, 'sw.js'), '// worker one');
+  } finally { await run.close(); }
+  await assert.rejects(fetch(a));
+  await assert.rejects(fetch(b));
+});
+
 test('exposes accepted event identifiers for measurement without plaintext or signatures', async () => {
   const run = await fixture();
   const event = { id: 'c'.repeat(64), pubkey: 'd'.repeat(64), created_at: 1, kind: 30078, tags: [], content: 'must stay private', sig: 'must stay private' };

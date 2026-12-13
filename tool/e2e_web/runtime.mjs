@@ -77,6 +77,7 @@ export async function launch(options = {}) {
   const evidenceDir = path.resolve(options.evidenceRoot ?? process.env.E2E_EVIDENCE_ROOT ?? path.join(homedir(), 'e2e-evidence'), runId);
   const core = options.core ?? 'demo';
   if (!['demo', 'real'].includes(core)) throw new Error('E2E_CORE must be demo or real');
+  const perProfileBuilds = options.perProfileBuilds ?? (process.env.E2E_BROWSER === 'webkit');
   const buildKind = core === 'real' ? 'deploy' : options.buildKind ?? 'test';
   if (options.buildV2 && options.webRootV2) throw new Error('Choose E2E_BUILD_V2 or E2E_WEB_ROOT_V2, not both');
   if (options.buildSchemaV2 && core !== 'real') throw new Error('E2E_BUILD_SCHEMA_V2 requires real mode');
@@ -116,7 +117,7 @@ export async function launch(options = {}) {
   const build = (args, suffix = '') => {
     return command('bash', [path.join(repoRoot, 'tool/pinned.sh'), 'flutter', '--suppress-analytics', ...args], path.join(repoRoot, 'apps/ilchon_web'), path.join(evidenceDir, `flutter${suffix}-build.log`), buildEnv);
   };
-  let server;
+  const servers = [];
   let session;
   let closing;
   const sockets = new Set();
@@ -130,14 +131,63 @@ export async function launch(options = {}) {
   const close = () => {
     if (closing) return closing;
     closing = (async () => {
-      const counts = await relayStats();
-      await writeFile(path.join(evidenceDir, 'relay-events.json'), JSON.stringify({ measurement: 'distinct events accepted and retained by each test relay; excludes duplicate submissions and rejected events', relays: counts }, null, 2));
-      for (const socket of sockets) socket.destroy();
-      if (server) await new Promise(resolve => server.close(resolve));
-      await relay.close();
-      if (session) { session.cleanedUp = true; session.closedAt = new Date().toISOString(); await persist(); }
+      try {
+        const counts = await relayStats();
+        await writeFile(path.join(evidenceDir, 'relay-events.json'), JSON.stringify({ measurement: 'distinct events accepted and retained by each test relay; excludes duplicate submissions and rejected events', relays: counts }, null, 2));
+      } finally {
+        for (const socket of sockets) socket.destroy();
+        await Promise.all(servers.map(server => new Promise(resolve => server.close(resolve))));
+        await relay.close();
+        if (session) { session.cleanedUp = true; session.closedAt = new Date().toISOString(); await persist(); }
+      }
     })();
     return closing;
+  };
+  const openServer = async () => {
+    let selectedVersion = '1';
+    const server = http.createServer(async (req, res) => {
+      const json = (status, value) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)); };
+      if (req.url === '/__e2e/session') return json(200, session);
+      if (req.url === '/__e2e/stats') return json(200, await relayStats());
+      if (req.url === '/__e2e/events') return json(200, await relayEvents());
+      if (req.url === '/__e2e/build' && req.method === 'POST') {
+        try {
+          let body = '';
+          for await (const chunk of req) { body += chunk; if (body.length > 1024) throw new Error('too large'); }
+          const { version } = JSON.parse(body);
+          if (typeof version !== 'string' || !Object.hasOwn(versions, version)) return json(400, { error: 'Requested build is unavailable' });
+          // WebKit can request service worker updates without the build cookie.
+          if (perProfileBuilds) selectedVersion = version;
+          else res.setHeader('set-cookie', `e2e-build=${version}; Path=/; HttpOnly; SameSite=Strict`);
+          return json(200, { version });
+        } catch { return json(400, { error: 'Invalid build selection' }); }
+      }
+      if (req.url === '/__e2e/cleanup' && req.method === 'POST') {
+        json(200, { ok: true });
+        setImmediate(() => close().catch(error => { process.stderr.write(`${error}\n`); process.exitCode = 1; }));
+        return;
+      }
+      let pathname;
+      try { pathname = decodeURIComponent((req.url ?? '/').split('?')[0]); }
+      catch { res.writeHead(400); res.end(); return; }
+      const version = perProfileBuilds
+        ? selectedVersion
+        : /(?:^|;\s*)e2e-build=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '1';
+      const selectedRoot = versions[version] ?? webRoot;
+      const target = path.resolve(selectedRoot, `.${pathname === '/' ? '/index.html' : pathname}`);
+      if (!target.startsWith(`${selectedRoot}${path.sep}`)) { res.writeHead(403); res.end(); return; }
+      try {
+        const entry = await stat(target);
+        if (!entry.isFile()) throw new Error('not a file');
+        res.writeHead(200, { 'content-type': types[path.extname(target)] ?? 'application/octet-stream', 'cache-control': 'no-store', 'x-e2e-build': version });
+        if (req.method === 'HEAD') res.end();
+        else createReadStream(target).on('error', () => res.destroy()).pipe(res);
+      } catch { res.writeHead(404); res.end(); }
+    });
+    servers.push(server);
+    server.on('connection', socket => { sockets.add(socket); socket.once('close', () => sockets.delete(socket)); });
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+    return `http://127.0.0.1:${server.address().port}`;
   };
   try {
     const buildV1 = options.build !== false && !options.webRoot;
@@ -150,45 +200,9 @@ export async function launch(options = {}) {
     if (schemaV2Args) await build(schemaV2Args, '-schema-v2');
     if (channelResetArgs) await build(channelResetArgs, '-channel-reset');
     for (const root of Object.values(versions)) await stat(path.join(root, 'index.html'));
-    server = http.createServer(async (req, res) => {
-      const json = (status, value) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)); };
-      if (req.url === '/__e2e/session') return json(200, session);
-      if (req.url === '/__e2e/stats') return json(200, await relayStats());
-      if (req.url === '/__e2e/events') return json(200, await relayEvents());
-      if (req.url === '/__e2e/build' && req.method === 'POST') {
-        try {
-          let body = '';
-          for await (const chunk of req) { body += chunk; if (body.length > 1024) throw new Error('too large'); }
-          const { version } = JSON.parse(body);
-          if (!Object.hasOwn(versions, version)) return json(400, { error: 'Requested build is unavailable' });
-          res.setHeader('set-cookie', `e2e-build=${version}; Path=/; HttpOnly; SameSite=Strict`);
-          return json(200, { version });
-        } catch { return json(400, { error: 'Invalid build selection' }); }
-      }
-      if (req.url === '/__e2e/cleanup' && req.method === 'POST') {
-        json(200, { ok: true });
-        setImmediate(() => close().catch(error => { process.stderr.write(`${error}\n`); process.exitCode = 1; }));
-        return;
-      }
-      let pathname;
-      try { pathname = decodeURIComponent((req.url ?? '/').split('?')[0]); }
-      catch { res.writeHead(400); res.end(); return; }
-      const version = /(?:^|;\s*)e2e-build=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '1';
-      const selectedRoot = versions[version] ?? webRoot;
-      const target = path.resolve(selectedRoot, `.${pathname === '/' ? '/index.html' : pathname}`);
-      if (!target.startsWith(`${selectedRoot}${path.sep}`)) { res.writeHead(403); res.end(); return; }
-      try {
-        const entry = await stat(target);
-        if (!entry.isFile()) throw new Error('not a file');
-        res.writeHead(200, { 'content-type': types[path.extname(target)] ?? 'application/octet-stream', 'cache-control': 'no-store', 'x-e2e-build': version });
-        if (req.method === 'HEAD') res.end();
-        else createReadStream(target).on('error', () => res.destroy()).pipe(res);
-      } catch { res.writeHead(404); res.end(); }
-    });
-    server.on('connection', socket => { sockets.add(socket); socket.once('close', () => sockets.delete(socket)); });
-    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-    const baseURL = `http://127.0.0.1:${server.address().port}`;
-    session = { runId, baseURL, evidenceDir, webRoot, versions, core, buildKind, ports, relays, buildArgs, buildArgsV2: options.buildV2 ? buildArgsV2 : null, schemaV2Args, channelResetArgs, startedAt: new Date().toISOString(), cleanedUp: false,
+    const baseURL = await openServer();
+    const deviceAURL = perProfileBuilds ? await openServer() : undefined;
+    session = { runId, baseURL, deviceAURL, evidenceDir, webRoot, versions, core, buildKind, ports, relays, buildArgs, buildArgsV2: options.buildV2 ? buildArgsV2 : null, schemaV2Args, channelResetArgs, startedAt: new Date().toISOString(), cleanedUp: false,
       relayBuildInput: options.webRoot ? 'external build: must already use this session’s relays' : core === 'real' ? 'deployment build uses the session’s relays for MDK' : 'DemoCore never connects',
       browser: 'Browser plugin not available; Playwright',
     };

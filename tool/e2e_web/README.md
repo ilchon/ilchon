@@ -12,18 +12,21 @@ npx tsc -p tool/e2e_web/tsconfig.json
 
 기존 `@playwright/test`, `vite`, `tsx`와 Node 24 내장 HTTP/WebSocket을 사용한다. 기본 브라우저는 Chromium이다.
 
-## WebKit에서 첫 거래 확인
+## WebKit에서 첫 거래와 업데이트 확인
 
 Flutter 작업 공간의 의존성과 Playwright용 WebKit이 준비된 환경에서 저장소 루트에서 실행한다. `MDK_FACADE_DIST`는 빌드한 [통신 모듈](https://github.com/ilchon/ilchon-mdk-wasm)의 `release/`를 담은 디렉터리다.
 
 ```bash
 E2E_CORE=real E2E_BROWSER=webkit MDK_FACADE_DIST=../ilchon-mdk-wasm/dist \
   pnpm exec playwright test -c tool/e2e_web/playwright.config.ts --grep 'R1 '
+
+E2E_CORE=real E2E_BROWSER=webkit E2E_BUILD_V2=1 MDK_FACADE_DIST=../ilchon-mdk-wasm/dist \
+  pnpm exec playwright test -c tool/e2e_web/playwright.config.ts --grep 'R2 |R3 '
 ```
 
 R1은 두 프로필의 상호 등록, 매물 수신, 대화, 받을 곳의 금액과 복사한 주소, 양쪽 완료 표시를 확인한다. WebKit에서는 키보드 초점 순서로 이름 칸을 선택한다. 서비스 워커가 페이지를 제어한 뒤에도 같은 시험 시세가 적용되도록 지정된 시세 조회에만 고정 응답을 사용한다.
 
-WebKit 실행은 단계별 JSON을 기록하며 화면 캡처와 접근성 트리 본문을 남기지 않는다. Chromium의 개발자 도구 프로토콜을 쓰는 강제 종료와 사이트 데이터 초기화는 Chromium에서 별도로 확인한다. WebKit R1 결과만으로 실제 iPhone 설치와 카메라 동작을 판정할 수 없다.
+WebKit 실행은 단계별 JSON을 기록하며 화면 캡처와 접근성 트리 본문을 남기지 않는다. Chromium의 개발자 도구 프로토콜을 쓰는 강제 종료와 사이트 데이터 초기화는 Chromium에서 별도로 확인한다. 실제 iPhone 설치와 카메라 동작은 기기에서 확인한다.
 
 ## 실행과 증거
 
@@ -103,7 +106,9 @@ E2E_DEMO_PREFIX=1 npx playwright test -c tool/e2e_web/playwright.config.ts --wor
 
 `E2E_BUILD_V2=1`은 같은 코어를 `--build-number=2`로 다시 컴파일한다. 증거에 `build-v2`, `flutter-v2-build.log`, `session.json`의 `buildArgsV2`가 남는다. `E2E_WEB_ROOT_V2`와 동시에 지정하면 오류다.
 
-판 선택은 `/__e2e/build`가 발급하는 HttpOnly 시험 쿠키로 프로필마다 분리한다. 출처와 앱 저장소는 유지한다. R2는 A만, R3은 이어서 B도 갱신한다. 새 문서 응답과 서비스 워커의 활성 버전·해시가 바뀌는지 확인하고, 실제 연결용 QR에서 얻은 공개키의 해시와 일촌 수, 브라우저 저장소의 키 수, 저장소 지우기 호출 수를 비교한다. 금고 재료와 저장 레코드 값은 수집하지 않는다.
+Chromium의 `/__e2e/build`는 프로필별 HttpOnly 시험 쿠키를 발급한다. WebKit에서는 서비스 워커 갱신 요청에 쿠키가 빠질 수 있어 A와 B를 별도 포트에 두고 서버가 해당 출처의 판을 선택한다. `session.json`의 `deviceAURL`은 A, `baseURL`은 B의 주소다. 시험 시작마다 두 주소를 판 1로 초기화한다. 수동 세션으로 WebKit을 실행할 때도 서버를 띄우는 명령에 `E2E_BROWSER=webkit`을 지정한다.
+
+각 프로필은 갱신 전후 같은 출처와 앱 저장소를 사용한다. R2는 A만, R3은 이어서 B도 갱신한다. 새 문서 응답과 서비스 워커의 활성 버전·해시가 바뀌는지 확인하고, 실제 연결용 QR에서 얻은 공개키의 해시와 일촌 수, 브라우저 저장소의 키 수, 저장소 지우기 호출 수를 비교한다. 금고 재료와 저장 레코드 값은 수집하지 않는다.
 
 `E2E_BUILD_SCHEMA_V2=1`은 형식 2와 중단 관찰자를 포함한 별도 시험 진입점으로 빌드한다. R4는 A와 B를 차례로 옮겨 신원·일촌 및 암호화 저장 키를 확인한다. R5는 사본 저장 뒤, 새 값 저장 뒤, 사본 제거 직전의 각 경계에서 탭을 강제 종료하고 동일한 프로필의 잠금을 풀어 이전을 끝낸다. 배포 진입점은 공개 형식 1을 사용한다.
 
