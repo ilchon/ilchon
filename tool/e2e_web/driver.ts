@@ -1,6 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { RelayWire } from './wire.mjs';
 
 const tickerResponses: ReadonlyMap<string, object> = new Map<string, object>([
@@ -504,6 +505,20 @@ export class Profile {
       .getByRole('button', { name: '조건 올리기', exact: true })).toBeVisible();
   }
   async storageCounts() {
+    // WebKit can finish the unlock UI while the restored queue is still draining.
+    // Sample both sides independently, without using the expected count to decide when to stop.
+    let latest = await this.readStorageCounts();
+    if (!this.isWebKit) return latest;
+    let changedAt = performance.now();
+    await expect.poll(async () => {
+      const next = await this.readStorageCounts();
+      if (!isDeepStrictEqual(next.databases, latest.databases)) changedAt = performance.now();
+      latest = next;
+      return performance.now() - changedAt >= 3_000;
+    }, { intervals: [200], timeout: 15_000, message: 'IndexedDB counts must settle before comparison' }).toBe(true);
+    return latest;
+  }
+  private async readStorageCounts() {
     return this.page.evaluate(async () => {
       const databases: Record<string, Record<string, number>> = {};
       for (const descriptor of await indexedDB.databases()) {
