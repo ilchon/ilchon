@@ -720,19 +720,22 @@ final class MarmotNetwork implements MessagingNetwork {
     late int writeStarted;
     try {
       result = await action(step);
-      if (pendingOpenRevision == null) {
+      assert(export || opening || step.effects.isEmpty, 'export: false steps must not collect facade effects');
+      if (pendingOpenRevision == null && (export || opening)) {
         await step.finishEffects();
         await _refresh();
         step.linkQueued();
         step.cleanupOwn();
       }
-      final prevRevision = _meta['revision'] as int?;
-      final nextRevision = pendingOpenRevision ?? await _call('state_revision') as int;
-      if (export) step.meta['revision'] = nextRevision;
-      if (export && (_snapshot == null || _pendingPrevious != null || _exportOwed || nextRevision != prevRevision)) {
-        final bytes = await _call('export_state') as Uint8List;
-        dbBytes = bytes.length;
-        snapshot = await codec.compress(bytes);
+      if (export) {
+        final prevRevision = _meta['revision'] as int?;
+        final nextRevision = pendingOpenRevision ?? await _call('state_revision') as int;
+        step.meta['revision'] = nextRevision;
+        if (_snapshot == null || _pendingPrevious != null || _exportOwed || nextRevision != prevRevision) {
+          final bytes = await _call('export_state') as Uint8List;
+          dbBytes = bytes.length;
+          snapshot = await codec.compress(bytes);
+        }
       }
       token = entropy.bytes(16);
       final ops = <KvOp>[
@@ -1321,7 +1324,7 @@ final class MarmotNetwork implements MessagingNetwork {
       gaps?.remove(id.relay);
       if (gaps?.isEmpty == true) byRoom.remove(sub.room);
       if (complete) _saveRoomCatchup(s, sub.room);
-    });
+    }, export: false);
     if (complete) _pageCatchup.remove(sub.room);
     if (sub.until != null) _closeGroup(id);
     sub.caughtUp = true;
@@ -1695,6 +1698,7 @@ final class MarmotNetwork implements MessagingNetwork {
     _delivering = true;
     final generation = _generation;
     unawaited(() async {
+      final acknowledged = <MapEntry<String, JsonMap>>[];
       try {
         final effects = _of('fx').toList()..sort((a, b) => a.key.compareTo(b.key));
         for (final e in effects) {
@@ -1717,16 +1721,25 @@ final class MarmotNetwork implements MessagingNetwork {
               seq: seq == null ? 0 : int.tryParse(seq[1] as String) ?? 0,
             ),
           );
-          if (generation != _generation || !_running) break;
-          await _enqueue(
-            () => _step((s) async {
-              if (s.rows[e.key]?['id'] == e.value['id']) s.rows.remove(e.key);
-            }),
-          );
+          acknowledged.add(e);
         }
       } on Object {
         _deliveryFailed = true;
       } finally {
+        if (acknowledged.isNotEmpty && generation == _generation && _running && !_stopping) {
+          try {
+            await _enqueue(() async {
+              if (generation != _generation || !_running || _stopping) return;
+              await _step((s) async {
+                for (final e in acknowledged) {
+                  if (s.rows[e.key]?['id'] == e.value['id']) s.rows.remove(e.key);
+                }
+              }, export: false);
+            });
+          } on Object {
+            _deliveryFailed = true;
+          }
+        }
         _delivering = false;
         if (_running &&
             !_stopping &&

@@ -492,4 +492,90 @@ void main() {
       expect(r.factory.engines.last.obligations.single['targets'], live['targets']);
     });
   });
+
+  group('row-only step export and delivery batching', () {
+    Iterable<String> methods(String name) => r.factory.calls.map((c) => c.$1).where((m) => m == name);
+
+    test('delivering multiple effects removes them in one non-exporting step without facade calls', () async {
+      await r.start();
+      r.factory.injected['ingest'] = [delivered(70), delivered(71), delivered(72)];
+      r.pool.emit(RelayReceived(relay, 'group:ab', NostrEvent.fromJson(event(70))));
+      await r.settle();
+      expect(await r.kv.keys(prefix: 'mdk/fx/'), hasLength(3));
+
+      final engineState = r.factory.engines.last.state;
+      engineState['revision'] = (engineState['revision']! as int) + 1;
+      r.factory.calls.clear();
+      final writesBefore = r.kv.opLog.length;
+
+      final received = <String>[];
+      r.network.attachInbox((m) async => received.add(m.messageId));
+      await r.settle();
+
+      expect(received, [hexId(70), hexId(71), hexId(72)]);
+      expect(await r.kv.keys(prefix: 'mdk/fx/'), isEmpty);
+      expect(methods('export_state'), isEmpty);
+      expect(methods('state_revision'), isEmpty);
+      expect(methods('rooms'), isEmpty);
+      expect(methods('obligations'), isEmpty);
+
+      final fxDeletes = r.kv.opLog
+          .skip(writesBefore)
+          .where((ops) => ops.whereType<Del>().any((d) => d.key.startsWith('mdk/fx/')))
+          .toList();
+      expect(fxDeletes, hasLength(1));
+      expect(fxDeletes.single.whereType<Del>().where((d) => d.key.startsWith('mdk/fx/')), hasLength(3));
+    });
+
+    test('partial consumer failure deletes earlier acknowledged effects and keeps unacknowledged ones', () async {
+      await r.start();
+      r.factory.injected['ingest'] = [delivered(73), delivered(74)];
+      r.pool.emit(RelayReceived(relay, 'group:ab', NostrEvent.fromJson(event(73))));
+      await r.settle();
+      r.factory.calls.clear();
+
+      final seen = <String>[];
+      r.network.attachInbox((m) async {
+        if (m.messageId == hexId(74)) throw StateError('consumer_failure');
+        seen.add(m.messageId);
+      });
+      await r.settle();
+
+      expect(seen, [hexId(73)]);
+      final remaining = await r.kv.keys(prefix: 'mdk/fx/');
+      expect(remaining, hasLength(1));
+      expect((await r.json(remaining.single))['app_event_id'], hexId(74));
+      expect(methods('export_state'), isEmpty);
+
+      await r.network.stop();
+      r.fresh();
+      final replayed = <String>[];
+      r.network.attachInbox((m) async => replayed.add(m.messageId));
+      await r.network.start(lockHeld: true);
+      await r.settle();
+      expect(replayed, [hexId(74)]);
+      expect(await r.kv.keys(prefix: 'mdk/fx/'), isEmpty);
+    });
+
+    test('EOSE catchup commit skips export_state when revision advanced and next engine step still exports', () async {
+      await r.start();
+      r.pool.emit(const RelayOpened(relay));
+      r.pool.emit(const RelayOpened(relay2));
+      await r.settle();
+      final sub1 = groupSubscription(relay).$2;
+
+      final engineState = r.factory.engines.last.state;
+      engineState['revision'] = (engineState['revision']! as int) + 1;
+      r.factory.calls.clear();
+
+      r.pool.emit(RelayEose(relay, sub1));
+      await r.settle();
+      expect(methods('export_state'), isEmpty);
+
+      r.pool.emit(const RelayDisconnected(relay));
+      r.pool.emit(const RelayOpened(relay));
+      await r.settle();
+      expect(methods('export_state'), isNotEmpty);
+    });
+  });
 }
