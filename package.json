@@ -39,6 +39,7 @@
     "build:core-js:web": "CORE_JS_OUT=../apps/ilchon_web/web vite build --config core_js/vite.config.ts",
     "check:dart": "bash tool/check_dart.sh",
     "check:flutter": "bash tool/check_flutter.sh",
+    "check:web-build": "pnpm build:core-js:web && (cd apps/ilchon_web && bash ../../tool/pinned.sh flutter build web --release --wasm --no-pub --dart-define=ILCHON_BUILD=deploy) && bash tool/pinned.sh dart run tool/check_web_build.dart apps/ilchon_web/build/web",
     "check:lint": "biome ci --diagnostic-level=error .",
     "lint": "biome lint .",
     "format": "biome format --write .",
