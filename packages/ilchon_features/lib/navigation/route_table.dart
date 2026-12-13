@@ -31,6 +31,7 @@ enum LayerKind {
   scamCheckDialog,
   settings,
   themeSheet,
+  legalSheet,
 }
 
 /// What a layer may be opened on: another layer, a tab, or the bare root.
@@ -213,6 +214,7 @@ const List<LayerSpec> routeTable = [
       LayerParent(LayerKind.scamCheckDialog),
       LayerParent(LayerKind.settings),
       LayerParent(LayerKind.themeSheet),
+      LayerParent(LayerKind.legalSheet),
       ..._allTabs,
       RootParent(),
     ],
@@ -238,6 +240,14 @@ const List<LayerSpec> routeTable = [
   LayerSpec(
     kind: LayerKind.themeSheet,
     token: 'theme',
+    presentation: Presentation.sheet,
+    parents: _settingsParents,
+    restoreFrom: RestoreSource.none,
+    fallbackParent: FallbackParent.settings,
+  ),
+  LayerSpec(
+    kind: LayerKind.legalSheet,
+    token: 'legal',
     presentation: Presentation.sheet,
     parents: _settingsParents,
     restoreFrom: RestoreSource.none,

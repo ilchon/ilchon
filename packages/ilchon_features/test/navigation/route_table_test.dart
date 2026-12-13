@@ -70,6 +70,7 @@ void main() {
       LayerKind.setupLock: ('setup-lock', Presentation.screen, RestoreSource.none, FallbackParent.setupStart),
       LayerKind.settings: ('settings', Presentation.screen, RestoreSource.none, FallbackParent.memoTabOrBoard),
       LayerKind.themeSheet: ('theme', Presentation.sheet, RestoreSource.none, FallbackParent.settings),
+      LayerKind.legalSheet: ('legal', Presentation.sheet, RestoreSource.none, FallbackParent.settings),
     };
     for (final entry in expected.entries) {
       final row = _row(entry.key);
@@ -99,6 +100,7 @@ void main() {
       LayerKind.lnAddressSheet,
       LayerKind.wordsCheckSheet,
       LayerKind.themeSheet,
+      LayerKind.legalSheet,
     ]) {
       expect(parentsOf(kind), {LayerKind.settings, NavTab.settings}, reason: '$kind');
     }

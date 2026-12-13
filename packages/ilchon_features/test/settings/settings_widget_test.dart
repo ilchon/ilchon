@@ -6,6 +6,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/l10n/generated/app_localizations.dart';
+import 'package:ilchon_features/settings/legal_sheet.dart';
 import 'package:ilchon_features/settings/reset_dialog.dart';
 import 'package:ilchon_features/settings/settings_tab.dart';
 import 'package:ilchon_features/settings/theme_sheet.dart';
@@ -317,5 +318,26 @@ void main() {
     await tester.pumpWidget(const StartFailedApp(locale: _ko, failure: StartFailure.replaced));
     await tester.pumpAndSettle();
     expect(find.textContaining(_l10n.shellReplacedTitle), findsOneWidget);
+  });
+
+  testWidgets('settings opens the legal notice sheet and closing it emits Close', (tester) async {
+    final events = <NavEvent>[];
+    await _host(tester, _FakeCore(), SettingsTab(dispatch: events.add, copy: (_) async => true));
+    await tester.scrollUntilVisible(find.text(_l10n.settingsLegalRow), 300);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_l10n.settingsLegalRow));
+    expect(events, [const TapOpen(LayerKind.legalSheet)]);
+
+    final sheetEvents = <NavEvent>[];
+    await _host(tester, _FakeCore(), LegalNoticeSheet(dispatch: sheetEvents.add));
+    expect(find.text(_l10n.settingsLegalTitle), findsOneWidget);
+    expect(find.text(_l10n.settingsLegalDraftNote), findsOneWidget);
+    expect(find.text(_l10n.settingsLegalTermsHeading), findsOneWidget);
+    expect(find.text(_l10n.settingsLegalPrivacyHeading), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text(_l10n.uiClose), 300);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_l10n.uiClose));
+    expect(sheetEvents, [const Close(LayerKind.legalSheet)]);
   });
 }

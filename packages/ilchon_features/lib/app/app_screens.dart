@@ -12,6 +12,7 @@ import '../room/done_sheet.dart';
 import '../room/receive_sheet.dart';
 import '../room/room_screen.dart';
 import '../room/room_view_models.dart' show OpenLink;
+import '../settings/legal_sheet.dart';
 import '../settings/reset_dialog.dart';
 import '../settings/settings_tab.dart';
 import '../settings/theme_sheet.dart';
@@ -56,5 +57,6 @@ ScreenTable appScreens(NavDispatch dispatch, {OpenLink? openLink, QrCamera? qrCa
     LayerKind.settings: (context) =>
         SettingsTab(dispatch: dispatch, onBack: () => dispatch(const Close(LayerKind.settings))),
     LayerKind.themeSheet: (context) => ThemeSheet(dispatch: dispatch),
+    LayerKind.legalSheet: (context) => LegalNoticeSheet(dispatch: dispatch),
   },
 );

@@ -128,6 +128,7 @@ Future<void> _runIlchon(
     previewOverride: previewOverride,
     loadQrEncode: _loadQrEncode,
     themeController: themeController,
+    allowBrowserContinue: buildKind != BuildKind.deploy,
   );
   if (install == null) return;
   final app = await composeIlchon(

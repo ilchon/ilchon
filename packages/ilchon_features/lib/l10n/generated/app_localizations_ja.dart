@@ -1897,6 +1897,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLanguage => '言語';
 
   @override
+  String get settingsLegalDraftNote => '初期公開用の案内案です。正式な法的確認と規約は今後反映します。';
+
+  @override
+  String get settingsLegalPrivacyBody =>
+      '電話番号、口座番号、チャットや取引履歴は中央サーバーに収集・保存せず、この端末に暗号化して保存します。\nただし、メッセージや暗号化イルチョンバックアップの配信、相場取得のためにNostrリレー（中継サーバー）や相場APIへ接続する際、端末のIPアドレスが接続先に伝わる場合があり、暗号化イベントのルームID・サイズ・時刻はリレーから見えることがあります。\n初期化や削除の前に、必ず12個の単語を安全な場所に控えて保管してください。';
+
+  @override
+  String get settingsLegalPrivacyHeading => 'プライバシー案内';
+
+  @override
+  String get settingsLegalRow => '利用案内とプライバシー';
+
+  @override
+  String get settingsLegalTermsBody =>
+      'ilchonは、中央サーバー・仲介・エスクロー・資産保管なしでイルチョンと直接取引するためのツールです。\nビットコイン送金、銀行振込の確認、相手方の判断はすべてご自身の責任で行ってください。';
+
+  @override
+  String get settingsLegalTermsHeading => '取引と責任について';
+
+  @override
+  String get settingsLegalTitle => '利用案内とプライバシー';
+
+  @override
   String get settingsLimit1 => 'エスクローはありません。\n相手を信頼して取引する必要があります。';
 
   @override

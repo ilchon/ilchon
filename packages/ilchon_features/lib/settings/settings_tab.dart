@@ -207,6 +207,16 @@ final class _SettingsView extends StatelessWidget {
                         ),
                       ),
                       _Section(l10n.settingsSecAbout),
+                      IlchonButtonGroup(
+                        children: [
+                          IlchonGroupRow(
+                            title: l10n.settingsLegalRow,
+                            showChevron: true,
+                            onTap: () => dispatch(const TapOpen(LayerKind.legalSheet)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: IlchonSpace.space12),
                       IlchonCard(
                         color: colors.homeSurface,
                         child: Text(

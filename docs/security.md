@@ -84,6 +84,9 @@ ilchon hides what you say. It does not hide that you are talking, or when.
 - Someone who can use a copy of the browser's full profile and its stored device key can try to guess
   the 6-digit PIN offline. Waiting periods apply to attempts inside the app.
 - Auto-lock counts only time out of view: an app left open in front stays unlocked.
+- While backgrounded, the Android OS task switcher (Recents) can retain a snapshot of the last displayed
+  screen because web apps cannot enable OS-level screenshot blocking (`FLAG_SECURE`). On resume after the
+  auto-lock timeout, the app covers the view and displays the lock screen.
 - The number and size of stored records are visible. Some app preferences, such as the theme, and
   storage-format metadata are available before unlock.
 - The installed app requests persistent browser storage after profile setup. The browser can decline

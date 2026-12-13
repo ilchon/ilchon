@@ -1947,6 +1947,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguage => 'Language';
 
   @override
+  String get settingsLegalDraftNote => 'Draft notice for the first release. Formal legal review and terms will follow.';
+
+  @override
+  String get settingsLegalPrivacyBody =>
+      'We do not collect phone numbers, bank accounts, chats, or trade records on a central server; they stay encrypted on this device.\nHowever, your IP address may be visible to Nostr relays and price APIs when delivering messages, encrypted contact backups, or prices, and relays can see room IDs, sizes, and timestamps of encrypted events.\nAlways keep your 12 words somewhere safe before resetting the app or clearing browser data.';
+
+  @override
+  String get settingsLegalPrivacyHeading => 'Privacy notice';
+
+  @override
+  String get settingsLegalRow => 'Terms and privacy';
+
+  @override
+  String get settingsLegalTermsBody =>
+      'ilchon helps you trade directly with your contacts without a central server, broker, escrow, or custody.\nSending bitcoin, checking bank transfers, and trusting a counterparty are your own responsibility.';
+
+  @override
+  String get settingsLegalTermsHeading => 'Trading and responsibility';
+
+  @override
+  String get settingsLegalTitle => 'Terms and privacy';
+
+  @override
   String get settingsLimit1 => 'There is no escrow.\nYou are trusting the other person.';
 
   @override

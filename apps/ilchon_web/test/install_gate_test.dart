@@ -54,30 +54,35 @@ void _startDeploy() {
 }
 
 void main() {
-  testWidgets('deploy shows Android installation instructions and can continue in the browser', (tester) async {
+  testWidgets('deploy requires Android home-screen installation without a browser continue button', (tester) async {
     _openPage(tester, userAgent: 'Android');
     _startDeploy();
     await tester.pumpAndSettle();
 
     expect(find.text(_copy.shellInstallAndroidTitle), findsOneWidget);
     expect(find.text(_copy.installAndroidManual), findsOneWidget);
-    await tester.tap(find.text(_copy.installIosContinue));
-    await tester.pump();
-    await tester.pumpAndSettle();
-    expect(find.text(_copy.installAndroidManual), findsNothing);
-    expect(find.text(_copy.lockErrGeneric), findsOneWidget);
+    expect(find.text(_copy.installIosContinue), findsNothing);
+    expect(find.text(_copy.lockErrGeneric), findsNothing);
   });
 
-  testWidgets('deploy shows iOS instructions and ignores preview and test queries', (tester) async {
+  testWidgets('deploy requires iOS home-screen installation and ignores preview and test queries', (tester) async {
     _openPage(tester, userAgent: 'iPhone', query: {'gate': 'phoneOnly', 'ilchon_test': 'standalone,nolock'});
     _startDeploy();
     await tester.pumpAndSettle();
 
     expect(find.text(_copy.installIosStep2), findsOneWidget);
     expect(find.text(_copy.installGateTitle), findsNothing);
-    await tester.tap(find.text(_copy.installIosContinue));
-    await tester.pump();
+    expect(find.text(_copy.installIosContinue), findsNothing);
+    expect(find.text(_copy.lockErrGeneric), findsNothing);
+  });
+
+  testWidgets('deploy skips installation guidance for an installed Android app', (tester) async {
+    _openPage(tester, userAgent: 'Android', installed: true);
+    _startDeploy();
     await tester.pumpAndSettle();
+
+    expect(find.text(_copy.shellInstallAndroidTitle), findsNothing);
+    expect(find.text(_copy.lockErrGeneric), findsOneWidget);
   });
 
   testWidgets('deploy skips installation guidance for an installed app even with forcing queries', (tester) async {

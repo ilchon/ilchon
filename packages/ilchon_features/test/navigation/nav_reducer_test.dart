@@ -813,6 +813,7 @@ void main() {
   test('NAV-30 settings sheets and the confirm dialog open over the settings screen and close back to it', () {
     for (final (kind, token) in [
       (LayerKind.themeSheet, 'theme'),
+      (LayerKind.legalSheet, 'legal'),
       (LayerKind.wordsSheet, 'words'),
       (LayerKind.lockChangeSheet, 'lock-change'),
       (LayerKind.lnAddressSheet, 'ln-address'),

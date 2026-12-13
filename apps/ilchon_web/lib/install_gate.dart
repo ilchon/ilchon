@@ -36,6 +36,7 @@ Future<InstallState?> passInstallGate(
   bool Function(bool installed)? previewOverride,
   Future<QrEncode?> Function()? loadQrEncode,
   IlchonThemeController? themeController,
+  bool allowBrowserContinue = false,
 }) async {
   final state = resolveInstallState((
     displayMode: web.window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'browser',
@@ -55,7 +56,8 @@ Future<InstallState?> passInstallGate(
   };
   if (kind == null) return state;
 
-  final canContinue = kind == InstallScreenKind.iosAddToHome || kind == InstallScreenKind.androidInstall;
+  final canContinue =
+      allowBrowserContinue && (kind == InstallScreenKind.iosAddToHome || kind == InstallScreenKind.androidInstall);
   final continued = Completer<void>();
   void continueInBrowser() {
     if (!continued.isCompleted) continued.complete();

@@ -3544,6 +3544,48 @@ abstract class AppLocalizations {
   /// **'언어'**
   String get settingsLanguage;
 
+  /// 이용 안내 및 개인정보 시트 초안 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'첫 출시용 안내 초안이에요. 정식 법률 검토와 약관은 추후 반영할 예정이에요.'**
+  String get settingsLegalDraftNote;
+
+  /// 개인정보 처리 안내 본문
+  ///
+  /// In ko, this message translates to:
+  /// **'전화번호, 계좌번호, 대화와 거래 내역은 중앙 서버에 수집·저장하지 않고 이 기기에 암호화해 보관해요.\n다만 메시지와 일촌 백업 전달, 시세 조회를 위해 Nostr 중계 서버와 시세 API에 접속할 때 기기 IP가 해당 서버에 노출될 수 있고, 암호화된 이벤트의 방 식별자·크기·시각은 중계 서버가 볼 수 있어요.\n기기를 지우거나 초기화하기 전에 12단어를 반드시 안전한 곳에 적어 보관해 주세요.'**
+  String get settingsLegalPrivacyBody;
+
+  /// 개인정보 처리 안내 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'개인정보 처리 안내'**
+  String get settingsLegalPrivacyHeading;
+
+  /// 설정 앱 정보 항목
+  ///
+  /// In ko, this message translates to:
+  /// **'이용 안내 및 개인정보'**
+  String get settingsLegalRow;
+
+  /// 거래 및 책임 안내 본문
+  ///
+  /// In ko, this message translates to:
+  /// **'ilchon은 서버, 중개, 에스크로, 자산 보관 없이 일촌과 직접 거래하도록 돕는 도구예요.\n비트코인 전송, 원화 입금 확인, 거래 상대방 판단은 모두 본인 책임으로 진행해 주세요.'**
+  String get settingsLegalTermsBody;
+
+  /// 거래 및 책임 안내 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'거래와 책임 안내'**
+  String get settingsLegalTermsHeading;
+
+  /// 이용 안내 및 개인정보 시트 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'이용 안내 및 개인정보'**
+  String get settingsLegalTitle;
+
   /// 설정
   ///
   /// In ko, this message translates to:
