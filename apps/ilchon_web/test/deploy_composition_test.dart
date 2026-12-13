@@ -472,7 +472,8 @@ void main() {
       networkForIdentity: platform.networkFor,
       http: http,
     );
-    Map<Currency, double> shellPrices() => tester.widget<IlchonShell>(find.byType(IlchonShell)).rates.perBitcoin;
+    Map<Currency, double> shellPrices() =>
+        tester.widget<IlchonShell>(find.byType(IlchonShell)).ratesListenable!.value.perBitcoin;
 
     await tester.pumpWidget(await app());
     await platform.clock.advance(const Duration(minutes: 1));
@@ -485,6 +486,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(http.hosts, [_upbit, _binance]);
     expect(shellPrices(), {Currency.krw: 100000000, Currency.usd: 80000});
+
+    var shellBuilds = 0;
+    final previous = debugOnRebuildDirtyWidget;
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      if (element.widget is IlchonShell) shellBuilds++;
+      previous?.call(element, builtOnce);
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = previous);
 
     http.responses
       ..clear()
@@ -505,6 +514,7 @@ void main() {
     await platform.clock.advance(const Duration(milliseconds: 1));
     await tester.pumpAndSettle();
     expect(shellPrices(), isEmpty);
+    expect(shellBuilds, 0);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     final callsOnDispose = http.hosts.length;

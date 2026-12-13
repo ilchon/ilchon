@@ -56,6 +56,7 @@ final class IlchonShell extends StatefulWidget {
     this.qrEncode,
     this.online,
     this.rates = const ReferenceRates.none(),
+    this.ratesListenable,
     this.themeController,
     this.locale,
   });
@@ -81,6 +82,9 @@ final class IlchonShell extends StatefulWidget {
 
   /// The prices the request sheet turns an amount of money into satoshis with.
   final ReferenceRates rates;
+
+  /// When available, live prices take precedence over [rates].
+  final ValueListenable<ReferenceRates>? ratesListenable;
 
   /// The appearance the app draws in, which the settings screen changes. Null starts a light one owned by the shell.
   final IlchonThemeController? themeController;
@@ -117,7 +121,10 @@ final class _IlchonShellState extends State<IlchonShell> {
       Provider<SetupFlow>.value(value: widget.flow),
       Provider<LockSession>.value(value: widget.lock),
       Provider<Clock>.value(value: widget.clock),
-      Provider<ReferenceRates>.value(value: widget.rates),
+      if (widget.ratesListenable case final rates?)
+        ValueListenableProvider<ReferenceRates>.value(value: rates)
+      else
+        Provider<ReferenceRates>.value(value: widget.rates),
       Provider<RoomDrafts>(create: (_) => RoomDrafts()),
       ChangeNotifierProvider<PeerFocus>.value(value: _focus),
       ChangeNotifierProvider<IlchonThemeController>.value(value: _themeController),

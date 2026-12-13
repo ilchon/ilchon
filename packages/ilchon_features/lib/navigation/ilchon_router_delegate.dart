@@ -54,11 +54,7 @@ final class IlchonRouterDelegate extends RouterDelegate<String> with ChangeNotif
     final closeLabel = AppLocalizations.of(context)!.uiClose;
     final layers = state.layers;
     final pages = <Page<void>>[
-      ScreenPage<void>(
-        key: ValueKey('root-${state.tab.name}'),
-        closeLabel: closeLabel,
-        child: screens.root(context, state.tab),
-      ),
+      ScreenPage<void>(key: const ValueKey('root'), closeLabel: closeLabel, child: screens.root(context, state.tab)),
       for (var i = 0; i < layers.length; i++) _pageOf(context, layers[i], closeLabel, isTop: i == layers.length - 1),
     ];
     return ChangeNotifierProvider<NavController>.value(

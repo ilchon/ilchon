@@ -3,6 +3,8 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
+import '../board/board_tab.dart';
+import '../contacts/contacts_tab.dart';
 import '../contacts/contacts_view_models.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../navigation/nav_reducer.dart';
@@ -14,24 +16,47 @@ import 'peer_focus.dart';
 /// The home hub: the app name with the relay status, connect and settings actions,
 /// the offers and contacts switch, and the content of [tab] below.
 final class RootTabs extends StatelessWidget {
-  const RootTabs({super.key, required this.tab, required this.dispatch, required this.child});
+  const RootTabs({super.key, required this.tab, required this.dispatch, this.child});
 
   final NavTab tab;
   final NavDispatch dispatch;
-  final Widget child;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
     final core = context.read<IlchonCore?>();
     final focus = context.read<PeerFocus?>();
-    if (core == null || focus == null || tab == NavTab.settings) return _content(context);
+    if (core == null || focus == null || tab == NavTab.settings) {
+      return _content(context, child ?? const SizedBox.shrink());
+    }
     return ChangeNotifierProvider(
       create: (_) => ContactsViewModel(core: core, focus: focus, dispatch: dispatch),
-      builder: (context, _) => _content(context),
+      builder: (context, body) => _content(context, body!),
+      child:
+          child ??
+          IndexedStack(
+            sizing: StackFit.expand,
+            index: tab == NavTab.board ? 0 : 1,
+            children: [
+              _panel(NavTab.board, BoardTab(dispatch: dispatch)),
+              _panel(NavTab.contacts, ContactsTab(dispatch: dispatch)),
+            ],
+          ),
     );
   }
 
-  Widget _content(BuildContext context) {
+  Widget _panel(NavTab panel, Widget content) {
+    final active = tab == panel;
+    return TickerMode(
+      enabled: active,
+      child: ExcludeSemantics(
+        excluding: !active,
+        child: IgnorePointer(ignoring: !active, child: content),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, Widget body) {
     final unread = context.select<ContactsViewModel?, bool>((model) => model?.hasUnreadRooms ?? false);
     final l10n = AppLocalizations.of(context)!;
     final colors = IlchonTheme.of(context).colors;
@@ -69,7 +94,7 @@ final class RootTabs extends StatelessWidget {
                       onChanged: (next) => dispatch(TabSelect(next)),
                     ),
                   ),
-                Expanded(child: child),
+                Expanded(child: body),
               ],
             ),
           ),

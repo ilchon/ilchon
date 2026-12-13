@@ -113,7 +113,7 @@ Future<Widget> composeIlchon(
   _followRelockDelay(lock, shellCore);
   final shellScreens = screens?.call(dispatch, clock) ?? appScreens(dispatch);
   final reloading = reloadWhenVaultCloses(lock, reloadPage);
-  IlchonShell buildShell(ReferenceRates rates) => IlchonShell(
+  IlchonShell buildShell(ValueListenable<ReferenceRates>? rates) => IlchonShell(
     flow: flow,
     lock: lock,
     clock: clock,
@@ -122,12 +122,13 @@ Future<Widget> composeIlchon(
     history: history,
     reloading: reloading,
     core: shellCore,
-    rates: rates,
+    rates: demo?.rates ?? const ReferenceRates.none(),
+    ratesListenable: rates,
     qrEncode: ports.qrEncode,
     online: ports.online,
     themeController: themeController,
   );
-  if (core == null) return buildShell(demo!.rates);
+  if (core == null) return buildShell(null);
   final deployShell = _DeployShell(
     key: ObjectKey(core),
     core: core,
@@ -223,7 +224,7 @@ final class _DeployShell extends StatefulWidget {
   final IlchonThemeController? themeController;
   final HttpPort? http;
   final PushPort push;
-  final IlchonShell Function(ReferenceRates) buildShell;
+  final IlchonShell Function(ValueListenable<ReferenceRates>) buildShell;
 
   @override
   State<_DeployShell> createState() => _DeployShellState();
@@ -239,7 +240,7 @@ final class _DeployShellState extends State<_DeployShell> {
   final _expiryChecks = <Cancelable>{};
   Cancelable? _refreshTimer;
   var _book = RealCore.initialRates;
-  var _rates = const ReferenceRates.none();
+  final _rates = ValueNotifier<ReferenceRates>(const ReferenceRates.none());
   bool _failed = false;
 
   @override
@@ -334,7 +335,7 @@ final class _DeployShellState extends State<_DeployShell> {
 
   void _publish(Instant now) {
     final prices = _book.pricesAt(now);
-    if (!mapEquals(_rates.perBitcoin, prices)) setState(() => _rates = ReferenceRates(Map.unmodifiable(prices)));
+    if (!mapEquals(_rates.value.perBitcoin, prices)) _rates.value = ReferenceRates(Map.unmodifiable(prices));
   }
 
   void _cancelRates() {
@@ -357,6 +358,7 @@ final class _DeployShellState extends State<_DeployShell> {
     unawaited(_boot.cancel());
     if (_wakeups case final wakeups?) unawaited(wakeups.cancel());
     _cancelRates();
+    _rates.dispose();
     widget.lock.dispose();
     widget.controller.dispose();
     unawaited(widget.core.dispose());

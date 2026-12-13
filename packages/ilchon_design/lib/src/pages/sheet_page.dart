@@ -9,6 +9,22 @@ import 'ilchon_close_button.dart';
 /// Fling speed (logical pixels per second) from which a downward drag counts as closing the sheet.
 const double _dismissFlingVelocity = 700;
 
+// RawDialogRoute otherwise uses the opening duration in both directions.
+final class _SheetRoute<T> extends RawDialogRoute<T> {
+  _SheetRoute({
+    required super.settings,
+    required super.barrierColor,
+    required super.barrierLabel,
+    required super.transitionDuration,
+    required super.pageBuilder,
+    required super.transitionBuilder,
+  });
+
+  @override
+  Duration get reverseTransitionDuration =>
+      transitionDuration == Duration.zero ? Duration.zero : const Duration(milliseconds: 160);
+}
+
 /// A bottom sheet layer. The barrier, a downward drag, Escape and the close button all end in [onClose];
 /// the route never pops itself, so the browser history stays the single place that closes layers.
 final class SheetPage<T> extends Page<T> {
@@ -29,8 +45,9 @@ final class SheetPage<T> extends Page<T> {
   @override
   Route<T> createRoute(BuildContext context) {
     // The route outlives this page object, so content is read from the current page of the route.
-    late final RawDialogRoute<T> route;
-    route = RawDialogRoute<T>(
+    late final _SheetRoute<T> route;
+    Animation<Offset>? position;
+    route = _SheetRoute<T>(
       settings: this,
       barrierColor: IlchonTheme.of(context).colors.backdrop,
       barrierLabel: closeLabel,
@@ -88,10 +105,9 @@ final class SheetPage<T> extends Page<T> {
       transitionBuilder: (context, animation, secondaryAnimation, child) => MediaQuery.disableAnimationsOf(context)
           ? child
           : SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(_none, _fullHeight),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(parent: animation, curve: IlchonMotion.easingOut)),
+              position: position ??= Tween<Offset>(begin: const Offset(_none, _fullHeight), end: Offset.zero).animate(
+                CurvedAnimation(parent: animation, curve: IlchonMotion.easingOut, reverseCurve: IlchonMotion.easingIn),
+              ),
               child: child,
             ),
     );
