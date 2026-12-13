@@ -1,3 +1,6 @@
+@Tags(['host-unit'])
+library;
+
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_core/testing.dart';
 import 'package:ilchon_marmot_host/ilchon_marmot_host.dart';

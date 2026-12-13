@@ -1,4 +1,5 @@
 @TestOn('vm')
+@Tags(['host-unit'])
 library;
 
 import 'dart:convert';

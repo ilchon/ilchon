@@ -1,3 +1,6 @@
+@Tags(['host-unit'])
+library;
+
 import 'dart:async';
 import 'dart:convert';
 

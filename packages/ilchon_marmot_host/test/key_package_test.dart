@@ -1,3 +1,6 @@
+@Tags(['host-unit'])
+library;
+
 import 'dart:async';
 
 import 'package:ilchon_core/ilchon_core.dart';
