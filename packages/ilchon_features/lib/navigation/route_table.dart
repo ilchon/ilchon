@@ -214,7 +214,6 @@ const List<LayerSpec> routeTable = [
       LayerParent(LayerKind.scamCheckDialog),
       LayerParent(LayerKind.settings),
       LayerParent(LayerKind.themeSheet),
-      LayerParent(LayerKind.legalSheet),
       ..._allTabs,
       RootParent(),
     ],

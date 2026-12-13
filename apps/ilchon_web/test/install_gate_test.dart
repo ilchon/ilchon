@@ -102,4 +102,19 @@ void main() {
     expect(find.text(_copy.installIosStep2), findsOneWidget);
     expect(find.text(_copy.installAndroidManual), findsNothing);
   });
+
+  testWidgets('test keeps a browser continue button on non-installed mobile browsers', (tester) async {
+    _openPage(tester, userAgent: 'iPhone');
+    _setNavigatorProperty('locks', null);
+    unawaited(runIlchon(BuildKind.test));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_copy.installIosStep2), findsOneWidget);
+    expect(find.text(_copy.installIosContinue), findsOneWidget);
+    expect(find.text(_copy.lockErrGeneric), findsNothing);
+
+    await tester.tap(find.text(_copy.installIosContinue));
+    await tester.pumpAndSettle();
+    expect(find.text(_copy.lockErrGeneric), findsOneWidget);
+  });
 }

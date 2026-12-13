@@ -1909,7 +1909,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsLegalTermsBody =>
-      'ilchon은 서버, 중개, 에스크로, 자산 보관 없이 일촌과 직접 거래하도록 돕는 도구예요.\n비트코인 전송, 원화 입금 확인, 거래 상대방 판단은 모두 본인 책임으로 진행해 주세요.';
+      'ilchon은 중앙 서버, 중개, 에스크로, 자산 보관 없이 일촌과 직접 거래하도록 돕는 도구예요.\n비트코인 전송, 원화 입금 확인, 거래 상대방 판단은 모두 본인 책임으로 진행해 주세요.';
 
   @override
   String get settingsLegalTermsHeading => '거래와 책임 안내';
