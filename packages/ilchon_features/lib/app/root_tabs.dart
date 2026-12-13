@@ -32,27 +32,7 @@ final class RootTabs extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (_) => ContactsViewModel(core: core, focus: focus, dispatch: dispatch),
       builder: (context, body) => _content(context, body!),
-      child:
-          child ??
-          IndexedStack(
-            sizing: StackFit.expand,
-            index: tab == NavTab.board ? 0 : 1,
-            children: [
-              _panel(NavTab.board, BoardTab(dispatch: dispatch)),
-              _panel(NavTab.contacts, ContactsTab(dispatch: dispatch)),
-            ],
-          ),
-    );
-  }
-
-  Widget _panel(NavTab panel, Widget content) {
-    final active = tab == panel;
-    return TickerMode(
-      enabled: active,
-      child: ExcludeSemantics(
-        excluding: !active,
-        child: IgnorePointer(ignoring: !active, child: content),
-      ),
+      child: child ?? _TabStack(tab: tab, dispatch: dispatch),
     );
   }
 
@@ -99,6 +79,50 @@ final class RootTabs extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The offers and contacts panels. Contacts is mounted on its first visit and then kept alive.
+final class _TabStack extends StatefulWidget {
+  const _TabStack({required this.tab, required this.dispatch});
+
+  final NavTab tab;
+  final NavDispatch dispatch;
+
+  @override
+  State<_TabStack> createState() => _TabStackState();
+}
+
+final class _TabStackState extends State<_TabStack> {
+  late bool _contactsMounted = widget.tab == NavTab.contacts;
+
+  @override
+  void didUpdateWidget(_TabStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.tab == NavTab.contacts) _contactsMounted = true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IndexedStack(
+      sizing: StackFit.expand,
+      index: widget.tab == NavTab.board ? 0 : 1,
+      children: [
+        _panel(NavTab.board, BoardTab(dispatch: widget.dispatch)),
+        _panel(NavTab.contacts, _contactsMounted ? ContactsTab(dispatch: widget.dispatch) : const SizedBox.shrink()),
+      ],
+    );
+  }
+
+  Widget _panel(NavTab panel, Widget content) {
+    final active = widget.tab == panel;
+    return TickerMode(
+      enabled: active,
+      child: ExcludeSemantics(
+        excluding: !active,
+        child: IgnorePointer(ignoring: !active, child: content),
       ),
     );
   }

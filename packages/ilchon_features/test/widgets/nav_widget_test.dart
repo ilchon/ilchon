@@ -72,12 +72,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     final board = tester.element(find.byType(BoardTab));
-    final contacts = tester.element(find.byType(ContactsTab, skipOffstage: false));
     final model = board.read<ContactsViewModel>();
     final route = ModalRoute.of(board)!;
     final l10n = AppLocalizations.of(board)!;
     expect(route.settings, isA<ScreenPage<void>>());
     expect((route.settings as ScreenPage<void>).key, const ValueKey('root'));
+    expect(find.byType(ContactsTab, skipOffstage: false), findsNothing);
+    expect(find.text(l10n.boardZeroContactsTitle), findsOneWidget);
+    expect(find.text(l10n.contactsEmptyTitle, skipOffstage: false), findsNothing);
+
+    await tester.tap(find.text(l10n.homeTabContacts));
+    await tester.pump();
+    final contacts = tester.element(find.byType(ContactsTab));
 
     void checkPanel(Element active, Element hidden, String shown, String excluded) {
       expect(ModalRoute.of(active), same(route));
@@ -93,13 +99,11 @@ void main() {
       expect(find.semantics.byLabel(l10n.contactsConnect), findsNWidgets(2));
     }
 
-    checkPanel(board, contacts, l10n.boardZeroContactsTitle, l10n.contactsEmptyTitle);
-    await tester.tap(find.text(l10n.homeTabContacts));
-    await tester.pump();
     checkPanel(contacts, board, l10n.contactsEmptyTitle, l10n.boardZeroContactsTitle);
     await tester.tap(find.text(l10n.homeTabOffers));
     await tester.pump();
     checkPanel(board, contacts, l10n.boardZeroContactsTitle, l10n.contactsEmptyTitle);
+    expect(tester.element(find.byType(ContactsTab, skipOffstage: false)), same(contacts));
   });
 
   for (final reduced in [false, true]) {
