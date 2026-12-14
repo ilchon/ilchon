@@ -470,7 +470,7 @@ final class _ShowingState extends State<_Showing> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (_preview != null) _preview!,
+                    ?_preview,
                     IgnorePointer(
                       child: CustomPaint(
                         painter: _ScanReticlePainter(
