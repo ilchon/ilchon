@@ -297,6 +297,21 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('home header hides relay indicator when connected and shows connecting badge at zero', (tester) async {
+    final core = _FakeCore()..relays.set(2);
+    await _host(tester, core, RootTabs(tab: NavTab.board, dispatch: (_) {}, child: const SizedBox.expand()));
+    expect(find.text(_l10n.settingsRelayStatusConnecting), findsNothing);
+    expect(find.text(_l10n.settingsRelayStatusConnected), findsNothing);
+
+    core.relays.set(0);
+    await tester.pump();
+    expect(find.text(_l10n.settingsRelayStatusConnecting), findsOneWidget);
+
+    core.relays.set(1);
+    await tester.pump();
+    expect(find.text(_l10n.settingsRelayStatusConnecting), findsNothing);
+  });
+
   testWidgets('a received offer has an action that opens the room with an opening line ready', (tester) async {
     final core = _FakeCore()
       ..contactList.set([_contact(_alice, 'Alice'), _contact(_bob, 'Bob')])

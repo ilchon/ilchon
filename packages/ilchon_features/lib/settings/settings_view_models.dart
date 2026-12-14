@@ -22,22 +22,15 @@ Future<bool> copyToClipboard(String text) async {
 
 /// The settings tab: what it shows comes from the core, what the person taps goes to the router.
 final class SettingsViewModel extends ChangeNotifier {
-  SettingsViewModel({required this.core, required this._dispatch, required this._copy, this.lock});
+  SettingsViewModel({required this.core, required this._dispatch, required this._copy});
 
   final IlchonCore core;
   final NavDispatch _dispatch;
   final CopyText _copy;
 
-  /// Null when the app has no lock to close.
-  final LockSession? lock;
-
-  bool get canLock => lock != null;
-
   void openWords() => _dispatch(const TapOpen(LayerKind.wordsSheet));
 
   void askReset() => _dispatch(const TapOpen(LayerKind.confirmDialog));
-
-  void lockNow() => lock?.lock();
 
   /// Saves how long the app may stay out of sight before it locks again; false when saving failed.
   Future<bool> setRelockDelay(RelockDelay delay) async => await core.setRelockDelay(delay) is Ok;

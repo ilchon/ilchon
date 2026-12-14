@@ -149,13 +149,16 @@ final class _HomeAppBar extends StatelessWidget {
         child: Row(
           children: [
             IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: l10n.lockAppName, header: true),
-            if (core != null) ...[
-              const SizedBox(width: IlchonSpace.space12),
+            if (core != null)
               ViewStreamBuilder<int>(
                 stream: core.openRelays,
-                builder: (context, count) => _RelayDot(open: count > 0),
+                builder: (context, count) => count > 0
+                    ? const SizedBox.shrink()
+                    : const Padding(
+                        padding: EdgeInsets.only(left: IlchonSpace.space8),
+                        child: _RelayConnectingBadge(),
+                      ),
               ),
-            ],
             const Spacer(),
             _HomeAction(
               label: l10n.homeActionConnect,
@@ -174,22 +177,42 @@ final class _HomeAppBar extends StatelessWidget {
   }
 }
 
-/// A small dot: the success color while a relay is open, the warning color while none is.
-final class _RelayDot extends StatelessWidget {
-  const _RelayDot({required this.open});
-
-  final bool open;
+/// Shown beside the wordmark only while no relay is connected, so normal operation stays uncluttered.
+final class _RelayConnectingBadge extends StatelessWidget {
+  const _RelayConnectingBadge();
 
   @override
   Widget build(BuildContext context) {
     final l10n = IlchonLocalizations.of(context)!;
-    final colors = IlchonTheme.of(context).colors;
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
     return Semantics(
-      label: open ? l10n.settingsRelayStatusConnected : l10n.settingsRelayStatusConnecting,
-      child: SizedBox.square(
-        dimension: IlchonSize.statusDot,
+      liveRegion: true,
+      label: l10n.settingsRelayStatusConnecting,
+      child: ExcludeSemantics(
         child: DecoratedBox(
-          decoration: BoxDecoration(color: open ? colors.success : colors.warning, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: colors.warningSoft, borderRadius: BorderRadius.circular(IlchonRadius.pill)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space8, vertical: IlchonSpace.space4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: IlchonSize.statusDot,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: colors.warning, shape: BoxShape.circle),
+                  ),
+                ),
+                const SizedBox(width: IlchonSpace.space6),
+                Text(
+                  l10n.settingsRelayStatusConnecting,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.text.caption.copyWith(color: colors.warning, fontWeight: theme.typography.weightBold),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
