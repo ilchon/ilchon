@@ -63,3 +63,13 @@ dev_dependencies:
   lints: any
 $devDependencies
 ''';
+
+/// Runs `arch:nav` against fixture `nav_<name>.dart.txt` and asserts the reported lines match [lines].
+Future<void> expectNavViolations(String name, List<int> lines) async {
+  final fixture = 'nav_$name.dart';
+  final source = File('tool/test/fixtures/arch/$fixture.txt').readAsStringSync();
+  final path = 'packages/ilchon_features/lib/$fixture';
+  final violations = await violationsAfter({path: source}, resolve: true);
+  final hits = violations.where((v) => v.path == path && v.rule == 'arch:nav-$name');
+  expect(hits.map((v) => v.line).toSet(), unorderedEquals(lines));
+}
