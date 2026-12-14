@@ -753,9 +753,10 @@ test('exportBackupFile, openBackupFile and openBackupFileFor round-trip, authent
   assertFail(await api.openBackupFile('x'.repeat(200_001)), 'corrupt')
   assertFail(await api.openBackupFile(JSON.stringify({ ...parsed, format: 'other' })), 'corrupt')
   assertFail(await api.openBackupFile(JSON.stringify({ ...parsed, v: 2 })), 'corrupt')
+  const flippedSig = `${parsed.event.sig.slice(0, -1)}${parsed.event.sig.endsWith('0') ? '1' : '0'}`
   assertFail(
     await api.openBackupFile(
-      JSON.stringify({ ...parsed, event: { ...parsed.event, sig: `${parsed.event.sig.slice(0, -1)}0` } }),
+      JSON.stringify({ ...parsed, event: { ...parsed.event, sig: flippedSig } }),
     ),
     'corrupt',
   )
