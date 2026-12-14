@@ -937,6 +937,49 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('IlchonScope', () {
+    testWidgets('scopes theme and resolves locale inside a host MaterialApp without nesting another MaterialApp', (
+      tester,
+    ) async {
+      const supported = [Locale('ko'), Locale('en'), Locale('ja')];
+      IlchonTheme? capturedTheme;
+      Locale? capturedLocale;
+
+      Widget probe(Locale hostLocale, {Locale? scopeLocale, IlchonThemeMode mode = IlchonThemeMode.light}) =>
+          MaterialApp(
+            locale: hostLocale,
+            supportedLocales: const [Locale('es', 'ES'), Locale('en', 'US'), Locale('ko')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: IlchonScope(
+              localizationsDelegates: const [],
+              supportedLocales: supported,
+              locale: scopeLocale,
+              themeMode: mode,
+              child: Builder(
+                builder: (context) {
+                  capturedTheme = IlchonTheme.of(context);
+                  capturedLocale = Localizations.localeOf(context);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(probe(const Locale('es', 'ES'), mode: IlchonThemeMode.dark));
+      expect(find.byType(MaterialApp), findsOneWidget);
+      expect(capturedTheme?.colors.brightness, Brightness.dark);
+      expect(capturedTheme?.colors.bg, IlchonColors.darkBg);
+      expect(capturedLocale, const Locale('ko'));
+
+      await tester.pumpWidget(probe(const Locale('en', 'US')));
+      expect(capturedTheme?.colors.brightness, Brightness.light);
+      expect(capturedLocale, const Locale('en'));
+
+      await tester.pumpWidget(probe(const Locale('en', 'US'), scopeLocale: const Locale('ja')));
+      expect(capturedLocale, const Locale('ja'));
+    });
+  });
 }
 
 final class _LocaleProbeDelegate extends RouterDelegate<Object> with ChangeNotifier {

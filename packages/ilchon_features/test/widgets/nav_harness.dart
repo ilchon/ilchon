@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 
 /// Tests read the Korean copy; the test device is en-US by default.
@@ -106,8 +105,8 @@ final class NavHarness {
     routerDelegate: delegate,
     routeInformationParser: const IlchonRouteParser(),
     routeInformationProvider: history,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: IlchonLocalizations.localizationsDelegates,
+    supportedLocales: IlchonLocalizations.supportedLocales,
   );
 
   /// A user tap that opens [kind]: a fresh user activation, then the open request.

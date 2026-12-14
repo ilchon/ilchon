@@ -68,7 +68,7 @@ const Map<String, Set<String>> intPlaceholdersBySourceKey = {
   'settings.relockMin': {'n'},
 };
 
-/// Identifiers reserved by Dart or by Flutter's generated `AppLocalizations` class.
+/// Identifiers reserved by Dart or by Flutter's generated `IlchonLocalizations` class.
 const Set<String> _reservedArbKeys = {
   'localeName',
   'of',

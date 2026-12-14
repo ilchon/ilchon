@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
@@ -31,7 +31,7 @@ final class ThemeSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final controller = watchThemeController(context);

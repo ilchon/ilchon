@@ -3,7 +3,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 
 import '../../app/qr_encode.dart';
 import '../../connect/qr_view.dart';
-import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/generated/ilchon_localizations.dart';
 import '../../settings/settings_view_models.dart' show copyToClipboard;
 import '../../setup/setup_frame.dart';
 import '../../setup/setup_view_models.dart' show CopyText;
@@ -109,7 +109,7 @@ final class _InstallGuidanceScreenState extends State<InstallGuidanceScreen> {
   Widget build(BuildContext context) {
     final kind = widget.kind;
     final link = widget.link;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final dim = theme.text.body2.copyWith(color: theme.colors.textDim);
     final onContinue = widget.onContinue;

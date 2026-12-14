@@ -4,13 +4,12 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/connect/qr_view.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 
 /// Tests read the Korean copy; the test device is en-US by default.
 const _ko = Locale('ko');
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 
 Future<void> _phone(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);

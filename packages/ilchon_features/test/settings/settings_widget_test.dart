@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_features/settings/legal_sheet.dart';
 import 'package:ilchon_features/settings/reset_dialog.dart';
 import 'package:ilchon_features/settings/settings_tab.dart';
@@ -16,7 +15,7 @@ import 'package:provider/provider.dart';
 /// Tests read the Korean copy; the test device is en-US by default.
 const _ko = Locale('ko');
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 
 final class _Stream<T> implements ViewStream<T> {
   _Stream(this._value);
@@ -125,8 +124,8 @@ Future<void> _host(WidgetTester tester, _FakeCore core, Widget child, {IlchonThe
     locale: _ko,
     routerDelegate: _Delegate(child),
     routeInformationParser: const IlchonRouteParser(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: IlchonLocalizations.localizationsDelegates,
+    supportedLocales: IlchonLocalizations.supportedLocales,
   );
   await tester.pumpWidget(
     Provider<IlchonCore>.value(

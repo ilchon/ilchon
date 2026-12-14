@@ -6,7 +6,7 @@ import 'package:ilchon_core/ilchon_core.dart' show pinProblem;
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import 'setup_flow.dart';
 import 'setup_frame.dart';
 import 'setup_view_models.dart';
@@ -38,7 +38,7 @@ final class _StartView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.read<StartViewModel>();
     final theme = IlchonTheme.of(context);
     return SetupFrame(
@@ -148,7 +148,7 @@ final class _WordsView extends StatelessWidget {
   const _WordsView();
 
   Future<void> _copy(BuildContext context, SetupWordsViewModel model) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     await model.copy();
     final outcome = model.takeCopyOutcome();
     if (!context.mounted || outcome == null) return;
@@ -157,7 +157,7 @@ final class _WordsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<SetupWordsViewModel>();
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
@@ -286,7 +286,7 @@ final class _RestoreView extends StatelessWidget {
 
   final TextEditingController controller;
 
-  String? _error(AppLocalizations l10n, SetupRestoreViewModel model) => switch (model.problem) {
+  String? _error(IlchonLocalizations l10n, SetupRestoreViewModel model) => switch (model.problem) {
     null => null,
     UnknownWords(:final places) =>
       places.length == 1
@@ -302,7 +302,7 @@ final class _RestoreView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<SetupRestoreViewModel>();
     final theme = IlchonTheme.of(context);
     final backup = model.backup;
@@ -360,7 +360,7 @@ final class _BackupResult extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final (title, body, danger) = switch (state) {
       BackupSearching() => (l10n.setupRestoreSearching, l10n.setupRestoreSearchingBody, false),
@@ -450,7 +450,7 @@ final class _LockViewState extends State<_LockView> {
     super.dispose();
   }
 
-  String? _error(AppLocalizations l10n) => switch (_lastReportedProblem) {
+  String? _error(IlchonLocalizations l10n) => switch (_lastReportedProblem) {
     null => null,
     SetupLockProblem.mismatch => l10n.lockErrPinMismatch,
     SetupLockProblem.weakPin => l10n.lockErrWeakPin,
@@ -532,7 +532,7 @@ final class _LockViewState extends State<_LockView> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<SetupLockViewModel>();
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;

@@ -12,7 +12,7 @@ import '../app/peer_focus.dart';
 import '../app/qr_encode.dart';
 import '../board/board_parts.dart' show sideWord;
 import '../contacts/contact_parts.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/nav_controller.dart';
 import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
@@ -47,7 +47,7 @@ QrEncode? _qrEncode(BuildContext context) {
   }
 }
 
-String _failureText(AppLocalizations l10n, ConnectFailure reason) => switch (reason) {
+String _failureText(IlchonLocalizations l10n, ConnectFailure reason) => switch (reason) {
   ConnectFailure.expired => l10n.connectErrExpired,
   ConnectFailure.invalid => l10n.connectErrInvalid,
   ConnectFailure.self => l10n.connectErrSelf,
@@ -63,7 +63,7 @@ final class _ConnectView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<ConnectViewModel>();
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
@@ -310,7 +310,7 @@ final class _ShowingState extends State<_Showing> {
   }
 
   Future<void> _copy() async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     var ok = true;
     try {
       await Clipboard.setData(ClipboardData(text: widget.view.payload));
@@ -330,7 +330,7 @@ final class _ShowingState extends State<_Showing> {
   Future<void> _submit() async {
     final text = _paste.text;
     if (text.trim().isEmpty) {
-      showIlchonToast(context, AppLocalizations.of(context)!.connectPasteEmpty);
+      showIlchonToast(context, IlchonLocalizations.of(context)!.connectPasteEmpty);
       return;
     }
     _stopCamera();
@@ -338,7 +338,7 @@ final class _ShowingState extends State<_Showing> {
     await widget.model.submitPaste(text);
   }
 
-  Widget _cameraControls(AppLocalizations l10n, BuildContext context) {
+  Widget _cameraControls(IlchonLocalizations l10n, BuildContext context) {
     final theme = IlchonTheme.of(context);
     final phase = widget.camera == null ? _CameraPhase.unavailable : _cameraPhase;
     final active = phase == _CameraPhase.requesting || phase == _CameraPhase.scanning;
@@ -395,7 +395,7 @@ final class _ShowingState extends State<_Showing> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final view = widget.view;
@@ -496,7 +496,7 @@ final class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final contact = this.contact;
@@ -564,7 +564,7 @@ final class _NamedDoneState extends State<_NamedDone> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final model = widget.model;
     return _Notice(
@@ -613,14 +613,14 @@ final class _ShareOffer extends StatelessWidget {
   final ConnectViewModel model;
 
   Future<void> _set(BuildContext context, bool share) async {
-    final failed = AppLocalizations.of(context)!.contactsAudienceFailed;
+    final failed = IlchonLocalizations.of(context)!.contactsAudienceFailed;
     final ok = await model.setShareOffer(contact.peer, share);
     if (!ok && context.mounted) showIlchonToast(context, failed);
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final offer = model.activeOffer?.offer;

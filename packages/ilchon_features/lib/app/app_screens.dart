@@ -9,7 +9,7 @@ import '../navigation/screen_table.dart';
 import '../room/done_sheet.dart';
 import '../room/receive_sheet.dart';
 import '../room/room_screen.dart';
-import '../room/room_view_models.dart' show OpenLink;
+import '../room/room_view_models.dart' show OpenLink, PaymentLauncher;
 import '../settings/legal_sheet.dart';
 import '../settings/reset_dialog.dart';
 import '../settings/settings_tab.dart';
@@ -20,7 +20,12 @@ import '../setup/setup_view_models.dart' show NavDispatch;
 import 'root_tabs.dart';
 
 /// Every screen of the app, sending its navigation through [dispatch].
-ScreenTable appScreens(NavDispatch dispatch, {OpenLink? openLink, QrCamera? qrCamera}) => ScreenTable(
+ScreenTable appScreens(
+  NavDispatch dispatch, {
+  OpenLink? openLink,
+  PaymentLauncher? launchPayment,
+  QrCamera? qrCamera,
+}) => ScreenTable(
   root: (context, tab) => RootTabs(
     tab: tab,
     dispatch: dispatch,
@@ -39,7 +44,7 @@ ScreenTable appScreens(NavDispatch dispatch, {OpenLink? openLink, QrCamera? qrCa
     LayerKind.setupWords: (context) => SetupWordsScreen(dispatch: dispatch),
     LayerKind.setupRestore: (context) => SetupRestoreScreen(dispatch: dispatch),
     LayerKind.setupLock: (context) => SetupLockScreen(dispatch: dispatch),
-    LayerKind.room: (context) => RoomScreen(dispatch: dispatch, openLink: openLink),
+    LayerKind.room: (context) => RoomScreen(dispatch: dispatch, openLink: openLink, launchPayment: launchPayment),
     LayerKind.connect: (context) => ConnectScreen(dispatch: dispatch, camera: qrCamera),
     LayerKind.offerSheet: (context) => OfferSheet(dispatch: dispatch),
     LayerKind.audienceSheet: (context) => AudienceSheet(dispatch: dispatch),

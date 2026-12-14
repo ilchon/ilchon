@@ -8,7 +8,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
+import 'package:ilchon_features/l10n/generated/ilchon_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:ilchon_web/adapters/page_web.dart';
 import 'package:ilchon_web/run_with_crash_screen.dart';
@@ -54,7 +54,7 @@ void main() {
       }
       await tester.pumpAndSettle();
 
-      final l10n = lookupAppLocalizations(const Locale('ko'));
+      final l10n = lookupIlchonLocalizations(const Locale('ko'));
       expect(find.text(l10n.shellCrashTitle), findsOneWidget);
       expect(find.text('App is ready'), findsNothing);
       expect(find.textContaining('private visibility error'), findsNothing);

@@ -6,7 +6,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'contact_parts.dart';
 import 'contacts_view_models.dart';
@@ -29,7 +29,7 @@ final class _SheetView extends StatelessWidget {
   const _SheetView();
 
   Future<void> _delete(BuildContext context, ContactSheetViewModel model, PeerId peer) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final confirmed = await showIlchonConfirmDialog(
       context,
       title: l10n.contactsDeleteTitle,
@@ -47,7 +47,7 @@ final class _SheetView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<ContactSheetViewModel>();
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
@@ -170,14 +170,14 @@ final class _NameEditorState extends State<_NameEditor> {
   }
 
   Future<void> _save() async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final saved = await widget.model.rename(_name.text);
     if (saved && mounted) showIlchonToast(context, l10n.contactsSaved);
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

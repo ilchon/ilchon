@@ -7,7 +7,6 @@ import 'package:ilchon_features/board/board_tab.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
 import 'package:ilchon_features/contacts/contacts_view_models.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'nav_harness.dart';
@@ -65,8 +64,8 @@ void main() {
           routerDelegate: delegate,
           routeInformationParser: const IlchonRouteParser(),
           routeInformationProvider: harness.history,
-          localizationsDelegates: const [AppLocalizations.delegate],
-          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [IlchonLocalizations.delegate],
+          supportedLocales: IlchonLocalizations.supportedLocales,
         ),
       ),
     );
@@ -74,7 +73,7 @@ void main() {
     final board = tester.element(find.byType(BoardTab));
     final model = board.read<ContactsViewModel>();
     final route = ModalRoute.of(board)!;
-    final l10n = AppLocalizations.of(board)!;
+    final l10n = IlchonLocalizations.of(board)!;
     expect(route.settings, isA<ScreenPage<void>>());
     expect((route.settings as ScreenPage<void>).key, const ValueKey('root'));
     expect(find.byType(ContactsTab, skipOffstage: false), findsNothing);

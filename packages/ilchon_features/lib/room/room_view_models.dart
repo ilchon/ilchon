@@ -18,6 +18,9 @@ const int roomChatMax = 2000;
 /// Attempts to open a payment link and reports whether the platform observed a handoff.
 typedef OpenLink = Future<bool> Function(String uri);
 
+/// Launches a payment directly from the structured [PaymentRequest] when a host wallet handles it.
+typedef PaymentLauncher = Future<bool> Function(PaymentRequest request);
+
 /// How long a failed send or a failed copy is told to the person.
 enum RoomProblem { tooLong, sendFailed, retryFailed }
 
@@ -86,6 +89,7 @@ final class RoomViewModel extends ChangeNotifier {
     required this._dispatch,
     required this._copy,
     this._open,
+    this._launchPayment,
   }) : _peer = focus.peer,
        _focus = focus {
     final peer = _peer;
@@ -115,6 +119,7 @@ final class RoomViewModel extends ChangeNotifier {
   final NavDispatch _dispatch;
   final CopyText _copy;
   final OpenLink? _open;
+  final PaymentLauncher? _launchPayment;
 
   TradeView? _view;
   StreamSubscription<TradeView?>? _sub;
@@ -230,8 +235,11 @@ final class RoomViewModel extends ChangeNotifier {
   }
 
   Future<bool> openInWallet(String lineId, int part, PaymentRequest request) async {
+    if (!canPay(lineId, part, request)) return false;
+    final launchPayment = _launchPayment;
+    if (launchPayment != null) return launchPayment(request);
     final open = _open;
-    return open != null && canPay(lineId, part, request) && await open(walletLinkOf(request));
+    return open != null && await open(walletLinkOf(request));
   }
 
   /// Copies [text] and records the result for a toast.

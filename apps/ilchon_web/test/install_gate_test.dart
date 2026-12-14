@@ -8,7 +8,7 @@ import 'dart:js_interop_unsafe';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
+import 'package:ilchon_features/l10n/generated/ilchon_localizations.dart';
 import 'package:ilchon_web/build_kind.dart';
 import 'package:ilchon_web/composition_root.dart';
 import 'package:web/web.dart' as web;
@@ -44,7 +44,7 @@ void _openPage(WidgetTester tester, {required String userAgent, bool installed =
   addTearDown(() => history.replaceState(initialState, '', initialPage.toString()));
 }
 
-final _copy = lookupAppLocalizations(const Locale('ko'));
+final _copy = lookupIlchonLocalizations(const Locale('ko'));
 
 void _startDeploy() {
   // A missing Web Locks manager completes port opening in the widget test's fake async zone.

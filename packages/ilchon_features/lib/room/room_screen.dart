@@ -7,7 +7,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/nav_reducer.dart' show Close;
 import '../navigation/route_table.dart' show LayerKind;
 import '../settings/settings_view_models.dart' show copyToClipboard;
@@ -19,12 +19,13 @@ import 'room_view_models.dart';
 
 /// The trade room with one contact: the offers, the chat with its payment cards, and the actions.
 final class RoomScreen extends StatelessWidget {
-  const RoomScreen({super.key, required this.dispatch, this.copy = copyToClipboard, this.openLink});
+  const RoomScreen({super.key, required this.dispatch, this.copy = copyToClipboard, this.openLink, this.launchPayment});
 
   final NavDispatch dispatch;
   final CopyText copy;
 
   final OpenLink? openLink;
+  final PaymentLauncher? launchPayment;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
@@ -35,6 +36,7 @@ final class RoomScreen extends StatelessWidget {
       dispatch: dispatch,
       copy: copy,
       open: openLink,
+      launchPayment: launchPayment,
     ),
     child: _RoomView(dispatch: dispatch),
   );
@@ -47,7 +49,7 @@ final class _RoomView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final (view, opening, reopening) = context.select((RoomViewModel m) => (m.view, m.opening, m.reopening));
@@ -122,7 +124,7 @@ final class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final model = context.watch<RoomViewModel>();
@@ -194,7 +196,7 @@ final class _Chat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final entries = view.entries;
@@ -251,7 +253,7 @@ final class _DoneEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final amount = formatMoney(line.amount.minor, line.currency);
     return Padding(
@@ -272,7 +274,7 @@ final class _ChatEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     late final model = context.watch<RoomViewModel>();
@@ -348,7 +350,7 @@ final class _ChatEntry extends StatelessWidget {
   }
 
   Future<void> _copy(BuildContext context, RoomViewModel model, String text) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     await model.copyOut(text);
     if (!context.mounted) return;
     final outcome = model.takeCardOutcome();
@@ -429,7 +431,7 @@ final class _FooterState extends State<_Footer> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<RoomViewModel>();
     final problem = switch (model.problem) {
       RoomProblem.tooLong => l10n.roomTooLong(roomChatMax),

@@ -5,7 +5,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:intl/intl.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 
 /// A payment request found in chat text, shown as a card: the amount in sats, how long it stays valid,
 /// what is wrong with it, and, when [onOpen] is given, the actions to use it.
@@ -54,7 +54,7 @@ final class _PaymentCardState extends State<PaymentCard> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final request = widget.request;
@@ -178,7 +178,7 @@ final class _PaymentCardState extends State<PaymentCard> {
     );
   }
 
-  List<String> _issuesOf(AppLocalizations l10n) {
+  List<String> _issuesOf(IlchonLocalizations l10n) {
     final request = widget.request;
     final issues = switch (request) {
       LightningPaymentRequest(:final invoice) => [
@@ -209,7 +209,7 @@ final class _PaymentCardState extends State<PaymentCard> {
     return issues;
   }
 
-  String _expiryText(BuildContext context, AppLocalizations l10n, Invoice invoice) {
+  String _expiryText(BuildContext context, IlchonLocalizations l10n, Invoice invoice) {
     final left = secondsLeft(invoice, widget.now);
     if (left <= 0) return l10n.roomInvExpired;
     final String remaining;

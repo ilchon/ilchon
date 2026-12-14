@@ -3,13 +3,13 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
 
-import 'app_localizations.dart';
+import 'ilchon_localizations.dart';
 
 // ignore_for_file: type=lint
 
 /// The translations for Japanese (`ja`).
-class AppLocalizationsJa extends AppLocalizations {
-  AppLocalizationsJa([String locale = 'ja']) : super(locale);
+class IlchonLocalizationsJa extends IlchonLocalizations {
+  IlchonLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
   String get audienceFailed => '変更できませんでした。\nしばらくしてからもう一度お試しください。';

@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
+import 'package:ilchon_features/l10n/generated/ilchon_localizations.dart';
 
 final RegExp _placeholderPattern = RegExp(r'\{([A-Za-z][A-Za-z0-9_]*)\}');
 
@@ -46,7 +46,7 @@ List<String> _placeholdersInOrder(String message) {
 }
 
 /// Exercises every parameterized localization accessor with representative values and verifies substitution.
-Map<String, ({String text, List<String> expectedSubstrings})> _renderAllParameterized(AppLocalizations l10n) => {
+Map<String, ({String text, List<String> expectedSubstrings})> _renderAllParameterized(IlchonLocalizations l10n) => {
   'boardOfferMeta': (text: l10n.boardOfferMeta('Buy', 'KRW'), expectedSubstrings: const ['Buy', 'KRW']),
   'boardOfferMetaMethod': (
     text: l10n.boardOfferMetaMethod('Buy', 'KRW', 'Lightning'),
@@ -282,7 +282,7 @@ void main() {
     }
   });
 
-  test('AppLocalizations delegate loads ko, en, and ja and renders every placeholder in ko, en, and ja', () async {
+  test('IlchonLocalizations delegate loads ko, en, and ja and renders every placeholder in ko, en, and ja', () async {
     final koArb = _readArb('ko');
     final koMessages = _messagesOf(koArb);
     final allParameterizedKeys = {
@@ -292,9 +292,9 @@ void main() {
 
     for (final code in const ['ko', 'en', 'ja']) {
       final locale = Locale(code);
-      expect(AppLocalizations.delegate.isSupported(locale), isTrue);
+      expect(IlchonLocalizations.delegate.isSupported(locale), isTrue);
 
-      final l10n = await AppLocalizations.delegate.load(locale);
+      final l10n = await IlchonLocalizations.delegate.load(locale);
       expect(l10n.localeName, code);
       expect(l10n.shellStorageDamagedTitle, isNotEmpty);
       expect(l10n.uiConfirm, isNotEmpty);
@@ -314,7 +314,7 @@ void main() {
     }
   });
 
-  testWidgets('AppLocalizations.of(context) loads in widget tree for ko, en, and ja', (tester) async {
+  testWidgets('IlchonLocalizations.of(context) loads in widget tree for ko, en, and ja', (tester) async {
     final expectedByLocale = <String, String>{
       'ko': '저장 데이터를 읽을 수 없어요',
       'en': "Stored data can't be read",
@@ -322,20 +322,20 @@ void main() {
     };
 
     for (final entry in expectedByLocale.entries) {
-      AppLocalizations? resolved;
+      IlchonLocalizations? resolved;
       await tester.pumpWidget(
         Localizations(
           locale: Locale(entry.key),
-          delegates: AppLocalizations.localizationsDelegates,
+          delegates: IlchonLocalizations.localizationsDelegates,
           child: Builder(
             builder: (context) {
-              resolved = AppLocalizations.of(context);
+              resolved = IlchonLocalizations.of(context);
               return const SizedBox.shrink();
             },
           ),
         ),
       );
-      expect(resolved, isNotNull, reason: 'AppLocalizations.of(context) was null for ${entry.key}');
+      expect(resolved, isNotNull, reason: 'IlchonLocalizations.of(context) was null for ${entry.key}');
       expect(resolved!.localeName, entry.key);
       expect(resolved!.shellStorageDamagedTitle, entry.value);
     }

@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:provider/provider.dart';
 
@@ -15,7 +14,7 @@ import 'nav_harness.dart';
 /// Tests read the Korean copy; the test device is en-US by default.
 const _ko = Locale('ko');
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 
 /// A router delegate that shows one page in a Navigator without the page-only observer, the way the
 /// lock cover sits above the router's own Navigator.
@@ -107,8 +106,8 @@ Future<void> _host(
         routerDelegate: delegate,
         routeInformationParser: const IlchonRouteParser(),
         routeInformationProvider: history,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: IlchonLocalizations.localizationsDelegates,
+        supportedLocales: IlchonLocalizations.supportedLocales,
       ),
     ),
   );

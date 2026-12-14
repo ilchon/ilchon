@@ -5,7 +5,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show CopyOutcome, CopyText, NavDispatch;
@@ -84,21 +84,21 @@ final class _SettingsView extends StatelessWidget {
   final String? versionLabel;
 
   Future<void> _toast(BuildContext context, Future<CopyOutcome> work) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final outcome = await work;
     if (!context.mounted) return;
     showIlchonToast(context, outcome == CopyOutcome.copied ? l10n.settingsCopied : l10n.settingsCopyFailed);
   }
 
   Future<void> _saveRelock(BuildContext context, RelockDelay delay) async {
-    final failed = AppLocalizations.of(context)!.settingsRelockSaveFailed;
+    final failed = IlchonLocalizations.of(context)!.settingsRelockSaveFailed;
     if (await context.read<SettingsViewModel>().setRelockDelay(delay) || !context.mounted) return;
     showIlchonToast(context, failed);
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.read<SettingsViewModel>();
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
@@ -306,7 +306,7 @@ final class _KeyRowState extends State<_KeyRow> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final colors = IlchonTheme.of(context).colors;
     final npub = widget.npub;
     return Column(

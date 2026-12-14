@@ -6,7 +6,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'payment_card.dart';
 import 'reference_rates.dart';
@@ -55,7 +55,7 @@ final class _ReceiveViewState extends State<_ReceiveView> {
     _ => false,
   };
 
-  String _problemText(AppLocalizations l10n, ReceiveViewModel model, ReceiveProblem problem) => switch (problem) {
+  String _problemText(IlchonLocalizations l10n, ReceiveViewModel model, ReceiveProblem problem) => switch (problem) {
     ReceiveProblem.badAddress => l10n.roomReqErrBadAddress,
     ReceiveProblem.addressIsInvoice => l10n.roomReqErrAddrLightning,
     ReceiveProblem.invoiceInvalid => l10n.roomPasteInvalid,
@@ -86,7 +86,7 @@ final class _ReceiveViewState extends State<_ReceiveView> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final model = context.watch<ReceiveViewModel>();
