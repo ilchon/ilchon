@@ -39,19 +39,14 @@ Future<void> main(List<String> args) async {
 
 /// Runs every rule over the workspace at [root]. [resolve] false skips the rules that need the resolved tree.
 Future<List<Violation>> check(String root, {bool resolve = true}) async {
-  final workspace = Workspace.load(root);
+  final workspace = Workspace.load(p.normalize(p.absolute(root)));
   final out = checkManifests(workspace).toList();
   for (final member in workspace.members) {
     out.addAll(_checkFiles(workspace, member));
     out.addAll(_checkWaitUntilImports(workspace, member));
   }
   if (resolve) {
-    for (final member in workspace.members.where((m) => m.name == 'ilchon_core')) {
-      out.addAll(await _checkIdentifiers(workspace, member));
-    }
-    out.addAll(await _checkTimeIdentifiers(workspace));
-    out.addAll(await _checkNavigation(workspace));
-    out.addAll(await _checkMustNotCompile(workspace));
+    out.addAll(await _checkResolved(workspace));
   }
   return out;
 }
@@ -568,32 +563,161 @@ Iterable<Violation> _checkLayers(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Forbidden identifiers: the resolved tree
+// Resolved tree checks: single shared AnalysisContextCollection across all rules
 
-Future<List<Violation>> _checkIdentifiers(Workspace ws, WorkspaceMember core) async {
-  final src = p.join(core.lib, 'src');
-  if (!Directory(src).existsSync()) return const [];
-  final out = <Violation>[];
-  final collection = AnalysisContextCollection(includedPaths: [src]);
-  for (final file in _dartFiles(core).where((f) => p.isWithin(src, f))) {
-    final layer = _place(core, file).layer;
-    final banned = switch (layer) {
-      'domain' => forbiddenInDomain,
-      'application' => forbiddenInApplication,
-      _ => const <String>{},
-    };
-    final result = await collection.contextFor(file).currentSession.getResolvedUnit(file);
-    if (result is! ResolvedUnitResult) continue;
-    final at = ws.rel(file);
-    result.unit.accept(
-      _ForbiddenUse(banned, layer == 'domain', false, (offset, what) {
-        out.add(
-          Violation(at, result.lineInfo.getLocation(offset).lineNumber, 'identifier', '$layer may not use $what'),
-        );
-      }),
-    );
+List<String> _minimalIncludedPaths(Iterable<String> rawPaths) {
+  final normalized = {for (final path in rawPaths) p.normalize(p.absolute(path))}.toList()
+    ..sort((a, b) {
+      final len = a.length.compareTo(b.length);
+      return len != 0 ? len : a.compareTo(b);
+    });
+  final out = <String>[];
+  for (final candidate in normalized) {
+    if (out.any((parent) => p.equals(parent, candidate) || p.isWithin(parent, candidate))) continue;
+    out.add(candidate);
   }
-  await collection.dispose();
+  return out;
+}
+
+/// Runs identifier, real-time/clock, navigation, and must-not-compile checks under one context collection.
+Future<List<Violation>> _checkResolved(Workspace ws) async {
+  final identifierTargets = <(WorkspaceMember, String, List<String>)>[
+    for (final member in ws.members.where((m) => m.name == 'ilchon_core'))
+      if (Directory(p.join(member.lib, 'src')).existsSync())
+        (
+          member,
+          p.join(member.lib, 'src'),
+          _dartFiles(member).where((f) => p.isWithin(p.join(member.lib, 'src'), f)).toList(),
+        ),
+  ];
+
+  final excused = p.join(ws.root, waitUntilPath);
+  final clockFiles = <String>{
+    for (final m in ws.members.where((m) => m.name == 'ilchon_core' || m.name == 'ilchon_testkit'))
+      for (final folder in clockFolders) ..._dartFilesIn(p.join(m.dir, folder)),
+  };
+  final realTimeFiles = <String>{
+    for (final parent in realTimeParents)
+      if (Directory(p.join(ws.root, parent)).existsSync())
+        for (final d in Directory(p.join(ws.root, parent)).listSync().whereType<Directory>())
+          ..._dartFilesIn(p.join(d.path, 'test')),
+    ..._dartFilesIn(p.join(ws.root, 'tool', 'test')),
+  }..removeWhere((f) => p.split(p.relative(f, from: ws.root)).any(realTimeFolders.contains));
+  final timeFiles = {...clockFiles, ...realTimeFiles}.where((f) => !p.equals(f, excused)).toList()..sort();
+
+  final features = ws.memberNamed('ilchon_features');
+  final navFiles = features == null ? const <String>[] : _dartFiles(features);
+
+  final mustNotCompileFiles = [
+    for (final m in ws.members.where((m) => !m.isRoot))
+      if (Directory(p.join(m.dir, 'test', 'no_compile')).existsSync())
+        for (final f in Directory(p.join(m.dir, 'test', 'no_compile')).listSync())
+          if (f is File && f.path.endsWith('.dart')) f.path,
+  ]..sort();
+
+  final includedPaths = _minimalIncludedPaths([
+    for (final (_, src, files) in identifierTargets)
+      if (files.isNotEmpty) src,
+    ...timeFiles,
+    if (navFiles.isNotEmpty && features != null) features.dir,
+    ...mustNotCompileFiles,
+  ]);
+  if (includedPaths.isEmpty) return const [];
+
+  final out = <Violation>[];
+  final collection = AnalysisContextCollection(includedPaths: includedPaths);
+  final resolvedCache = <String, ResolvedUnitResult?>{};
+
+  Future<ResolvedUnitResult?> resolvedUnit(String file) async {
+    final key = p.normalize(p.absolute(file));
+    if (resolvedCache.containsKey(key)) return resolvedCache[key];
+    final result = await collection.contextFor(key).currentSession.getResolvedUnit(key);
+    return resolvedCache[key] = result is ResolvedUnitResult ? result : null;
+  }
+
+  try {
+    for (final (member, _, files) in identifierTargets) {
+      for (final file in files) {
+        final layer = _place(member, file).layer;
+        final banned = switch (layer) {
+          'domain' => forbiddenInDomain,
+          'application' => forbiddenInApplication,
+          _ => const <String>{},
+        };
+        final result = await resolvedUnit(file);
+        if (result == null) continue;
+        final at = ws.rel(file);
+        result.unit.accept(
+          _ForbiddenUse(banned, layer == 'domain', false, (offset, what) {
+            out.add(
+              Violation(at, result.lineInfo.getLocation(offset).lineNumber, 'identifier', '$layer may not use $what'),
+            );
+          }),
+        );
+      }
+    }
+
+    if (timeFiles.isNotEmpty) {
+      final timeOut = <String, Violation>{};
+      for (final file in timeFiles) {
+        final result = await resolvedUnit(file);
+        if (result == null) continue;
+        final at = ws.rel(file);
+        for (final (rule, wanted, banned, runAsync) in [
+          ('d-clock', clockFiles, forbiddenClockIdentifiers, false),
+          ('real-time', realTimeFiles, forbiddenRealTimeIdentifiers, true),
+        ]) {
+          if (!wanted.contains(file)) continue;
+          result.unit.accept(
+            _ForbiddenUse(banned, false, runAsync, (offset, what) {
+              final v = Violation(at, result.lineInfo.getLocation(offset).lineNumber, rule, 'may not use $what');
+              timeOut[v.toString()] = v;
+            }),
+          );
+        }
+      }
+      out.addAll(timeOut.values);
+    }
+
+    if (navFiles.isNotEmpty) {
+      final navOut = <String, Violation>{};
+      for (final file in navFiles) {
+        final result = await resolvedUnit(file);
+        if (result == null) continue;
+        result.unit.accept(
+          _NavigationUse((offset, rule, message) {
+            final violation = Violation(ws.rel(file), result.lineInfo.getLocation(offset).lineNumber, rule, message);
+            navOut[violation.toString()] = violation;
+          }),
+        );
+      }
+      out.addAll(navOut.values);
+    }
+
+    for (final file in mustNotCompileFiles) {
+      final key = p.normalize(p.absolute(file));
+      final at = ws.rel(file);
+      final want = RegExp(r'^// expect: (\w+)').firstMatch(File(file).readAsStringSync())?.group(1);
+      final result = await collection.contextFor(key).currentSession.getErrors(key);
+      final got = result is ErrorsResult
+          ? {for (final d in result.diagnostics) d.diagnosticCode.lowerCaseName}
+          : <String>{};
+      if (want == null) {
+        out.add(Violation(at, 1, 'must-not-compile', 'the first line must be "// expect: <error code>"'));
+      } else if (!got.contains(want)) {
+        out.add(
+          Violation(
+            at,
+            1,
+            'must-not-compile',
+            'expected $want, the analyzer reported ${got.isEmpty ? 'nothing' : got.join(', ')}',
+          ),
+        );
+      }
+    }
+  } finally {
+    await collection.dispose();
+  }
   return out;
 }
 
@@ -671,30 +795,6 @@ class _ForbiddenUse extends _ResolvedUse {
   }
 }
 
-Future<List<Violation>> _checkNavigation(Workspace ws) async {
-  final features = ws.memberNamed('ilchon_features');
-  if (features == null) return const [];
-  final files = _dartFiles(features);
-  if (files.isEmpty) return const [];
-  final collection = AnalysisContextCollection(includedPaths: [features.dir]);
-  final out = <String, Violation>{};
-  try {
-    for (final file in files) {
-      final result = await collection.contextFor(file).currentSession.getResolvedUnit(file);
-      if (result is! ResolvedUnitResult) continue;
-      result.unit.accept(
-        _NavigationUse((offset, rule, message) {
-          final violation = Violation(ws.rel(file), result.lineInfo.getLocation(offset).lineNumber, rule, message);
-          out[violation.toString()] = violation;
-        }),
-      );
-    }
-  } finally {
-    await collection.dispose();
-  }
-  return out.values.toList();
-}
-
 class _NavigationUse extends _ResolvedUse {
   _NavigationUse(this.report);
 
@@ -764,45 +864,6 @@ List<String> _dartFilesIn(String dir) => !Directory(dir).existsSync()
             f.path,
       ];
 
-/// Rules `d-clock` and `real-time`, with the files each reads.
-Future<List<Violation>> _checkTimeIdentifiers(Workspace ws) async {
-  final excused = p.join(ws.root, waitUntilPath);
-  final clockFiles = <String>{
-    for (final m in ws.members.where((m) => m.name == 'ilchon_core' || m.name == 'ilchon_testkit'))
-      for (final folder in clockFolders) ..._dartFilesIn(p.join(m.dir, folder)),
-  };
-  final realTimeFiles = <String>{
-    for (final parent in realTimeParents)
-      if (Directory(p.join(ws.root, parent)).existsSync())
-        for (final d in Directory(p.join(ws.root, parent)).listSync().whereType<Directory>())
-          ..._dartFilesIn(p.join(d.path, 'test')),
-    ..._dartFilesIn(p.join(ws.root, 'tool', 'test')),
-  }..removeWhere((f) => p.split(p.relative(f, from: ws.root)).any(realTimeFolders.contains));
-  final files = {...clockFiles, ...realTimeFiles}.where((f) => !p.equals(f, excused)).toList()..sort();
-  if (files.isEmpty) return const [];
-  final out = <String, Violation>{};
-  final collection = AnalysisContextCollection(includedPaths: files);
-  for (final file in files) {
-    final result = await collection.contextFor(file).currentSession.getResolvedUnit(file);
-    if (result is! ResolvedUnitResult) continue;
-    final at = ws.rel(file);
-    for (final (rule, wanted, banned, runAsync) in [
-      ('d-clock', clockFiles, forbiddenClockIdentifiers, false),
-      ('real-time', realTimeFiles, forbiddenRealTimeIdentifiers, true),
-    ]) {
-      if (!wanted.contains(file)) continue;
-      result.unit.accept(
-        _ForbiddenUse(banned, false, runAsync, (offset, what) {
-          final v = Violation(at, result.lineInfo.getLocation(offset).lineNumber, rule, 'may not use $what');
-          out[v.toString()] = v;
-        }),
-      );
-    }
-  }
-  await collection.dispose();
-  return out.values.toList();
-}
-
 /// `wait_until.dart` is imported, or re-exported, only from `integration_test/` and `test_realtime/` folders.
 Iterable<Violation> _checkWaitUntilImports(Workspace ws, WorkspaceMember member) sync* {
   final target = p.join(ws.root, waitUntilPath);
@@ -822,43 +883,4 @@ Iterable<Violation> _checkWaitUntilImports(Workspace ws, WorkspaceMember member)
       }
     }
   }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Code that must not compile
-
-/// Every `packages/*/test/no_compile/*.dart` starts with `// expect: <error code>`; the analyzer must
-/// report that code for the file. A fixture that compiles, or fails for another reason, fails the check.
-Future<List<Violation>> _checkMustNotCompile(Workspace ws) async {
-  final out = <Violation>[];
-  final files = [
-    for (final m in ws.members.where((m) => !m.isRoot))
-      if (Directory(p.join(m.dir, 'test', 'no_compile')).existsSync())
-        for (final f in Directory(p.join(m.dir, 'test', 'no_compile')).listSync())
-          if (f is File && f.path.endsWith('.dart')) f.path,
-  ]..sort();
-  if (files.isEmpty) return out;
-  final collection = AnalysisContextCollection(includedPaths: files);
-  for (final file in files) {
-    final at = ws.rel(file);
-    final want = RegExp(r'^// expect: (\w+)').firstMatch(File(file).readAsStringSync())?.group(1);
-    final result = await collection.contextFor(file).currentSession.getErrors(file);
-    final got = result is ErrorsResult
-        ? {for (final d in result.diagnostics) d.diagnosticCode.lowerCaseName}
-        : <String>{};
-    if (want == null) {
-      out.add(Violation(at, 1, 'must-not-compile', 'the first line must be "// expect: <error code>"'));
-    } else if (!got.contains(want)) {
-      out.add(
-        Violation(
-          at,
-          1,
-          'must-not-compile',
-          'expected $want, the analyzer reported ${got.isEmpty ? 'nothing' : got.join(', ')}',
-        ),
-      );
-    }
-  }
-  await collection.dispose();
-  return out;
 }
