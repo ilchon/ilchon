@@ -356,21 +356,32 @@ final class _ShowingState extends State<_Showing> {
     );
   }
 
-  void _scrollAndFocusPaste() {
-    final target = _pasteCard.currentContext;
-    if (target != null) unawaited(Scrollable.ensureVisible(target, duration: IlchonMotion.durationSlow));
-    _pasteFocus.requestFocus();
-  }
-
   void _openPaste() {
     if (_leaving) return;
     setState(() => _pasteOpen = true);
+    _focusAndRevealPaste();
+  }
+
+  void _focusAndRevealPaste() {
+    void revealCard() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_pasteOpen) return;
+        final target = _pasteCard.currentContext;
+        if (target != null) {
+          unawaited(Scrollable.ensureVisible(target, alignment: 1, duration: IlchonMotion.durationSlow));
+        }
+      });
+    }
+
     if (_pasteFocus.context != null) {
-      _scrollAndFocusPaste();
+      _pasteFocus.requestFocus();
+      revealCard();
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _pasteOpen) _scrollAndFocusPaste();
+      if (!mounted || !_pasteOpen) return;
+      _pasteFocus.requestFocus();
+      revealCard();
     });
   }
 
@@ -589,7 +600,7 @@ final class _ShowingState extends State<_Showing> {
                   controller: _paste,
                   focusNode: _pasteFocus,
                   hintText: l10n.connectPastePlaceholder,
-                  minLines: 2,
+                  minLines: 3,
                   maxLines: 3,
                 ),
                 const SizedBox(height: IlchonSpace.space4),
