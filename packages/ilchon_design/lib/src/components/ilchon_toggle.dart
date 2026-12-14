@@ -17,6 +17,7 @@ final class IlchonToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = IlchonTheme.of(context).colors;
     final onChanged = this.onChanged;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) == true;
     return Semantics(
       label: label,
       toggled: value,
@@ -31,7 +32,7 @@ final class IlchonToggle extends StatelessWidget {
             height: IlchonSize.touch,
             child: Center(
               child: AnimatedContainer(
-                duration: IlchonMotion.durationPress,
+                duration: reduceMotion ? Duration.zero : IlchonMotion.durationPress,
                 curve: IlchonMotion.easingOut,
                 width: IlchonSpace.space48,
                 height: IlchonSpace.space28,

@@ -365,6 +365,9 @@ class _DesignTokenVisitor extends RecursiveAstVisitor<void> {
   }
 }
 
+bool _isVendoredDesignFile(WorkspaceMember member, String file) =>
+    member.name == 'ilchon_design' && p.isWithin(p.join(member.lib, 'src', vendoredDesignFolder), file);
+
 Iterable<Violation> _checkFiles(Workspace ws, WorkspaceMember member) sync* {
   final rule = packageRules[member.name];
   if (rule == null) return;
@@ -376,7 +379,10 @@ Iterable<Violation> _checkFiles(Workspace ws, WorkspaceMember member) sync* {
     final inLib = p.isWithin(member.lib, file);
     if (!member.isRoot) yield* _checkBannedNames(file, at);
     if (!file.endsWith('.g.dart')) yield* _checkInternalIds(file, at);
-    if (inLib && designTokenPackages.contains(member.name) && p.basename(file) != generatedDesignTokens) {
+    if (inLib &&
+        designTokenPackages.contains(member.name) &&
+        p.basename(file) != generatedDesignTokens &&
+        !_isVendoredDesignFile(member, file)) {
       yield* _checkDesignTokens(file, at);
     }
     final allowedPackages = {member.name, ...rule.dependencies, if (!inLib) ...rule.devDependencies};
@@ -442,6 +448,9 @@ Iterable<Violation> _checkReach(
   if ((rule.pure || (member.name == 'ilchon_marmot_host' && inLib)) &&
       target is _Outside &&
       forbiddenInPure.contains(target.key)) {
+    yield Violation(at, e.line, 'forbidden-lib', '${member.name} may not reach ${target.key}$through');
+  }
+  if (member.name == 'ilchon_design' && inLib && target is _Outside && forbiddenInDesign.contains(target.key)) {
     yield Violation(at, e.line, 'forbidden-lib', '${member.name} may not reach ${target.key}$through');
   }
   if (target is _Outside && target.key.startsWith('package:') && isDirect) {
@@ -606,7 +615,11 @@ Future<List<Violation>> _checkResolved(Workspace ws) async {
   final timeFiles = {...clockFiles, ...realTimeFiles}.where((f) => !p.equals(f, excused)).toList()..sort();
 
   final features = ws.memberNamed('ilchon_features');
-  final navFiles = features == null ? const <String>[] : _dartFiles(features);
+  final design = ws.memberNamed('ilchon_design');
+  final featureFiles = features == null ? const <String>[] : _dartFiles(features);
+  final coconutDir = design == null ? null : p.join(design.lib, 'src', vendoredDesignFolder);
+  final coconutFiles = coconutDir == null ? const <String>[] : _dartFilesIn(coconutDir);
+  final navFiles = [...featureFiles, ...coconutFiles];
 
   final mustNotCompileFiles = [
     for (final m in ws.members.where((m) => !m.isRoot))
@@ -619,7 +632,8 @@ Future<List<Violation>> _checkResolved(Workspace ws) async {
     for (final (_, src, files) in identifierTargets)
       if (files.isNotEmpty) src,
     ...timeFiles,
-    if (navFiles.isNotEmpty && features != null) features.dir,
+    if (featureFiles.isNotEmpty && features != null) features.dir,
+    if (coconutFiles.isNotEmpty && coconutDir != null) coconutDir,
     ...mustNotCompileFiles,
   ]);
   if (includedPaths.isEmpty) return const [];

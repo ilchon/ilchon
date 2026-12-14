@@ -67,6 +67,12 @@ const Map<String, PackageRule> packageRules = {
 const designTokenPackages = {'ilchon_design', 'ilchon_features'};
 const generatedDesignTokens = 'tokens.g.dart';
 
+/// Vendored Coconut UI folder under `packages/ilchon_design/lib/src/` exempt from `rule h` only.
+const vendoredDesignFolder = 'coconut';
+
+/// Platform libraries forbidden inside `packages/ilchon_design/lib/`.
+const Set<String> forbiddenInDesign = {'dart:io', 'dart:ffi', 'dart:isolate'};
+
 /// Libraries pure packages may not import, directly or through a re-export (matched by prefix).
 const Set<String> forbiddenInPure = {
   'dart:io',

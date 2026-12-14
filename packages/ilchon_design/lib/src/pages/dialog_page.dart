@@ -24,6 +24,9 @@ final class DialogPage<T> extends Page<T> {
   final VoidCallback? onClose;
   final bool barrierDismissible;
 
+  static const double _scaleBegin = 0.95;
+  static const double _scaleEnd = 1.0;
+
   static PopInvokedWithResultCallback<T> _forward<T>(VoidCallback? onClose) => (didPop, result) {
     if (!didPop) onClose?.call();
   };
@@ -32,12 +35,13 @@ final class DialogPage<T> extends Page<T> {
   Route<T> createRoute(BuildContext context) {
     // The route outlives this page object, so content is read from the current page of the route.
     late final RawDialogRoute<T> route;
+    CurvedAnimation? curved;
     route = RawDialogRoute<T>(
       settings: this,
       barrierDismissible: barrierDismissible,
       barrierColor: IlchonTheme.of(context).colors.backdrop,
       barrierLabel: closeLabel,
-      transitionDuration: IlchonMotion.durationBase,
+      transitionDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : IlchonMotion.durationBase,
       pageBuilder: (context, animation, secondaryAnimation) {
         final page = route.settings as DialogPage<T>;
         final close = page.onClose;
@@ -59,8 +63,21 @@ final class DialogPage<T> extends Page<T> {
           child: Focus(autofocus: true, child: body),
         );
       },
-      transitionBuilder: (context, animation, secondaryAnimation, child) =>
-          FadeTransition(opacity: animation, child: child),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        if (MediaQuery.disableAnimationsOf(context)) return child;
+        final motion = curved ??= CurvedAnimation(
+          parent: animation,
+          curve: IlchonMotion.easingOut,
+          reverseCurve: IlchonMotion.easingIn,
+        );
+        return FadeTransition(
+          opacity: motion,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: _scaleBegin, end: _scaleEnd).animate(motion),
+            child: child,
+          ),
+        );
+      },
     );
     return route;
   }

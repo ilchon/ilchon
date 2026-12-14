@@ -5,13 +5,23 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/ilchon_theme.dart';
 import '../tokens/tokens.g.dart';
 
+/// Corner style of an [IlchonChip].
+enum IlchonChipShape { pill, rounded }
+
 /// A small tappable pill that is on or off, for picking several of a few.
 final class IlchonChip extends StatelessWidget {
-  const IlchonChip({super.key, required this.label, required this.selected, required this.onTap});
+  const IlchonChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.shape = IlchonChipShape.pill,
+  });
 
   final String label;
   final bool selected;
   final VoidCallback? onTap;
+  final IlchonChipShape shape;
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +30,8 @@ final class IlchonChip extends StatelessWidget {
     final isDark = colors.brightness == Brightness.dark;
     final selectedFill = isDark ? colors.primary : colors.segmentedSelected;
     final selectedText = isDark ? colors.onPrimary : colors.segmentedSelectedText;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) == true;
+    final radius = shape == IlchonChipShape.pill ? IlchonRadius.pill : IlchonRadius.sm;
     return Semantics(
       button: true,
       selected: selected,
@@ -30,10 +42,12 @@ final class IlchonChip extends StatelessWidget {
           onTap: onTap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: IlchonSize.controlMd),
-            child: DecoratedBox(
+            child: AnimatedContainer(
+              duration: reduceMotion ? Duration.zero : IlchonMotion.durationPress,
+              curve: IlchonMotion.easingOut,
               decoration: BoxDecoration(
                 color: selected ? selectedFill : colors.surfaceMuted,
-                borderRadius: BorderRadius.circular(IlchonRadius.pill),
+                borderRadius: BorderRadius.circular(radius),
                 border: Border.all(color: selected ? selectedFill : colors.border, width: IlchonStroke.regular),
               ),
               child: Padding(

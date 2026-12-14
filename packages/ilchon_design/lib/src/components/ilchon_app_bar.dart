@@ -1,5 +1,7 @@
 library;
 
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../pages/ilchon_close_button.dart';
@@ -20,6 +22,9 @@ final class IlchonAppBar extends StatelessWidget implements PreferredSizeWidget 
     this.backgroundColor,
     this.leading,
     this.onBackAsClose = false,
+    this.hasBackdropFilter = false,
+    this.isBottom = false,
+    this.customTitle,
   }) : assert(onBack == null || backLabel != null, 'A back button needs an accessible name');
 
   final String title;
@@ -31,9 +36,14 @@ final class IlchonAppBar extends StatelessWidget implements PreferredSizeWidget 
   final Color? backgroundColor;
   final Widget? leading;
   final bool onBackAsClose;
+  final bool hasBackdropFilter;
+  final bool isBottom;
+  final Widget? customTitle;
+
+  double get _barHeight => isBottom ? IlchonSize.touch + IlchonSpace.space2 : IlchonSize.appbar;
 
   @override
-  Size get preferredSize => const Size.fromHeight(IlchonSize.appbar);
+  Size get preferredSize => Size.fromHeight(_barHeight);
 
   @override
   Widget build(BuildContext context) {
@@ -52,11 +62,29 @@ final class IlchonAppBar extends StatelessWidget implements PreferredSizeWidget 
             ),
           );
     final subtitle = subLabel;
+    final resolvedTitle =
+        customTitle ??
+        (subtitle == null || subtitle.isEmpty
+            ? header
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: centerTitle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+                children: [
+                  ?header,
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.text.body3.copyWith(color: colors.textDim),
+                  ),
+                ],
+              ));
+    final showClose = onBackAsClose || isBottom;
     return AppBar(
       automaticallyImplyLeading: false,
-      toolbarHeight: IlchonSize.appbar,
-      backgroundColor: background,
-      surfaceTintColor: background,
+      toolbarHeight: _barHeight,
+      backgroundColor: hasBackdropFilter ? background.withValues(alpha: 0.85) : background,
+      surfaceTintColor: hasBackdropFilter ? Colors.transparent : background,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: centerTitle,
@@ -72,25 +100,19 @@ final class IlchonAppBar extends StatelessWidget implements PreferredSizeWidget 
                     onPressed: onBack,
                     tooltip: backLabel,
                     constraints: const BoxConstraints.tightFor(width: IlchonSize.touch, height: IlchonSize.touch),
-                    icon: IlchonIcon(onBackAsClose ? IlchonIconKind.close : IlchonIconKind.back, color: colors.text),
+                    icon: IlchonIcon(showClose ? IlchonIconKind.close : IlchonIconKind.back, color: colors.text),
                   ),
                 )),
-      title: subtitle == null || subtitle.isEmpty
-          ? header
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: centerTitle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-              children: [
-                ?header,
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.text.body3.copyWith(color: colors.textDim),
-                ),
-              ],
-            ),
+      title: resolvedTitle,
       actions: actions,
+      flexibleSpace: hasBackdropFilter
+          ? ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: IlchonSpace.space12, sigmaY: IlchonSpace.space12),
+                child: const SizedBox.expand(),
+              ),
+            )
+          : null,
     );
   }
 }

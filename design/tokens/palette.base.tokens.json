@@ -902,6 +902,45 @@
         "alpha": 0.3,
         "hex": "#1c1c1c4d"
       }
+    },
+    "hot-pink-pressed": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8549019607843137,
+          0.2549019607843137,
+          0.3607843137254902
+        ],
+        "alpha": 0.5,
+        "hex": "#da415c80"
+      }
+    },
+    "danger-light-text": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.7490196078431373,
+          0.1568627450980392,
+          0.37254901960784315
+        ],
+        "alpha": 1,
+        "hex": "#bf285f"
+      }
+    },
+    "pressed-overlay-light": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0784313725490196,
+          0.07450980392156863,
+          0.09411764705882353
+        ],
+        "alpha": 0.12,
+        "hex": "#1413181f"
+      }
     }
   }
 }
