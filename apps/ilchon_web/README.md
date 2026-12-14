@@ -52,7 +52,10 @@ env NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1 \
 
 배포용 빌드는 `build/web/`에 설치 매니페스트, `sw.js`, Pages 응답 헤더를
 만듭니다. `sw.js`는 앱을 처음 그린 뒤 등록하며, MDK 파일은 앱이 처음 요청할
-때 보관합니다. `--output`으로 출력 경로를 바꿀 수 있습니다.
+때 보관합니다. `--output`으로 출력 경로를 바꿀 수 있습니다. 또한 `tool/pinned.sh`는
+배포 웹 빌드 시 `apps/ilchon_web/pubspec.yaml`의 버전과 짧은 Git 커밋을
+`ILCHON_VERSION`·`ILCHON_COMMIT`으로 자동 주입하며, `--dart-define`으로
+직접 넘기면 그 값을 유지합니다.
 
 설치 안내의 시험용 설정은 개발·시험 진입점에서만 읽습니다. 저장소 루트에서
 아래 명령을 실행하면 배포용 웹 앱을 빌드하고 통신 부품을 포함한 전체 출력에서

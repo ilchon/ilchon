@@ -16,15 +16,45 @@ import 'view_stream_builder.dart';
 /// The app version shown under about; set with `--dart-define=ILCHON_VERSION=...`.
 const String _appVersion = String.fromEnvironment('ILCHON_VERSION', defaultValue: 'dev');
 
+/// The short commit hash shown next to [_appVersion]; set with `--dart-define=ILCHON_COMMIT=...`.
+const String _appCommit = String.fromEnvironment('ILCHON_COMMIT');
+
+/// Formats [version] and [commit] as shown under about, or returns null when neither is a release label.
+String? formatAppVersion({required String version, String commit = ''}) {
+  final trimmedVersion = version.trim();
+  final trimmedCommit = commit.trim();
+  final hasVersion = trimmedVersion.isNotEmpty && trimmedVersion != 'dev';
+  final hasCommit = trimmedCommit.isNotEmpty && trimmedCommit != 'unknown';
+  if (hasVersion && hasCommit) {
+    return trimmedVersion.contains('($trimmedCommit)') ? trimmedVersion : '$trimmedVersion ($trimmedCommit)';
+  }
+  if (hasVersion) return trimmedVersion;
+  if (hasCommit) return trimmedCommit;
+  return null;
+}
+
 /// App settings: theme, my key, the words, the lock, support, about and reset.
 final class SettingsTab extends StatelessWidget {
-  const SettingsTab({super.key, required this.dispatch, this.copy = copyToClipboard, this.onBack});
+  const SettingsTab({
+    super.key,
+    required this.dispatch,
+    this.copy = copyToClipboard,
+    this.onBack,
+    this.appVersion = _appVersion,
+    this.appCommit = _appCommit,
+  });
 
   final NavDispatch dispatch;
   final CopyText copy;
 
   /// Shows a top bar with a back button that calls this; without it the screen shows a plain title.
   final VoidCallback? onBack;
+
+  /// The app version label shown under about, defaulting to `ILCHON_VERSION`.
+  final String appVersion;
+
+  /// The short commit hash shown under about, defaulting to `ILCHON_COMMIT`.
+  final String appCommit;
 
   @override
   Widget build(BuildContext context) {
@@ -37,16 +67,21 @@ final class SettingsTab extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (context) =>
           SettingsViewModel(core: context.read<IlchonCore>(), dispatch: dispatch, copy: copy, lock: lock),
-      child: _SettingsView(dispatch: dispatch, onBack: onBack),
+      child: _SettingsView(
+        dispatch: dispatch,
+        onBack: onBack,
+        versionLabel: formatAppVersion(version: appVersion, commit: appCommit),
+      ),
     );
   }
 }
 
 final class _SettingsView extends StatelessWidget {
-  const _SettingsView({required this.dispatch, required this.onBack});
+  const _SettingsView({required this.dispatch, required this.onBack, required this.versionLabel});
 
   final NavDispatch dispatch;
   final VoidCallback? onBack;
+  final String? versionLabel;
 
   Future<void> _toast(BuildContext context, Future<CopyOutcome> work) async {
     final l10n = AppLocalizations.of(context)!;
@@ -69,6 +104,7 @@ final class _SettingsView extends StatelessWidget {
     final colors = theme.colors;
     final isDark = isDarkAppearance(context);
     final back = onBack;
+    final version = versionLabel;
     Widget icon(IlchonIconKind kind) => IlchonIcon(kind, size: IlchonSpace.space20, color: colors.textDim);
     return ColoredBox(
       color: colors.homeBg,
@@ -220,9 +256,9 @@ final class _SettingsView extends StatelessWidget {
                       IlchonCard(
                         color: colors.homeSurface,
                         child: Text(
-                          _appVersion == 'dev'
+                          version == null
                               ? l10n.lockAppName
-                              : '${l10n.lockAppName} · ${l10n.settingsSupportVersion(_appVersion)}',
+                              : '${l10n.lockAppName} · ${l10n.settingsSupportVersion(version)}',
                           style: theme.text.body1.copyWith(color: colors.text),
                         ),
                       ),

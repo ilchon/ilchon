@@ -60,12 +60,24 @@ is_deploy_web_build() {
 }
 
 build_deploy_web() (
-  local release js wasm js_hash wasm_hash output=build/web arg
+  local release js wasm js_hash wasm_hash output=build/web arg prev=""
+  local has_version=0 has_commit=0
   local build_args=("$@")
   while [ "$#" -gt 0 ]; do
     arg="$1"
     shift
+    if [ "$prev" = "--dart-define" ]; then
+      case "$arg" in
+        ILCHON_VERSION=*) has_version=1 ;;
+        ILCHON_COMMIT=*) has_commit=1 ;;
+      esac
+      prev=""
+      continue
+    fi
     case "$arg" in
+      --dart-define) prev="--dart-define" ;;
+      --dart-define=ILCHON_VERSION=*) has_version=1 ;;
+      --dart-define=ILCHON_COMMIT=*) has_commit=1 ;;
       --output|-o|--output-dir) output="${1:-}"; [ "$#" -gt 0 ] && shift ;;
       --output=*|--output-dir=*|-o=*) output="${arg#*=}" ;;
     esac
@@ -88,6 +100,24 @@ build_deploy_web() (
       return 1
     fi
   done
+  local extra_defines=() app_version app_commit
+  if [ "$has_version" -eq 0 ] && [ -r pubspec.yaml ]; then
+    app_version="$(sed -n 's/^[[:space:]]*version:[[:space:]]*//p' pubspec.yaml | head -n 1)"
+    app_version="${app_version%%#*}"
+    app_version="${app_version%%+*}"
+    app_version="${app_version%$'\r'}"
+    app_version="${app_version#"${app_version%%[![:space:]]*}"}"
+    app_version="${app_version%"${app_version##*[![:space:]]}"}"
+    app_version="${app_version#\"}"
+    app_version="${app_version%\"}"
+    app_version="${app_version#\'}"
+    app_version="${app_version%\'}"
+    [ -n "$app_version" ] && extra_defines+=("--dart-define=ILCHON_VERSION=$app_version")
+  fi
+  if [ "$has_commit" -eq 0 ]; then
+    app_commit="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || true)"
+    [ -n "$app_commit" ] && extra_defines+=("--dart-define=ILCHON_COMMIT=$app_commit")
+  fi
   js_hash=$(shasum -a 256 < "$js") || return 1
   wasm_hash=$(shasum -a 256 < "$wasm") || return 1
   local js_name="ilchon_mdk_wasm.${js_hash:0:8}.js" wasm_name="ilchon_mdk_wasm_bg.${wasm_hash:0:8}.wasm"
@@ -98,7 +128,8 @@ build_deploy_web() (
   trap 'exit 143' TERM
   cp "$js" "web/mdk/$js_name" && cp "$wasm" "web/mdk/$wasm_name" || return 1
   "$bin" "${build_args[@]}" --no-web-resources-cdn --web-content-hash \
-    "--dart-define=ILCHON_MDK_JS=$js_name" "--dart-define=ILCHON_MDK_WASM=$wasm_name" || return $?
+    "--dart-define=ILCHON_MDK_JS=$js_name" "--dart-define=ILCHON_MDK_WASM=$wasm_name" \
+    ${extra_defines[@]+"${extra_defines[@]}"} || return $?
   bash "$root/tool/stage_fallback_fonts.sh" "$output/fonts/fallback" || return $?
   (cd "$root" && bash tool/pinned.sh dart run tool/sw_manifest.dart \
     --manifest "$output/precache_manifest.json" --out "$output/sw.js" --headers "$output/_headers" \
