@@ -49,13 +49,17 @@ export class Profile {
       page.on('pageerror', error => { this.errors.push(error.message); this.log({ type: 'pageerror', text: error.message }); });
     });
   }
-  static async open(browser: Browser, name: string, baseURL: string, evidenceDir: string, info: TestInfo | undefined, relays: string[], core: 'demo' | 'real') {
+  static async open(browser: Browser, name: string, baseURL: string, evidenceDir: string, info: TestInfo | undefined, relays: string[], core: 'demo' | 'real', observe?: (url: string) => void) {
     const webkit = browser.browserType().name() === 'webkit';
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       locale: 'ko-KR',
       permissions: webkit ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write'],
     });
+    if (observe) {
+      context.on('request', request => observe(request.url()));
+      context.on('page', page => page.on('websocket', socket => observe(socket.url())));
+    }
     const origin = new URL(baseURL).origin;
     if (webkit && core === 'real') {
       // WebKit can bypass Playwright request routing once a service worker controls the page.
@@ -91,7 +95,7 @@ export class Profile {
     await fs.mkdir(path.join(evidenceDir, name), { recursive: true });
     await fs.writeFile(path.join(evidenceDir, name, 'console.jsonl'), '');
     const profile = new Profile(context, name, baseURL, evidenceDir, info);
-    profile.wire = await RelayWire.attach(context, relays);
+    profile.wire = await RelayWire.attach(context, relays, observe);
     await profile.openTab();
     return profile;
   }
