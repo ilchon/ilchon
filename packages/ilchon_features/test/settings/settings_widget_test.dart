@@ -385,4 +385,11 @@ void main() {
     await tester.tap(find.text(_l10n.uiClose));
     expect(sheetEvents, [const Close(LayerKind.legalSheet)]);
   });
+
+  testWidgets('settings omits lock-now while keeping secret words and auto-lock', (tester) async {
+    await _host(tester, _FakeCore(), SettingsTab(dispatch: (_) {}, copy: (_) async => true));
+    expect(find.text(_l10n.settingsSecretWords), findsOneWidget);
+    expect(find.text(_l10n.settingsRelockTitle), findsOneWidget);
+    expect(find.text(_l10n.settingsLockNow), findsNothing);
+  });
 }

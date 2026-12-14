@@ -598,7 +598,9 @@ void main() {
     await platform.clock.advance(const Duration(milliseconds: 500));
     await _openSettings(tester);
     expect(find.text(_l10n.settingsAppTitle), findsOneWidget);
-    await _tapText(tester, _l10n.settingsLockNow);
+    expect(find.text(_l10n.settingsLockNow), findsNothing);
+    shell.lock.lock();
+    await tester.pump();
     await core.idle;
     expect(core.boot.current, CoreBoot.locked);
     expect(platform.reloads, 1);

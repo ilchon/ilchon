@@ -159,6 +159,9 @@ final class _VideoPreviewState extends State<_VideoPreview> {
       ..muted = true
       ..playsInline = true;
     video.style
+      ..width = '100%'
+      ..height = '100%'
+      ..display = 'block'
       ..objectFit = 'cover'
       ..pointerEvents = 'none';
     video.setAttribute('aria-hidden', 'true');

@@ -58,15 +58,8 @@ final class SettingsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    LockSession? lock;
-    try {
-      lock = Provider.of<LockSession>(context, listen: false);
-    } on ProviderNotFoundException {
-      lock = null;
-    }
     return ChangeNotifierProvider(
-      create: (context) =>
-          SettingsViewModel(core: context.read<IlchonCore>(), dispatch: dispatch, copy: copy, lock: lock),
+      create: (context) => SettingsViewModel(core: context.read<IlchonCore>(), dispatch: dispatch, copy: copy),
       child: _SettingsView(
         dispatch: dispatch,
         onBack: onBack,
@@ -171,13 +164,6 @@ final class _SettingsView extends StatelessWidget {
                             showChevron: true,
                             onTap: model.openWords,
                           ),
-                          if (model.canLock)
-                            IlchonGroupRow(
-                              title: l10n.settingsLockNow,
-                              leading: icon(IlchonIconKind.lock),
-                              showChevron: true,
-                              onTap: model.lockNow,
-                            ),
                         ],
                       ),
                       const SizedBox(height: IlchonSpace.space12),

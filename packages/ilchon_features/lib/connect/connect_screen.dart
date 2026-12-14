@@ -1,6 +1,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' show pi;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -89,8 +90,13 @@ final class _ConnectView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (state is ConnectShowing) ...[
+                      if (state is ConnectShowing || state is ConnectLinking) ...[
                         Text(l10n.connectLead, style: theme.text.body1.copyWith(color: colors.textDim)),
+                        const SizedBox(height: IlchonSpace.space16),
+                        _StepsCard(
+                          step1: state is ConnectShowing && !state.scanned ? _StepStatus.todo : _StepStatus.waiting,
+                          step2: state is ConnectShowing && !state.scanned ? _StepStatus.todo : _StepStatus.done,
+                        ),
                         const SizedBox(height: IlchonSpace.space20),
                       ],
                       switch (state) {
@@ -201,6 +207,8 @@ final class _Showing extends StatefulWidget {
 
 enum _CameraPhase { ready, requesting, scanning, denied, dismissed, unavailable, insecure, submitted }
 
+enum _ConnectTab { mine, scan }
+
 final class _ShowingState extends State<_Showing> {
   final TextEditingController _paste = TextEditingController();
   final FocusNode _pasteFocus = FocusNode();
@@ -208,6 +216,8 @@ final class _ShowingState extends State<_Showing> {
   late final AppLifecycleListener _lifecycle;
   NavController? _navigation;
   bool _leaving = false;
+  _ConnectTab _tab = _ConnectTab.mine;
+  bool _pasteOpen = false;
   _CameraPhase _cameraPhase = _CameraPhase.ready;
   Object? _cameraAttempt;
   Widget? _preview;
@@ -244,6 +254,7 @@ final class _ShowingState extends State<_Showing> {
     if (widget.view.scanned && !oldWidget.view.scanned) {
       _releaseCamera();
       _cameraPhase = _CameraPhase.ready;
+      _tab = _ConnectTab.mine;
     }
   }
 
@@ -255,6 +266,22 @@ final class _ShowingState extends State<_Showing> {
     _pasteFocus.dispose();
     _paste.dispose();
     super.dispose();
+  }
+
+  void _selectTab(_ConnectTab next) {
+    if (_tab == next || _leaving) return;
+    setState(() {
+      _tab = next;
+      if (next == _ConnectTab.mine) {
+        _releaseCamera();
+        _cameraPhase = _CameraPhase.ready;
+      } else if (widget.camera == null) {
+        _pasteOpen = true;
+      }
+    });
+    if (next == _ConnectTab.scan) {
+      _requestCamera();
+    }
   }
 
   void _requestCamera() {
@@ -283,7 +310,10 @@ final class _ShowingState extends State<_Showing> {
     });
     if (_cameraAttempt != attempt) return;
     setState(() {
-      if (result != QrCameraStart.scanning) _releaseCamera();
+      if (result != QrCameraStart.scanning) {
+        _releaseCamera();
+        _pasteOpen = true;
+      }
       _cameraPhase = switch (result) {
         QrCameraStart.scanning => _CameraPhase.scanning,
         QrCameraStart.denied => _CameraPhase.denied,
@@ -326,10 +356,42 @@ final class _ShowingState extends State<_Showing> {
     );
   }
 
-  void _jumpToPaste() {
-    final target = _pasteCard.currentContext;
-    if (target != null) unawaited(Scrollable.ensureVisible(target, duration: IlchonMotion.durationSlow));
-    _pasteFocus.requestFocus();
+  void _openPaste() {
+    if (_leaving) return;
+    setState(() => _pasteOpen = true);
+    _focusAndRevealPaste();
+  }
+
+  void _focusAndRevealPaste() {
+    void revealCard() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_pasteOpen) return;
+        final target = _pasteCard.currentContext;
+        if (target != null) {
+          unawaited(Scrollable.ensureVisible(target, alignment: 1, duration: IlchonMotion.durationSlow));
+        }
+      });
+    }
+
+    if (_pasteFocus.context != null) {
+      _pasteFocus.requestFocus();
+      revealCard();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_pasteOpen) return;
+      _pasteFocus.requestFocus();
+      revealCard();
+    });
+  }
+
+  void _togglePaste({required bool keepOpen}) {
+    if (_leaving) return;
+    if (_pasteOpen && !keepOpen) {
+      setState(() => _pasteOpen = false);
+      return;
+    }
+    _openPaste();
   }
 
   Future<void> _submit() async {
@@ -348,9 +410,53 @@ final class _ShowingState extends State<_Showing> {
     await widget.model.submitPaste(text);
   }
 
-  Widget _cameraControls(IlchonLocalizations l10n, BuildContext context) {
+  Widget _mineTab(IlchonLocalizations l10n, BuildContext context) {
     final theme = IlchonTheme.of(context);
-    final phase = widget.camera == null ? _CameraPhase.unavailable : _cameraPhase;
+    final colors = theme.colors;
+    final view = widget.view;
+    final encode = _qrEncode(context);
+    final seconds = widget.model.secondsLeft(view);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.connectMineHint,
+          textAlign: TextAlign.center,
+          style: theme.text.body2.copyWith(color: colors.textDim),
+        ),
+        const SizedBox(height: IlchonSpace.space16),
+        Center(
+          child: encode == null
+              ? Text(view.payload, style: theme.text.body3.copyWith(color: colors.text))
+              : QrView(modules: encode(view.payload), size: 240, semanticLabel: l10n.connectMyQrImageLabel),
+        ),
+        const SizedBox(height: IlchonSpace.space20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _CountdownRing(seconds: seconds),
+            const SizedBox(width: IlchonSpace.space12),
+            Flexible(
+              child: Text(l10n.connectRotatesIn(seconds), style: theme.text.body2.copyWith(color: colors.textDim)),
+            ),
+          ],
+        ),
+        const SizedBox(height: IlchonSpace.space16),
+        Center(
+          child: IlchonButton(
+            label: l10n.connectCopy,
+            variant: IlchonButtonVariant.secondary,
+            expand: false,
+            onPressed: _copy,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _scanTab(IlchonLocalizations l10n, BuildContext context, _CameraPhase phase) {
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
     final active = phase == _CameraPhase.requesting || phase == _CameraPhase.scanning;
     final body = switch (phase) {
       _CameraPhase.ready => l10n.connectCameraIntro,
@@ -365,40 +471,56 @@ final class _ShowingState extends State<_Showing> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.connectTabScan, style: theme.text.heading4.copyWith(color: theme.colors.text)),
-        const SizedBox(height: IlchonSpace.space4),
-        Semantics(
-          liveRegion: true,
-          child: Text(body, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
-        ),
         if (active) ...[
-          const SizedBox(height: IlchonSpace.space12),
           ClipRRect(
-            borderRadius: BorderRadius.circular(IlchonRadius.md),
-            child: ColoredBox(
-              color: theme.colors.surface2,
-              child: SizedBox(height: 180, child: _preview),
+            borderRadius: BorderRadius.circular(IlchonRadius.lg),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: ColoredBox(
+                color: colors.surface2,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ?_preview,
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: _ScanReticlePainter(
+                          backdropColor: colors.backdrop,
+                          frameColor: colors.primary,
+                          gridColor: IlchonColors.bg.withValues(alpha: IlchonOpacity.disabled),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
+          const SizedBox(height: IlchonSpace.space12),
         ],
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            body,
+            textAlign: TextAlign.center,
+            style: theme.text.body2.copyWith(color: colors.textDim),
+          ),
+        ),
         const SizedBox(height: IlchonSpace.space12),
         switch (phase) {
           _CameraPhase.ready => IlchonButton(label: l10n.connectCameraStart, onPressed: _requestCamera),
-          _CameraPhase.requesting || _CameraPhase.scanning => IlchonButton(
-            label: l10n.connectCameraStop,
-            variant: IlchonButtonVariant.secondary,
-            onPressed: _stopCamera,
+          _CameraPhase.requesting || _CameraPhase.scanning => Center(
+            child: IlchonButton(
+              label: l10n.connectCameraStop,
+              variant: IlchonButtonVariant.secondary,
+              expand: false,
+              onPressed: _stopCamera,
+            ),
           ),
           _CameraPhase.denied || _CameraPhase.dismissed || _CameraPhase.unavailable when widget.camera != null =>
             IlchonButton(label: l10n.connectRetry, onPressed: _requestCamera),
           _ => const SizedBox.shrink(),
         },
-        if (!active && phase != _CameraPhase.submitted)
-          IlchonButton(
-            label: l10n.connectJumpPaste,
-            variant: phase == _CameraPhase.ready ? IlchonButtonVariant.text : IlchonButtonVariant.secondary,
-            onPressed: _jumpToPaste,
-          ),
       ],
     );
   }
@@ -409,8 +531,14 @@ final class _ShowingState extends State<_Showing> {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final view = widget.view;
-    final encode = _qrEncode(context);
-    final seconds = widget.model.secondsLeft(view);
+    final phase = widget.camera == null ? _CameraPhase.unavailable : _cameraPhase;
+    final cameraFailed =
+        _tab == _ConnectTab.scan &&
+        (phase == _CameraPhase.denied ||
+            phase == _CameraPhase.dismissed ||
+            phase == _CameraPhase.unavailable ||
+            phase == _CameraPhase.insecure);
+    final showScan = !view.scanned && _tab == _ConnectTab.scan;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -429,55 +557,60 @@ final class _ShowingState extends State<_Showing> {
               ),
             ),
           ),
-          const SizedBox(height: IlchonSpace.space12),
-        ],
-        IlchonCard(
-          color: colors.homeSurface,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.connectTabMine, style: theme.text.heading4.copyWith(color: colors.text)),
-              const SizedBox(height: IlchonSpace.space4),
-              Text(l10n.connectMineHint, style: theme.text.body2.copyWith(color: colors.textDim)),
-              const SizedBox(height: IlchonSpace.space12),
-              Center(
-                child: encode == null
-                    ? Text(view.payload, style: theme.text.body3.copyWith(color: colors.text))
-                    : QrView(modules: encode(view.payload), size: 240, semanticLabel: l10n.connectMyQrImageLabel),
-              ),
-              const SizedBox(height: IlchonSpace.space8),
-              Center(child: ContactBadge(label: l10n.connectRotatesIn(seconds))),
-              const SizedBox(height: IlchonSpace.space8),
-              IlchonButton(label: l10n.connectCopy, variant: IlchonButtonVariant.secondary, onPressed: _copy),
-            ],
+          const SizedBox(height: IlchonSpace.space16),
+        ] else ...[
+          Semantics(
+            label: l10n.connectViewLabel,
+            container: true,
+            child: IlchonSegmentedControl<_ConnectTab>(
+              segments: [
+                IlchonSegment(value: _ConnectTab.mine, label: l10n.connectTabMine),
+                IlchonSegment(value: _ConnectTab.scan, label: l10n.connectTabScan),
+              ],
+              selected: _tab,
+              onChanged: _selectTab,
+            ),
           ),
-        ),
-        if (!view.scanned) ...[
-          const SizedBox(height: IlchonSpace.space12),
-          IlchonCard(color: colors.homeSurface, child: _cameraControls(l10n, context)),
+          const SizedBox(height: IlchonSpace.space20),
         ],
-        const SizedBox(height: IlchonSpace.space12),
-        IlchonCard(
-          key: _pasteCard,
-          color: colors.homeSurface,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              IlchonTextField(
-                label: l10n.connectPasteLabel,
-                controller: _paste,
-                focusNode: _pasteFocus,
-                hintText: l10n.connectPastePlaceholder,
-                minLines: 2,
-                maxLines: 3,
-              ),
-              const SizedBox(height: IlchonSpace.space4),
-              Text(l10n.connectPasteHelper, style: theme.text.body3.copyWith(color: colors.textDim)),
-              const SizedBox(height: IlchonSpace.space12),
-              IlchonButton(label: l10n.connectPasteSubmit, onPressed: _submit),
-            ],
-          ),
+        if (showScan) _scanTab(l10n, context, phase) else _mineTab(l10n, context),
+        const SizedBox(height: IlchonSpace.space20),
+        ColoredBox(
+          color: colors.divider,
+          child: const SizedBox(height: IlchonStroke.regular),
         ),
+        const SizedBox(height: IlchonSpace.space16),
+        Text(l10n.connectNoCamera, style: theme.text.body3.copyWith(color: colors.textFaint)),
+        const SizedBox(height: IlchonSpace.space8),
+        IlchonButton(
+          label: l10n.connectJumpPaste,
+          variant: IlchonButtonVariant.secondary,
+          onPressed: () => _togglePaste(keepOpen: cameraFailed),
+        ),
+        if (_pasteOpen) ...[
+          const SizedBox(height: IlchonSpace.space12),
+          IlchonCard(
+            key: _pasteCard,
+            color: colors.homeSurface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                IlchonTextField(
+                  label: l10n.connectPasteLabel,
+                  controller: _paste,
+                  focusNode: _pasteFocus,
+                  hintText: l10n.connectPastePlaceholder,
+                  minLines: 3,
+                  maxLines: 3,
+                ),
+                const SizedBox(height: IlchonSpace.space4),
+                Text(l10n.connectPasteHelper, style: theme.text.body3.copyWith(color: colors.textDim)),
+                const SizedBox(height: IlchonSpace.space12),
+                IlchonButton(label: l10n.connectPasteSubmit, onPressed: _submit),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -671,4 +804,227 @@ final class _ShareOffer extends StatelessWidget {
       ),
     );
   }
+}
+
+enum _StepStatus { todo, waiting, done }
+
+final class _StepsCard extends StatelessWidget {
+  const _StepsCard({required this.step1, required this.step2});
+
+  final _StepStatus step1;
+  final _StepStatus step2;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = IlchonLocalizations.of(context)!;
+    final colors = IlchonTheme.of(context).colors;
+    return IlchonCard(
+      color: colors.surface2,
+      borderRadius: IlchonRadius.lg,
+      padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _StepRow(number: '1', label: l10n.connectStep1, status: step1),
+          const SizedBox(height: IlchonSpace.space8),
+          ColoredBox(
+            color: colors.divider,
+            child: const SizedBox(height: IlchonStroke.regular),
+          ),
+          const SizedBox(height: IlchonSpace.space8),
+          _StepRow(number: '2', label: l10n.connectStep2, status: step2),
+        ],
+      ),
+    );
+  }
+}
+
+final class _StepRow extends StatelessWidget {
+  const _StepRow({required this.number, required this.label, required this.status});
+
+  final String number;
+  final String label;
+  final _StepStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = IlchonLocalizations.of(context)!;
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
+    final (statusText, statusColor, circleFill, circleBorder, numberColor) = switch (status) {
+      _StepStatus.todo => (l10n.connectStepTodo, colors.textFaint, null, colors.borderStrong, colors.textDim),
+      _StepStatus.waiting => (
+        l10n.connectStepWaiting,
+        colors.warning,
+        colors.warningSoft,
+        colors.warning,
+        colors.warning,
+      ),
+      _StepStatus.done => (l10n.connectStepDone, colors.success, colors.successSoft, colors.success, colors.success),
+    };
+    return Semantics(
+      container: true,
+      child: Row(
+        children: [
+          Container(
+            width: IlchonSpace.space24,
+            height: IlchonSpace.space24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: circleFill,
+              border: Border.all(color: circleBorder, width: IlchonStroke.strong),
+            ),
+            child: status == _StepStatus.done
+                ? IlchonIcon(IlchonIconKind.check, size: IlchonSpace.space12, color: colors.success)
+                : Text(
+                    number,
+                    style: theme.text.body3Numeric.copyWith(
+                      fontWeight: theme.typography.weightBold,
+                      color: numberColor,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: IlchonSpace.space12),
+          Expanded(
+            child: Text(label, style: theme.text.body1.copyWith(color: colors.text)),
+          ),
+          const SizedBox(width: IlchonSpace.space8),
+          Text(
+            statusText,
+            style: theme.text.body2.copyWith(
+              color: statusColor,
+              fontWeight: status == _StepStatus.todo ? theme.typography.weightRegular : theme.typography.weightBold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+final class _CountdownRing extends StatelessWidget {
+  const _CountdownRing({required this.seconds});
+
+  final int seconds;
+
+  static const double _periodSeconds = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
+    final progress = (seconds / _periodSeconds).clamp(0.0, 1.0);
+    return SizedBox(
+      width: IlchonSpace.space40,
+      height: IlchonSpace.space40,
+      child: CustomPaint(
+        painter: _CountdownRingPainter(progress: progress, trackColor: colors.borderSubtle, activeColor: colors.accent),
+        child: Center(
+          child: Text(
+            '$seconds',
+            style: theme.text.body2Numeric.copyWith(fontWeight: theme.typography.weightBold, color: colors.text),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _CountdownRingPainter extends CustomPainter {
+  const _CountdownRingPainter({required this.progress, required this.trackColor, required this.activeColor});
+
+  final double progress;
+  final Color trackColor;
+  final Color activeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = IlchonStroke.strong + IlchonStroke.regular;
+    final inset = stroke / 2;
+    final rect = Rect.fromLTWH(inset, inset, size.width - stroke, size.height - stroke);
+    final trackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = trackColor;
+    canvas.drawOval(rect, trackPaint);
+
+    if (progress <= 0) return;
+    final activePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = activeColor;
+    const startAngle = -pi / 2;
+    final sweepAngle = 2 * pi * progress;
+    canvas.drawArc(rect, startAngle, sweepAngle, false, activePaint);
+  }
+
+  @override
+  bool shouldRepaint(_CountdownRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.activeColor != activeColor;
+}
+
+final class _ScanReticlePainter extends CustomPainter {
+  const _ScanReticlePainter({required this.backdropColor, required this.frameColor, required this.gridColor});
+
+  static const double _insetRatio = 0.14;
+  static const double _gridStepOne = 1 / 3;
+  static const double _gridStepTwo = 2 / 3;
+
+  final Color backdropColor;
+  final Color frameColor;
+  final Color gridColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shortest = size.shortestSide;
+    if (shortest <= 0) return;
+    final inset = shortest * _insetRatio;
+    final boxSize = shortest - inset * 2;
+    final left = (size.width - boxSize) / 2;
+    final top = (size.height - boxSize) / 2;
+    final boxRect = Rect.fromLTWH(left, top, boxSize, boxSize);
+    final rrect = RRect.fromRectAndRadius(boxRect, const Radius.circular(IlchonRadius.md));
+
+    final mask = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(rrect);
+    canvas.drawPath(mask, Paint()..color = backdropColor);
+
+    final x1 = left + boxSize * _gridStepOne;
+    final x2 = left + boxSize * _gridStepTwo;
+    final y1 = top + boxSize * _gridStepOne;
+    final y2 = top + boxSize * _gridStepTwo;
+    final bottom = top + boxSize;
+    final right = left + boxSize;
+
+    final gridPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = IlchonStroke.regular
+      ..color = gridColor;
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+    canvas.drawLine(Offset(x1, top), Offset(x1, bottom), gridPaint);
+    canvas.drawLine(Offset(x2, top), Offset(x2, bottom), gridPaint);
+    canvas.drawLine(Offset(left, y1), Offset(right, y1), gridPaint);
+    canvas.drawLine(Offset(left, y2), Offset(right, y2), gridPaint);
+    canvas.restore();
+
+    final framePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = IlchonStroke.strong
+      ..color = frameColor;
+    canvas.drawRRect(rrect, framePaint);
+  }
+
+  @override
+  bool shouldRepaint(_ScanReticlePainter oldDelegate) =>
+      oldDelegate.backdropColor != backdropColor ||
+      oldDelegate.frameColor != frameColor ||
+      oldDelegate.gridColor != gridColor;
 }

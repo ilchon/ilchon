@@ -250,7 +250,7 @@ Future<_FakeCore> _showCamera(WidgetTester tester, _FakeCamera camera) async {
 }
 
 Future<_CameraAttempt> _startCamera(WidgetTester tester, _FakeCamera camera, {String? label}) async {
-  await tester.tap(find.text(label ?? _l10n.connectCameraStart));
+  await tester.tap(find.text(label ?? _l10n.connectTabScan));
   await tester.pump();
   camera.attachPreview();
   return camera.attempts.last;
@@ -261,18 +261,24 @@ ContactView _contact(PeerId peer, String name, {ChannelView channel = ChannelVie
 
 void main() {
   group('connect camera', () {
-    testWidgets('waits for a tap and a video preview, requests permission, and lets the user stop', (tester) async {
+    testWidgets('waits for scan tab selection and a video preview, requests permission, and lets the user stop', (
+      tester,
+    ) async {
       final camera = _FakeCamera();
       await _showCamera(tester, camera);
-      expect(find.text(_l10n.connectCameraIntro), findsOneWidget);
-      expect(find.text(_l10n.connectCameraStart), findsOneWidget);
+      expect(find.text(_l10n.connectTabMine), findsOneWidget);
+      expect(find.text(_l10n.connectTabScan), findsOneWidget);
+      expect(find.text(_l10n.connectStep1), findsOneWidget);
+      expect(find.text(_l10n.connectStep2), findsOneWidget);
+      expect(find.text(_l10n.connectStepTodo), findsNWidgets(2));
       expect(find.byKey(_cameraPreview), findsNothing);
       expect(camera.attempts, isEmpty);
 
-      await tester.tap(find.text(_l10n.connectCameraStart));
+      await tester.tap(find.text(_l10n.connectTabScan));
       await tester.pump();
       expect(find.text(_l10n.connectCameraRequest), findsOneWidget);
       expect(find.byKey(_cameraPreview), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is AspectRatio && w.aspectRatio == 1), findsOneWidget);
       expect(camera.attempts, isEmpty);
 
       camera.attachPreview();
@@ -328,6 +334,7 @@ void main() {
         expect(find.text(_l10n.connectJumpPaste), findsOneWidget);
         expect(find.text(_l10n.connectRetry), canRetry ? findsOneWidget : findsNothing);
         expect(find.byKey(_cameraPreview), findsNothing);
+        expect(find.byType(EditableText), findsOneWidget);
         await _unmount(tester);
       });
     }
@@ -472,7 +479,7 @@ void main() {
       expect(find.byKey(_cameraPreview), findsNothing);
       expect(camera.attempts, [first]);
 
-      final second = await _startCamera(tester, camera);
+      final second = await _startCamera(tester, camera, label: _l10n.connectCameraStart);
       first.started.complete(QrCameraStart.denied);
       first.scan('ilchon:late');
       second.started.complete(QrCameraStart.scanning);
@@ -490,6 +497,37 @@ void main() {
       expect(find.text(_l10n.connectCameraStart), findsOneWidget);
       expect(camera.attempts, [first, second]);
       expect(core.calls, ['start']);
+      await _unmount(tester);
+    });
+
+    testWidgets('switching back to my QR stops the camera and scanned updates steps to mine tab', (tester) async {
+      final camera = _FakeCamera();
+      final core = await _showCamera(tester, camera);
+      final attempt = await _startCamera(tester, camera);
+      attempt.started.complete(QrCameraStart.scanning);
+      await tester.pump();
+      expect(find.byKey(_cameraPreview), findsOneWidget);
+
+      await tester.tap(find.text(_l10n.connectTabMine));
+      await tester.pump();
+      expect(camera.stops, 1);
+      expect(find.byKey(_cameraPreview), findsNothing);
+      expect(find.text('ilchon:mine'), findsOneWidget);
+
+      final second = await _startCamera(tester, camera);
+      second.started.complete(QrCameraStart.scanning);
+      await tester.pump();
+      expect(find.byKey(_cameraPreview), findsOneWidget);
+
+      core.connectStream.push(
+        ConnectShowing(payload: 'ilchon:mine', expiresAt: Instant(_now.epochMs + 30000), scanned: true),
+      );
+      await tester.pump();
+      expect(camera.stops, 2);
+      expect(find.byKey(_cameraPreview), findsNothing);
+      expect(find.text(_l10n.connectStepWaiting), findsOneWidget);
+      expect(find.text(_l10n.connectStepDone), findsOneWidget);
+      expect(find.text(_l10n.connectScanDone), findsOneWidget);
       await _unmount(tester);
     });
   });
@@ -557,6 +595,8 @@ void main() {
       core.connectStream.push(ConnectShowing(payload: 'p', expiresAt: Instant(_now.epochMs + 30000)));
       await tester.pump();
 
+      await tester.tap(find.text(_l10n.connectJumpPaste));
+      await tester.pump();
       await tester.enterText(find.byType(EditableText), '  ilchon:theirs ');
       await tester.tap(find.widgetWithText(IlchonButton, _l10n.connectPasteSubmit));
       await tester.pump(const Duration(milliseconds: 400));
