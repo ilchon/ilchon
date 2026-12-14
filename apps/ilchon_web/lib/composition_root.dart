@@ -5,6 +5,7 @@ import 'package:ilchon_features/ilchon_features.dart';
 import 'package:web/web.dart' as web;
 
 import 'adapters/activation_web.dart';
+import 'adapters/backup_file_web.dart';
 import 'adapters/clock_web.dart';
 import 'adapters/core_js/core_js_bindings.dart';
 import 'adapters/core_js/core_js_identity_derivation.dart';
@@ -143,6 +144,7 @@ Future<void> _runIlchon(
     storagePersistence: install.installed ? WebStoragePersistence(web.window.navigator) : null,
     demoForClock: demoForClock,
     onLockReady: wirePageEvents,
+    backupFileTransfer: const WebBackupFileTransfer(),
     screens: (dispatch, clock) => appScreens(
       dispatch,
       openLink: (uri) => openWalletLink(uri, clock),

@@ -284,4 +284,49 @@ void main() {
     await expectLater(real.fetchRecordsFor(recovery), _failure(RecordFailure.network));
     await recovery.forget();
   });
+
+  test('BackupFileCodec exportBackupFile, openBackupFile and openBackupFileFor work and map failures', () async {
+    await _loadScript('/core_js.js');
+    final bindings = (await CoreJsBindings.load() as CoreJsOk<CoreJsBindings>).value;
+    final vault = CoreJsProfileVault(bindings);
+    await vault.wipe();
+    addTearDown(vault.wipe);
+
+    const words = 'leader monkey parrot ring guide accident before fence cannon height naive bean';
+    const otherWords = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+    const pubkey = 'd13ce3936b2f4925c59422feaff22eda09467fe1fe706699bb443f2c893a22fb';
+
+    final real = CoreJsPrivateRecordStore(bindings);
+    final payload = Uint8List(32768)..fillRange(0, 32768, 0x20);
+    final json = utf8.encode('{"v":1,"c":[],"d":[]}');
+    payload.setRange(0, json.length, json);
+
+    // Locked session denies export/open.
+    await expectLater(real.exportBackupFile(payload, 1767225600), _failure(RecordFailure.notAllowed));
+    await expectLater(real.openBackupFile('{}'), _failure(RecordFailure.notAllowed));
+
+    final session = await vault.create(
+      '135790',
+      initial: [
+        Put(
+          'id:record',
+          Uint8List.fromList(utf8.encode(jsonEncode({'words': words, 'pubkey': pubkey, 'createdAtS': 1767225600}))),
+        ),
+      ],
+    );
+    final sealed = await real.exportBackupFile(payload, 1767225600);
+    expect(await real.openBackupFile(sealed), payload);
+    await expectLater(real.openBackupFile('{"v":1}'), _failure(RecordFailure.corrupt));
+    await expectLater(real.exportBackupFile(Uint8List(32769), 1767225600), _failure(RecordFailure.tooLarge));
+
+    final idSame = await real.deriveRecordIdentity(words);
+    final idOther = await real.deriveRecordIdentity(otherWords);
+    expect(await real.openBackupFileFor(idSame, sealed), payload);
+    await expectLater(real.openBackupFileFor(idOther, sealed), _failure(RecordFailure.corrupt));
+
+    await idSame.forget();
+    await idOther.forget();
+    await expectLater(real.openBackupFileFor(idSame, sealed), _failure(RecordFailure.notAllowed));
+    session.close();
+  });
 }

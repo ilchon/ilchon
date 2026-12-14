@@ -7,6 +7,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/ilchon_localizations.dart';
+import '../settings/backup_file_port.dart';
 import 'setup_flow.dart';
 import 'setup_frame.dart';
 import 'setup_view_models.dart';
@@ -325,6 +326,17 @@ final class _RestoreView extends StatelessWidget {
     final model = context.watch<SetupRestoreViewModel>();
     final theme = IlchonTheme.of(context);
     final backup = model.backup;
+    final transfer = Provider.of<BackupFileTransfer?>(context, listen: false);
+    List<Widget> fileButtons() => [
+      if (transfer case final fileTransfer? when model.supportsBackupFile) ...[
+        const SizedBox(height: IlchonSpace.space8),
+        IlchonButton(
+          label: l10n.setupRestoreFromFile,
+          variant: IlchonButtonVariant.secondary,
+          onPressed: () => _restoreFromFile(context, model, fileTransfer),
+        ),
+      ],
+    ];
     return SetupFrame(
       title: l10n.lockRestoreTitle,
       onBack: () {
@@ -358,6 +370,7 @@ final class _RestoreView extends StatelessWidget {
         BackupSearching() => const [],
         BackupSearched(outcome: BackupOutcome.newer || BackupOutcome.damaged) => [
           IlchonButton(label: l10n.setupRestoreRetry, onPressed: model.searchBackup),
+          ...fileButtons(),
         ],
         BackupSearched(outcome: BackupOutcome.unreachable) => [
           IlchonButton(label: l10n.setupRestoreRetry, onPressed: model.searchBackup),
@@ -367,10 +380,21 @@ final class _RestoreView extends StatelessWidget {
             variant: IlchonButtonVariant.secondary,
             onPressed: model.continueToLock,
           ),
+          ...fileButtons(),
+        ],
+        BackupSearched(outcome: BackupOutcome.nothing) => [
+          IlchonButton(label: l10n.setupRestoreContinue, onPressed: model.continueToLock),
+          ...fileButtons(),
         ],
         BackupSearched() => [IlchonButton(label: l10n.setupRestoreContinue, onPressed: model.continueToLock)],
       },
     );
+  }
+
+  Future<void> _restoreFromFile(BuildContext context, SetupRestoreViewModel model, BackupFileTransfer transfer) async {
+    final fileText = await transfer.pickTextFile();
+    if (fileText == null || !context.mounted) return;
+    await model.searchBackupFile(fileText);
   }
 }
 

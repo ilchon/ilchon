@@ -139,6 +139,12 @@ Map<String, ({String text, List<String> expectedSubstrings})> _renderAllParamete
   'roomSysMoneyUSD': (text: l10n.roomSysMoneyUSD('100'), expectedSubstrings: const ['100']),
   'roomTooLong': (text: l10n.roomTooLong(2000), expectedSubstrings: const ['2000']),
   'roomTradableShort': (text: l10n.roomTradableShort('100,000'), expectedSubstrings: const ['100,000']),
+  'settingsBackupImported': (text: l10n.settingsBackupImported(3), expectedSubstrings: const ['3']),
+  'settingsBackupLastChecked': (
+    text: l10n.settingsBackupLastChecked('2026-12-14'),
+    expectedSubstrings: const ['2026-12-14'],
+  ),
+  'settingsBackupRelayCount': (text: l10n.settingsBackupRelayCount(4, 3), expectedSubstrings: const ['4', '3']),
   'settingsRelayErrMax': (text: l10n.settingsRelayErrMax(8), expectedSubstrings: const ['8']),
   'settingsRelayErrMin': (text: l10n.settingsRelayErrMin(2), expectedSubstrings: const ['2']),
   'settingsRelayMinNote': (text: l10n.settingsRelayMinNote(2), expectedSubstrings: const ['2']),

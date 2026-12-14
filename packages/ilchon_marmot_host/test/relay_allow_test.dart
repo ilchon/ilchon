@@ -143,12 +143,19 @@ void main() {
   test('RELAY-ALLOW openRoomWith never queries foreign kind 10002 or publishes to foreign kind 10050 relays', () async {
     await start();
     r.pool.open.addAll([relay, _foreign]);
-    r.pool.reads.add(_relayList(10002, 'r', [_foreign]));
+    r.pool.reads.addAll([
+      _relayList(10002, 'r', [_foreign]),
+      const RelayRead([], completed: true),
+    ]);
     expect(await openRoom(), const Err<RoomId, NetFailure>(NetFailure.peerInviteRefNotFound));
     expect(transport.queries, [
       [
         10002,
         [_lookup],
+      ],
+      [
+        10002,
+        [relay, relay2],
       ],
     ]);
 
@@ -157,6 +164,7 @@ void main() {
       _relayList(10002, 'r', [_foreign, relay2, _lookup]),
       _keyPackage,
       _relayList(10050, 'relay', [_foreign, _lookup]),
+      const RelayRead([], completed: true),
     ]);
     expect(await openRoom(), const Err<RoomId, NetFailure>(NetFailure.inviteNotDelivered));
     expect(transport.queries, [
@@ -171,6 +179,10 @@ void main() {
       [
         10050,
         [_lookup],
+      ],
+      [
+        10050,
+        [relay, relay2],
       ],
     ]);
     expect(r.factory.calls.where((call) => call.$1 == 'room_create'), isEmpty);
@@ -196,11 +208,16 @@ void main() {
     await start();
     await reinvite(3, [
       _relayList(10002, 'r', [_foreign, _lookup]),
+      const RelayRead([], completed: true),
     ]);
     expect(transport.queries, [
       [
         10002,
         [_lookup],
+      ],
+      [
+        10002,
+        [relay, relay2],
       ],
     ]);
 
@@ -209,6 +226,7 @@ void main() {
       _relayList(10002, 'r', [_foreign, relay2]),
       _keyPackage,
       _relayList(10050, 'relay', [_foreign, _lookup]),
+      const RelayRead([], completed: true),
     ]);
     expect(transport.queries, [
       [
@@ -222,6 +240,10 @@ void main() {
       [
         10050,
         [_lookup],
+      ],
+      [
+        10050,
+        [relay, relay2],
       ],
     ]);
     expect(r.factory.calls.where((call) => call.$1 == 'room_invite'), isEmpty);
@@ -285,5 +307,187 @@ void main() {
     await r.settle();
     final report = r.factory.calls.firstWhere((call) => call.$1 == 'attempt_report');
     expect(report.$2['outcome'], {'result': 'accepted_readback'});
+  });
+
+  test('lookupRelays offline falls back to writeRelays for openRoomWith and reinvite', () async {
+    await start();
+    r.pool.open.addAll([relay, relay2]);
+    r.pool.reads.addAll([
+      const RelayRead([], completed: false),
+      _relayList(10002, 'r', [relay]),
+      _keyPackage,
+      const RelayRead([], completed: false),
+      _relayList(10050, 'relay', [relay]),
+    ]);
+    final opening = openRoom();
+    await r.settle();
+    final (target, welcome) = r.pool.published.single;
+    expect(target, relay);
+    r.pool.emit(RelayOk(target, welcome.id, true, ''));
+    await r.settle();
+    await r.clock.advance(const Duration(milliseconds: 20));
+    expect(await opening, const Ok<RoomId, NetFailure>(RoomId('cd')));
+    expect(transport.queries, [
+      [
+        10002,
+        [_lookup],
+      ],
+      [
+        10002,
+        [relay, relay2],
+      ],
+      [
+        30443,
+        [relay],
+      ],
+      [
+        10050,
+        [_lookup],
+      ],
+      [
+        10050,
+        [relay, relay2],
+      ],
+    ]);
+
+    transport.queries.clear();
+    await reinvite(6, [
+      const RelayRead([], completed: false),
+      _relayList(10002, 'r', [relay2]),
+      _keyPackage,
+      const RelayRead([], completed: false),
+      _relayList(10050, 'relay', [relay2]),
+    ]);
+    final invite = r.factory.calls.singleWhere((call) => call.$1 == 'room_invite');
+    expect(invite.$2['inbox_targets'], {
+      peer: [relay2],
+    });
+    expect(transport.queries, [
+      [
+        10002,
+        [_lookup],
+      ],
+      [
+        10002,
+        [relay, relay2],
+      ],
+      [
+        30443,
+        [relay2],
+      ],
+      [
+        10050,
+        [_lookup],
+      ],
+      [
+        10050,
+        [relay, relay2],
+      ],
+    ]);
+  });
+
+  test('lookupRelays hit never sends fallback lookup queries to writeRelays', () async {
+    await start();
+    r.pool.open.addAll([relay, relay2]);
+    r.pool.reads.addAll([
+      _relayList(10002, 'r', [relay2]),
+      _keyPackage,
+      _relayList(10050, 'relay', [relay]),
+    ]);
+    final opening = openRoom();
+    await r.settle();
+    final (target, welcome) = r.pool.published.single;
+    r.pool.emit(RelayOk(target, welcome.id, true, ''));
+    await r.settle();
+    await r.clock.advance(const Duration(milliseconds: 20));
+    expect(await opening, const Ok<RoomId, NetFailure>(RoomId('cd')));
+    expect(transport.queries, [
+      [
+        10002,
+        [_lookup],
+      ],
+      [
+        30443,
+        [relay2],
+      ],
+      [
+        10050,
+        [_lookup],
+      ],
+    ]);
+  });
+
+  test('verifyEvent ignores forged kind 10002 and 10050 events and keeps verified ones', () async {
+    await start();
+    final prev = r.network;
+    await prev.stop();
+    final valid10002 = _relayList(10002, 'r', [relay]).events.single;
+    final forged10002 = NostrEvent.fromJson({
+      ...valid10002.fields,
+      'id': 'f' * 64,
+      'created_at': valid10002.createdAt + 10,
+      'tags': [
+        ['r', relay2],
+      ],
+    });
+    final valid10050 = _relayList(10050, 'relay', [relay]).events.single;
+    final forged10050 = NostrEvent.fromJson({
+      ...valid10050.fields,
+      'id': 'e' * 64,
+      'created_at': valid10050.createdAt + 10,
+      'tags': [
+        ['relay', relay2],
+      ],
+    });
+
+    r.network = MarmotNetwork(
+      factory: prev.factory,
+      relays: prev.relays,
+      store: prev.store,
+      clock: prev.clock,
+      entropy: prev.entropy,
+      identity: prev.identity,
+      codec: prev.codec,
+      digest: prev.digest,
+      profileLock: prev.profileLock,
+      lifecycle: prev.lifecycle,
+      writeRelays: prev.writeRelays,
+      lookupRelays: prev.lookupRelays,
+      verifyEvent: (ev, {required expectedPubkey, required expectedKind}) async =>
+          expectedPubkey == peer && ev.id != forged10002.id && ev.id != forged10050.id,
+    );
+    await r.network.start(lockHeld: true);
+    r.pool.open.addAll([relay, relay2]);
+    r.pool.reads.addAll([
+      RelayRead([forged10002, valid10002], completed: true),
+      _keyPackage,
+      RelayRead([forged10050, valid10050], completed: true),
+    ]);
+    final opening = openRoom();
+    await r.settle();
+    final (target, welcome) = r.pool.published.single;
+    expect(target, relay);
+    r.pool.emit(RelayOk(target, welcome.id, true, ''));
+    await r.settle();
+    await r.clock.advance(const Duration(milliseconds: 20));
+    expect(await opening, const Ok<RoomId, NetFailure>(RoomId('cd')));
+    expect(transport.queries[1], [
+      30443,
+      [relay],
+    ]);
+  });
+
+  test('peer relay lists created more than one day in the future are rejected', () async {
+    await start();
+    final valid10002 = _relayList(10002, 'r', [relay]).events.single;
+    final future10002 = NostrEvent.fromJson({
+      ...valid10002.fields,
+      'created_at': r.clock.now().epochMs ~/ 1000 + 86401,
+    });
+    r.pool.reads.addAll([
+      RelayRead([future10002], completed: true),
+      RelayRead([future10002], completed: true),
+    ]);
+    expect(await openRoom(), const Err<RoomId, NetFailure>(NetFailure.peerInviteRefNotFound));
   });
 }

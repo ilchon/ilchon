@@ -288,6 +288,57 @@ void main() {
     expect(pool.isOpen(relay), isFalse);
     expect(await open(), isNot(socket));
   });
+
+  test('multi-relay query completes after grace window when one relay stalls with or without events', () async {
+    final fastRelay = relay;
+    final silentRelay = '$relay/silent';
+    await open();
+
+    // Event present -> completes after 2s grace instead of waiting full 15s timeout.
+    final withEventFuture = pool.query(
+      [fastRelay, silentRelay],
+      const {
+        'kinds': [10002],
+      },
+      timeout: const Duration(seconds: 15),
+    );
+    final req1A = await request('REQ');
+    await request('REQ');
+    final fastSocket1 = req1A.$1;
+    final sub1Fast = req1A.$2[1];
+    send(fastSocket1, ['EVENT', sub1Fast, eventJson]);
+    send(fastSocket1, ['EOSE', sub1Fast]);
+    await clock.advance(const Duration(seconds: 1));
+    var settled = false;
+    unawaited(withEventFuture.whenComplete(() => settled = true));
+    await pumpEventQueue();
+    expect(settled, isFalse);
+    await clock.advance(const Duration(seconds: 1));
+    final withEvent = await withEventFuture;
+    expect(withEvent.completed, isTrue);
+    expect(withEvent.events.map((e) => e.id), [event.id]);
+
+    // Empty EOSE -> completes after 4s grace.
+    final emptyFuture = pool.query(
+      [fastRelay, '$relay/silent2'],
+      const {
+        'kinds': [10050],
+      },
+      timeout: const Duration(seconds: 15),
+    );
+    final req2A = await request('REQ');
+    await request('REQ');
+    send(req2A.$1, ['EOSE', req2A.$2[1]]);
+    await clock.advance(const Duration(seconds: 3));
+    var emptySettled = false;
+    unawaited(emptyFuture.whenComplete(() => emptySettled = true));
+    await pumpEventQueue();
+    expect(emptySettled, isFalse);
+    await clock.advance(const Duration(seconds: 1));
+    final emptyResult = await emptyFuture;
+    expect(emptyResult.completed, isTrue);
+    expect(emptyResult.events, isEmpty);
+  });
 }
 
 extension on Stream<RelaySignal> {

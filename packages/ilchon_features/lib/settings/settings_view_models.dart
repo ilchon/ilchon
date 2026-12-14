@@ -35,6 +35,26 @@ final class SettingsViewModel extends ChangeNotifier {
   /// Saves how long the app may stay out of sight before it locks again; false when saving failed.
   Future<bool> setRelockDelay(RelockDelay delay) async => await core.setRelockDelay(delay) is Ok;
 
+  ContactBackupControl? get _backupControl => switch (core) {
+    final ContactBackupControl control => control,
+    _ => null,
+  };
+
+  /// Latest relay-verified contact backup snapshot, or null when unsupported by [core].
+  ViewStream<BackupStatusView>? get backupStatus => _backupControl?.backupStatus;
+
+  /// Re-reads backup relays to verify contact-list persistence.
+  Future<Result<BackupStatusView, CoreFailure>> verifyBackup() =>
+      _backupControl?.verifyBackup() ?? Future.value(const Err(CoreFailure.notAllowed));
+
+  /// Seals the current contact list into an authenticated encrypted JSON backup string.
+  Future<Result<String, CoreFailure>> exportBackupFile() =>
+      _backupControl?.exportBackupFile() ?? Future.value(const Err(CoreFailure.notAllowed));
+
+  /// Decrypts and merges contacts from [fileText] into the active profile.
+  Future<Result<({int imported}), CoreFailure>> importBackupFile(String fileText) =>
+      _backupControl?.importBackupFile(fileText) ?? Future.value(const Err(CoreFailure.notAllowed));
+
   Future<CopyOutcome> copyNpub(String npub) async => await _copy(npub) ? CopyOutcome.copied : CopyOutcome.failed;
 
   Future<CopyOutcome> copySupportLog() async =>

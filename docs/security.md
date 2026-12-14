@@ -18,7 +18,8 @@ not been audited. Do not use it for amounts you cannot afford to lose.
    group. The app pads offer, withdrawal and completion payloads to a fixed size before encryption
    to avoid exposing their terms through payload length. Chat payloads are padded in larger buckets.
 5. **Marmot uses a relay allowlist.** Room traffic stays on the configured message relays and relay
-   list lookups may also use `wss://purplepag.es`. An invited room or a contact's relay list cannot
+   list lookups query `wss://purplepag.es` first, falling back to configured message relays only if
+   needed, while verifying NIP-01 signatures on fetched relay lists. An invited room or a contact's relay list cannot
    cause a connection to a relay outside the allowlist. The encrypted contact backup uses its own
    configured relays.
 6. **ilchon creates a key for this app.** The app uses its own 12 BIP-39 words and account 4242 of the
@@ -69,7 +70,7 @@ ilchon hides what you say. It does not hide that you are talking, or when.
 - **Rooms that share no message relay with the app's list.** An invited room needs at least one
   message relay from the configured list to be reached.
 - **Connecting by QR looks up the other person.** The app reads the other person's relay lists from the
-  lookup relay and their KeyPackage, so those relays can see which public key you looked up, right
+  lookup relay (falling back to configured message relays when needed) and their KeyPackage, so those relays can see which public key you looked up, right
   before you invite it.
 - **Contact list relays.** The four list relays (relay.coinos.io, relay.primal.net, purplerelay.com,
   relay.nostr.net) see your IP address when the encrypted contact list is stored or restored, and when

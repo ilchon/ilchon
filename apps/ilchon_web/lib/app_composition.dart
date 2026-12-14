@@ -45,6 +45,7 @@ Future<Widget> composeIlchon(
   void Function(LockSession, RealCore?)? onLockReady,
   ScreenTable Function(NavDispatch dispatch, Clock clock)? screens,
   IlchonThemeController? themeController,
+  BackupFileTransfer? backupFileTransfer,
 }) async {
   final deploy = buildKind == BuildKind.deploy;
   StartFailedApp engineFailure(String reason) => _engineFailure(reason, reloadPage, themeController);
@@ -127,6 +128,7 @@ Future<Widget> composeIlchon(
     qrEncode: ports.qrEncode,
     online: ports.online,
     themeController: themeController,
+    backupFileTransfer: demo == null ? backupFileTransfer : null,
   );
   if (core == null) return buildShell(null);
   final deployShell = _DeployShell(

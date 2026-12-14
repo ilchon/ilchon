@@ -719,3 +719,54 @@ test('publishRecords validates payload size, UTF-8, createdAt, session fetch sta
     mock.timers.reset()
   }
 })
+
+test('exportBackupFile, openBackupFile and openBackupFileFor round-trip, authenticate and never leak secrets', async () => {
+  fresh()
+  await openVaultFor(WORDS_A, PUBKEY_A)
+  const payload = base64urlnopad.encode(utf8ToBytes('{"contacts":["abc"]}'))
+
+  const sealed = assertOk(await api.exportBackupFile(payload, BASE_NOW))
+  const parsed = JSON.parse(sealed) as { v: number; format: string; event: NostrEvent }
+  assert.equal(parsed.v, 1)
+  assert.equal(parsed.format, 'ilchon-contact-list-backup')
+  assert.equal(parsed.event.kind, LIST_KIND)
+  assert.equal(sealed.toLowerCase().includes(SECRET_A), false)
+  assert.equal(sealed.includes(PUBKEY_A), false)
+  assert.equal(sealed.toLowerCase().includes('ilchon-contact-list-backup'), true)
+  assert.equal(JSON.stringify(parsed.event).toLowerCase().includes('ilchon'), false)
+
+  // Same unlocked vault decrypts exact 32 KiB padded payload.
+  const openedUnlocked = base64urlnopad.decode(assertOk(await api.openBackupFile(sealed)))
+  assert.deepEqual(openedUnlocked, paddedBytes('{"contacts":["abc"]}'))
+
+  // Derived temporary handle (restore flow without vault) decrypts cleanly and wrong words fail corrupt.
+  const handleA = await deriveHandle(WORDS_A)
+  const handleB = await deriveHandle('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about')
+  const openedForA = base64urlnopad.decode(assertOk(await api.openBackupFileFor(handleA, sealed)))
+  assert.deepEqual(openedForA, paddedBytes('{"contacts":["abc"]}'))
+  assertFail(await api.openBackupFileFor(handleB, sealed), 'corrupt')
+  await api.forgetIdentity(handleA)
+  await api.forgetIdentity(handleB)
+
+  // Tampered wrapper, forged event, bad format, malformed JSON, or oversized text fail corrupt.
+  assertFail(await api.openBackupFile('not-json'), 'corrupt')
+  assertFail(await api.openBackupFile('x'.repeat(200_001)), 'corrupt')
+  assertFail(await api.openBackupFile(JSON.stringify({ ...parsed, format: 'other' })), 'corrupt')
+  assertFail(await api.openBackupFile(JSON.stringify({ ...parsed, v: 2 })), 'corrupt')
+  const flippedSig = `${parsed.event.sig.slice(0, -1)}${parsed.event.sig.endsWith('0') ? '1' : '0'}`
+  assertFail(
+    await api.openBackupFile(
+      JSON.stringify({ ...parsed, event: { ...parsed.event, sig: flippedSig } }),
+    ),
+    'corrupt',
+  )
+
+  // Bad inputs rejected before encryption.
+  assertFail(await api.exportBackupFile(base64urlnopad.encode(new Uint8Array(RECORD_BYTES + 1).fill(0x61)), BASE_NOW), 'record-too-large')
+  assertFail(await api.exportBackupFile(payload, -1), 'bad-input')
+
+  // Locked session rejects exportBackupFile and openBackupFile with not-allowed.
+  fresh()
+  assertFail(await api.exportBackupFile(payload, BASE_NOW), 'not-allowed')
+  assertFail(await api.openBackupFile(sealed), 'not-allowed')
+})

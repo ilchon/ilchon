@@ -1697,4 +1697,87 @@ void main() {
     expect(await a.withdrawOffer(), const Err<void, IlchonFailure>(IlchonFailure.invalidOffer));
     expect(a.myOffer.current!.offer.amount.minor, 100);
   });
+
+  test('backupStatus verifies readback health across empty, verified, partial and unavailable relays', () async {
+    final a = await r.make(wordsA);
+    final b = await r.make(wordsB);
+    expect(a.backupStatus.current.health, BackupHealth.empty);
+
+    await r.pair(a, b);
+    expect(a.backupStatus.current.health, BackupHealth.verified);
+    expect(a.backupStatus.current.verifiedRelays, 4);
+    expect(a.backupStatus.current.totalRelays, 4);
+    expect(a.backupStatus.current.contactCount, 1);
+
+    // Replace relays with only 1 matching copy + 3 unanswered -> verifyBackup reports partial 1/4.
+    final ap = a.me.current!.pubkey;
+    final copies = await r.relay.records(ap).fetchRecords();
+    final matchingFirst = copies.first;
+    r.relay.replaceRecordCopies(ap, [
+      matchingFirst,
+      RecordCopy(url: copies[1].url, answered: false),
+      RecordCopy(url: copies[2].url, answered: false),
+      RecordCopy(url: copies[3].url, answered: false),
+    ]);
+    final partial = await a.verifyBackup();
+    expect(partial, isA<Ok<BackupStatusView, CoreFailure>>());
+    expect((partial as Ok<BackupStatusView, CoreFailure>).value.health, BackupHealth.partial);
+    expect(partial.value.verifiedRelays, 1);
+    expect(partial.value.totalRelays, 1);
+
+    // Clear answered copies and prevent publish by keeping all relays unanswered -> unavailable 0/4.
+    r.relay.replaceRecordCopies(ap, [for (final c in copies) RecordCopy(url: c.url, answered: false)]);
+    final offline = await a.verifyBackup();
+    expect(offline, isA<Ok<BackupStatusView, CoreFailure>>());
+    expect((offline as Ok<BackupStatusView, CoreFailure>).value.health, BackupHealth.unavailable);
+    expect(offline.value.verifiedRelays, 0);
+    expect(offline.value.totalRelays, 4);
+  });
+
+  test('exportBackupFile, importBackupFile and checkMnemonicBackupFile round-trip and isolate keys', () async {
+    final a = await r.make(wordsA);
+    final b = await r.make(wordsB);
+    await r.pair(a, b);
+    final bp = b.me.current!.pubkey;
+    await a.renameContact(bp, '단골일촌');
+
+    final exported = await a.exportBackupFile();
+    expect(exported, isA<Ok<String, CoreFailure>>());
+    final fileText = (exported as Ok<String, CoreFailure>).value;
+
+    // Another account refuses to decrypt A's backup file.
+    expect(await b.importBackupFile(fileText), const Err<({int imported}), CoreFailure>(CoreFailure.corrupt));
+
+    // Fresh core with same wordsA on a relay-blackout network can check and restore directly from backup file.
+    final fresh = RealCore(
+      vault: MemoryProfileVault(r.clock),
+      network: r.relay.endpoint(a.me.current!.pubkey),
+      records: r.relay.records(a.me.current!.pubkey),
+      clock: r.clock,
+      entropy: SeededEntropy('core-restore-file'),
+      identityDerivation: r.derivation,
+    );
+    r.cores.add(fresh);
+    expect(await fresh.start(lockHeld: true), isA<Ok<void, IlchonFailure>>());
+    final checked = await fresh.checkMnemonicBackupFile(wordsA, fileText);
+    expect(checked, const Ok<({bool found}), CoreFailure>((found: true)));
+    expect(await fresh.restoreIdentity(wordsA, pin: pin), isA<Ok<void, CoreFailure>>());
+    await r.settle();
+    expect(fresh.contacts.current.single.peer, bp);
+    expect(fresh.contacts.current.single.name, '단골일촌');
+    expect(fresh.contacts.current.single.restored, isTrue);
+
+    // Deleting contact locally then importing the backup file merges cleanly as excluded.
+    final a2 = await r.make(wordsA);
+    final a2Peer = a2.me.current!.pubkey;
+    expect(await a2.resetAll(), isA<Ok<void, IlchonFailure>>());
+    r.relay.replaceRecordCopies(a2Peer, []);
+    expect(await a2.createIdentityFromWords(wordsA, pin: pin), isA<Ok<void, CoreFailure>>());
+    await r.settle();
+    expect(a2.contacts.current, isEmpty);
+    final imported = await a2.importBackupFile(fileText);
+    expect(imported, const Ok<({int imported}), CoreFailure>((imported: 1)));
+    expect(a2.contacts.current.single.peer, bp);
+    expect(a2.audience.current[bp], isFalse);
+  });
 }

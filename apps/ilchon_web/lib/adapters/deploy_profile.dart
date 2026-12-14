@@ -8,7 +8,7 @@ import 'package:ilchon_features/shell/install/storage_persistence.dart';
 typedef DeployNetworkFactory = MessagingNetwork Function(PeerId peer, VaultSession? Function() session);
 
 /// Connects the shell's PIN screens to the core that owns the authenticated vault session.
-final class DeployProfile implements ProfileVault, BackupSearch {
+final class DeployProfile implements ProfileVault, BackupSearch, BackupFileSearch {
   DeployProfile({
     required ProfileVault vault,
     required Clock clock,
@@ -48,17 +48,29 @@ final class DeployProfile implements ProfileVault, BackupSearch {
   Future<BackupOutcome> search(String words) async {
     if (!_lockHeld()) return BackupOutcome.unreachable;
     try {
-      return switch (await core.checkMnemonic(words)) {
-        Ok(value: (found: true)) => BackupOutcome.found,
-        Ok() => BackupOutcome.nothing,
-        Err(error: CoreFailure.newerVersion) => BackupOutcome.newer,
-        Err(error: CoreFailure.corrupt) => BackupOutcome.damaged,
-        Err() => BackupOutcome.unreachable,
-      };
+      return _outcome(await core.checkMnemonic(words));
     } on RecordStoreException {
       return BackupOutcome.unreachable;
     }
   }
+
+  @override
+  Future<BackupOutcome> searchBackupFile(String words, String fileText) async {
+    if (!_lockHeld()) return BackupOutcome.unreachable;
+    try {
+      return _outcome(await core.checkMnemonicBackupFile(words, fileText));
+    } on RecordStoreException {
+      return BackupOutcome.unreachable;
+    }
+  }
+
+  static BackupOutcome _outcome(Result<({bool found}), CoreFailure> result) => switch (result) {
+    Ok(value: (found: true)) => BackupOutcome.found,
+    Ok() => BackupOutcome.nothing,
+    Err(error: CoreFailure.newerVersion) => BackupOutcome.newer,
+    Err(error: CoreFailure.corrupt) => BackupOutcome.damaged,
+    Err() => BackupOutcome.unreachable,
+  };
 
   @override
   Future<VaultSession> create(String pin, {required List<KvOp> initial}) async {

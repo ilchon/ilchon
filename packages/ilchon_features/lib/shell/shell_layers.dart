@@ -9,6 +9,7 @@ import '../app/qr_encode.dart';
 import '../lock/unlock_screen.dart';
 import '../room/reference_rates.dart';
 import '../room/room_drafts.dart';
+import '../settings/backup_file_port.dart';
 import '../setup/setup_flow.dart';
 import 'offline_banner.dart';
 import 'theme_controller.dart';
@@ -34,6 +35,7 @@ final class IlchonShellProviders extends StatelessWidget {
     this.ratesListenable,
     this.core,
     this.qrEncode,
+    this.backupFileTransfer,
   });
 
   final SetupFlow flow;
@@ -45,6 +47,7 @@ final class IlchonShellProviders extends StatelessWidget {
   final IlchonThemeController themeController;
   final IlchonCore? core;
   final QrEncode? qrEncode;
+  final BackupFileTransfer? backupFileTransfer;
   final Widget child;
 
   @override
@@ -62,6 +65,7 @@ final class IlchonShellProviders extends StatelessWidget {
       ChangeNotifierProvider<IlchonThemeController>.value(value: themeController),
       if (core case final core?) Provider<IlchonCore>.value(value: core),
       if (qrEncode case final qrEncode?) Provider<QrEncode>.value(value: qrEncode),
+      if (backupFileTransfer case final transfer?) Provider<BackupFileTransfer>.value(value: transfer),
     ],
     child: child,
   );

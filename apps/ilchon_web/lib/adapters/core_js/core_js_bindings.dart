@@ -154,6 +154,17 @@ final class CoreJsBindings {
     _readStringList,
   );
 
+  /// Seals [payload] as an authenticated JSON backup file using the unlocked list key.
+  Future<CoreJsResult<String>> exportBackupFile(Uint8List payload, int createdAtS) =>
+      _call('exportBackupFile', [base64Url.encode(payload).replaceAll('=', '').toJS, createdAtS.toJS], _readString);
+
+  /// Verifies and decrypts [fileText] under the unlocked list key, returning unpadded base64url bytes.
+  Future<CoreJsResult<String>> openBackupFile(String fileText) => _call('openBackupFile', [fileText.toJS], _readString);
+
+  /// Verifies and decrypts [fileText] under a temporary derived [handle], returning unpadded base64url bytes.
+  Future<CoreJsResult<String>> openBackupFileFor(String handle, String fileText) =>
+      _call('openBackupFileFor', [handle.toJS, fileText.toJS], _readString);
+
   /// Whether [eventJson] is a kind 0 event of [expectedPubkey] with a valid signature.
   Future<CoreJsResult<bool>> verifyNostrProfile(String eventJson, String expectedPubkey) =>
       _call('verifyNostrProfile', [eventJson.toJS, expectedPubkey.toJS], _readBool);
@@ -226,6 +237,10 @@ final class CoreJsBindings {
       _call('wrapWelcome', [rumorJson.toJS, recipientHex.toJS], _readString);
 
   Future<CoreJsResult<String>> unwrapGift(String eventJson) => _call('unwrapGift', [eventJson.toJS], _readString);
+
+  /// Verifies the author, kind, NIP-01 hash and signature of [eventJson].
+  Future<CoreJsResult<bool>> verifyNostrEvent(String eventJson, String expectedPubkey, int expectedKind) =>
+      _call('verifyNostrEvent', [eventJson.toJS, expectedPubkey.toJS, expectedKind.toJS], _readBool);
 
   Future<CoreJsResult<R>> _call<R>(
     String name,

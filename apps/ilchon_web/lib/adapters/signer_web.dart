@@ -29,6 +29,10 @@ final class SignerWeb {
       CoreJsFailure(:final code) => CoreJsFailure(code),
     };
   }
+
+  /// Verifies the expected pubkey, kind and Schnorr signature of a serialized Nostr event.
+  Future<CoreJsResult<bool>> verifyNostrEvent(String eventJson, String expectedPubkey, int expectedKind) =>
+      _bindings.verifyNostrEvent(eventJson, expectedPubkey, expectedKind);
 }
 
 CoreJsResult<UnwrappedGift> _parseUnwrappedGift(String json) {

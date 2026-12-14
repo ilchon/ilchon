@@ -324,3 +324,48 @@ export async function publishRelayRecords(
   }
   return LIST_RELAYS.filter((url) => accepted.has(url))
 }
+
+export const BACKUP_FILE_FORMAT = 'ilchon-contact-list-backup'
+export const BACKUP_FILE_VERSION = 1
+
+/** Encrypts and wraps a 32 KiB contact-list payload as an authenticated JSON backup file. */
+export async function sealBackupFile(secretKeyHex: string, rawBytes: Uint8Array, createdAt: number): Promise<string> {
+  const plaintext = prepareRecordPayload(rawBytes)
+  const event = await sealList(secretKeyHex, plaintext, createdAt)
+  return JSON.stringify({
+    v: BACKUP_FILE_VERSION,
+    format: BACKUP_FILE_FORMAT,
+    event,
+  })
+}
+
+/** Verifies and decrypts an authenticated contact-list backup file back into its 32 KiB payload. */
+export async function openBackupFile(secretKeyHex: string, fileText: string): Promise<Uint8Array> {
+  if (typeof fileText !== 'string' || fileText.length === 0 || fileText.length > MAX_MESSAGE_CHARS) {
+    throw new RecordError('corrupt')
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(fileText)
+  } catch {
+    throw new RecordError('corrupt')
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new RecordError('corrupt')
+  }
+  const envelope = parsed as Record<string, unknown>
+  if (
+    envelope.v !== BACKUP_FILE_VERSION ||
+    envelope.format !== BACKUP_FILE_FORMAT ||
+    typeof envelope.event !== 'object' ||
+    envelope.event === null ||
+    Array.isArray(envelope.event)
+  ) {
+    throw new RecordError('corrupt')
+  }
+  const plaintext = await openList(secretKeyHex, envelope.event as NostrEvent)
+  if (plaintext === null) throw new RecordError('corrupt')
+  const bytes = utf8ToBytes(plaintext)
+  if (bytes.length !== RECORD_BYTES) throw new RecordError('corrupt')
+  return bytes
+}

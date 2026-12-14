@@ -2,6 +2,8 @@ library;
 
 import 'package:ilchon_core/ilchon_core.dart';
 
+import '../settings/backup_file_port.dart';
+
 /// Why the key could not be made and locked.
 enum SetupFailure {
   /// No 12 words are held: the screens were reached out of order.
@@ -87,12 +89,23 @@ final class SetupFlow {
     _restored = true;
   }
 
+  /// Whether [backupSearch] can verify user-selected encrypted backup files.
+  bool get supportsBackupFile => backupSearch is BackupFileSearch;
+
   /// Looks for the backup of the held words. Without a search or words nothing is known: unreachable.
   Future<BackupOutcome> searchBackup() {
     final words = _words;
     final search = backupSearch;
     if (words == null || search == null) return Future.value(BackupOutcome.unreachable);
     return search.search(words);
+  }
+
+  /// Validates and decrypts [fileText] against the held words.
+  Future<BackupOutcome> searchBackupFile(String fileText) {
+    final words = _words;
+    final search = backupSearch;
+    if (words == null || search is! BackupFileSearch) return Future.value(BackupOutcome.unreachable);
+    return (search as BackupFileSearch).searchBackupFile(words, fileText);
   }
 
   /// Forgets the held words.

@@ -101,6 +101,7 @@ final class MarmotNetwork implements MessagingNetwork {
     required List<String> lookupRelays,
     this.pageLimit = 500,
     this.observer,
+    this.verifyEvent,
     bool resetChannelsOnStart = false,
   }) : writeRelays = List.unmodifiable(writeRelays),
        lookupRelays = List.unmodifiable(lookupRelays),
@@ -131,6 +132,7 @@ final class MarmotNetwork implements MessagingNetwork {
   };
   final int pageLimit;
   final HostObserver? observer;
+  final EventVerifier? verifyEvent;
 
   FacadeEngine? _engine;
   Future<void> _tail = Future<void>.value();
@@ -2020,8 +2022,56 @@ final class MarmotNetwork implements MessagingNetwork {
     }, export: false);
   });
 
-  Future<RelayRead> _query(List<String> targets, JsonMap filter) =>
-      relays.query(targets, filter, timeout: const Duration(seconds: 15));
+  Future<RelayRead> _query(List<String> targets, JsonMap filter, {Duration timeout = const Duration(seconds: 15)}) =>
+      relays.query(targets, filter, timeout: timeout);
+
+  Future<List<NostrEvent>> _verifiedPeerEvents(
+    List<NostrEvent> events, {
+    required PeerId peer,
+    required int kind,
+  }) async {
+    final maxCreatedAt = _now ~/ 1000 + 86400;
+    final verified = <NostrEvent>[];
+    for (final event in events) {
+      if (event.kind != kind || event.pubkey != peer.hex || event.createdAt > maxCreatedAt) continue;
+      if (verifyEvent != null && !await verifyEvent!(event, expectedPubkey: peer.hex, expectedKind: kind)) continue;
+      verified.add(event);
+    }
+    return verified;
+  }
+
+  Future<({bool completed, List<String> targets})> _queryPeerRelays(
+    PeerId peer, {
+    required int kind,
+    required String tag,
+  }) async {
+    Future<({bool completed, List<String> targets})> run(List<String> relaysToQuery, Duration timeout) async {
+      if (relaysToQuery.isEmpty) return (completed: false, targets: const <String>[]);
+      final read = await _query(relaysToQuery, {
+        'kinds': [kind],
+        'authors': [peer.hex],
+      }, timeout: timeout);
+      if (!read.completed) return (completed: false, targets: const <String>[]);
+      final valid = await _verifiedPeerEvents(read.events, peer: peer, kind: kind);
+      return (completed: true, targets: _listed(valid, tag));
+    }
+
+    // Query dedicated lookup relays first so write relays only learn of the lookup on fallback.
+    final primary = await run(lookupRelays, const Duration(seconds: 8));
+    if (primary.completed && primary.targets.isNotEmpty) return primary;
+
+    final lookupSet = lookupRelays.map(_canonicalRelay).toSet();
+    final fallbackRelays = [
+      for (final relay in writeRelays)
+        if (!lookupSet.contains(_canonicalRelay(relay))) relay,
+    ];
+    if (fallbackRelays.isEmpty) return primary;
+
+    final fallback = await run(fallbackRelays, const Duration(seconds: 12));
+    if (fallback.completed && fallback.targets.isNotEmpty) return fallback;
+    return primary.completed ? primary : fallback;
+  }
+
   List<String> _listed(List<NostrEvent> events, String tag) {
     if (events.isEmpty) return [];
     final sorted = List<NostrEvent>.of(events)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -2065,12 +2115,9 @@ final class MarmotNetwork implements MessagingNetwork {
         return await _awaitWelcome(room);
       }
       await _enqueue(_prepareWrite);
-      final list = await _query(lookupRelays, {
-        'kinds': [10002],
-        'authors': [peer.hex],
-      });
+      final list = await _queryPeerRelays(peer, kind: 10002, tag: 'r');
       if (!list.completed) return const Err(NetFailure.offline);
-      final targets = _listed(list.events, 'r');
+      final targets = list.targets;
       if (targets.isEmpty) return const Err(NetFailure.peerInviteRefNotFound);
       final packages = await _query(targets, {
         'kinds': [30443],
@@ -2093,12 +2140,9 @@ final class MarmotNetwork implements MessagingNetwork {
         if (onlyRef != null) return const Err(NetFailure.peerInviteRefInvalid);
       }
       if (chosen == null) return const Err(NetFailure.peerInviteRefNotFound);
-      final inbox = await _query(lookupRelays, {
-        'kinds': [10050],
-        'authors': [peer.hex],
-      });
+      final inbox = await _queryPeerRelays(peer, kind: 10050, tag: 'relay');
       if (!inbox.completed) return const Err(NetFailure.offline);
-      final inboxTargets = _listed(inbox.events, 'relay');
+      final inboxTargets = inbox.targets;
       if (inboxTargets.isEmpty) return const Err(NetFailure.inviteNotDelivered);
       return await _createRoom(ticket, peer, chosen, inboxTargets, tag, generation);
     } on Object catch (e) {
@@ -2305,11 +2349,8 @@ final class MarmotNetwork implements MessagingNetwork {
           'authors': [recipient.hex],
         };
         try {
-          final lists = await _query(lookupRelays, {
-            'kinds': [10002],
-            ...author,
-          });
-          final targets = _listed(lists.events, 'r');
+          final lists = await _queryPeerRelays(recipient, kind: 10002, tag: 'r');
+          final targets = lists.targets;
           if (active() && lists.completed && targets.isNotEmpty) {
             final packages = await _query(targets, {
               'kinds': [30443],
@@ -2328,11 +2369,8 @@ final class MarmotNetwork implements MessagingNetwork {
               });
             }
             if (active() && valid.isNotEmpty) {
-              final read = await _query(lookupRelays, {
-                'kinds': [10050],
-                ...author,
-              });
-              if (read.completed) inbox = _listed(read.events, 'relay');
+              final read = await _queryPeerRelays(recipient, kind: 10050, tag: 'relay');
+              if (read.completed) inbox = read.targets;
             }
           }
         } on Object {
