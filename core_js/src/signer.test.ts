@@ -363,4 +363,26 @@ describe('facade signer', { concurrency: false }, () => {
       assertNoSecretLeaks(seenEnvelopes[i]!, `envelope[${i}]`)
     }
   })
+
+  test('verifyNostrEvent accepts valid kind/pubkey signatures and rejects mismatches or forged ids/sigs', async () => {
+    const signerA = new PrivateKeySigner(SECRET_BYTES_A)
+    const signed10002 = await signerA.signEvent({
+      kind: 10002,
+      created_at: 1767225600,
+      tags: [['r', 'wss://relay.coinos.io']],
+      content: '',
+    })
+    assert.deepEqual(await api.verifyNostrEvent(JSON.stringify(signed10002), PUBKEY_A, 10002), { ok: true, value: true })
+    assert.deepEqual(await api.verifyNostrEvent(JSON.stringify(signed10002), PUBKEY_B, 10002), { ok: true, value: false })
+    assert.deepEqual(await api.verifyNostrEvent(JSON.stringify(signed10002), PUBKEY_A, 10050), { ok: true, value: false })
+
+    const tamperedSig = { ...signed10002, sig: flipLastHexChar(signed10002.sig) }
+    assert.deepEqual(await api.verifyNostrEvent(JSON.stringify(tamperedSig), PUBKEY_A, 10002), { ok: true, value: false })
+
+    const tamperedTag = { ...signed10002, tags: [['r', 'wss://evil.example']] }
+    assert.deepEqual(await api.verifyNostrEvent(JSON.stringify(tamperedTag), PUBKEY_A, 10002), { ok: true, value: false })
+
+    assertFail(await api.verifyNostrEvent('not-json', PUBKEY_A, 10002), 'bad-input')
+    assertFail(await api.verifyNostrEvent(JSON.stringify(signed10002), PUBKEY_A, -1), 'bad-input')
+  })
 })

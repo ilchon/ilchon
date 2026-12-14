@@ -25,6 +25,7 @@ import {
   parseUnsignedEvent,
   signUnsignedEvent,
   unwrapGiftEvent,
+  verifySignedEvent,
   wrapWelcomeRumor,
 } from './signer'
 import { createProfileStorage, rawOf, type FacadeStorage, type PasskeyMaterial, type ProfileStorageOptions, type RawOp } from './store'
@@ -35,9 +36,11 @@ import {
   RecordError,
   fetchRecordBody,
   fetchRelayRecords,
+  openBackupFile as openSealedBackupFile,
   parsePublishTargets,
   prepareRecordPayload,
   publishRelayRecords,
+  sealBackupFile,
   type ListRelayUrl,
 } from './records'
 
@@ -497,6 +500,25 @@ export const api = {
     })
   },
 
+  /** `event` is a signed Nostr event as JSON. A wrong author, kind, hash or signature is `ok(false)`, not a failure. */
+  verifyNostrEvent(event: unknown, expectedPubkey: unknown, expectedKind: unknown): Promise<Envelope<boolean>> {
+    return guarded('bad-input', () => {
+      const text = requireString(event)
+      const pubkey = requireString(expectedPubkey)
+      if (typeof expectedKind !== 'number' || !Number.isSafeInteger(expectedKind) || expectedKind < 0 || expectedKind > 65535) {
+        throw new CoreError('bad-input')
+      }
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(text)
+      } catch {
+        throw new CoreError('bad-input')
+      }
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new CoreError('bad-input')
+      return verifySignedEvent(parsed, pubkey, expectedKind)
+    })
+  },
+
   /** Starts the camera on the `<video>` with this id; each new text arrives through subscribe("qr"). */
   qrStart(videoElementId: unknown): Promise<Envelope<null>> {
     return guarded('camera-unavailable', async () => {
@@ -867,6 +889,51 @@ export const api = {
       // the scanner calls that can throw, so the camera is over either way.
     }
     return Promise.resolve(ok(null))
+  },
+
+  /** Encrypts `payload` (base64url UTF-8 <= 32,768 bytes) under the unlocked list key into a backup JSON string. */
+  exportBackupFile(payload: unknown, createdAt: unknown): Promise<Envelope<string>> {
+    return guarded('crypto-failed', async () => {
+      if (typeof createdAt !== 'number' || !Number.isSafeInteger(createdAt) || createdAt < 0) {
+        throw new CoreError('bad-input')
+      }
+      const rawBytes = decodeB64(requireString(payload))
+      return await withAccountKey(async (secret) => {
+        try {
+          return await sealBackupFile(bytesToHex(secret), rawBytes, createdAt)
+        } catch (error) {
+          rethrowRecordError(error)
+        }
+      })
+    })
+  },
+
+  /** Verifies and decrypts a backup JSON string under the unlocked list key, returning base64url 32 KiB bytes. */
+  openBackupFile(fileText: unknown): Promise<Envelope<string>> {
+    return guarded('corrupt', async () => {
+      const text = requireString(fileText)
+      return await withAccountKey(async (secret) => {
+        try {
+          return base64urlnopad.encode(await openSealedBackupFile(bytesToHex(secret), text))
+        } catch (error) {
+          rethrowRecordError(error)
+        }
+      })
+    })
+  },
+
+  /** Verifies and decrypts a backup JSON string under a derived temporary mnemonic identity handle. */
+  openBackupFileFor(handle: unknown, fileText: unknown): Promise<Envelope<string>> {
+    return guarded('corrupt', async () => {
+      const secretHex = identities.get(requireString(handle))
+      if (!secretHex) throw new CoreError('bad-input')
+      const text = requireString(fileText)
+      try {
+        return base64urlnopad.encode(await openSealedBackupFile(secretHex, text))
+      } catch (error) {
+        rethrowRecordError(error)
+      }
+    })
   },
 }
 

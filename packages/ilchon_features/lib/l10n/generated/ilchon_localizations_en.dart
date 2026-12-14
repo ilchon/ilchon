@@ -1935,6 +1935,82 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get settingsAppTitle => 'App Settings';
 
   @override
+  String get settingsBackupCheckingBody => 'Reading back your encrypted copy from backup relays.';
+
+  @override
+  String get settingsBackupCheckingTitle => 'Checking backup status';
+
+  @override
+  String get settingsBackupEmptyBody =>
+      'Once you add a contact, your list is automatically encrypted and backed up to relays.';
+
+  @override
+  String get settingsBackupEmptyTitle => 'No contacts to back up yet';
+
+  @override
+  String get settingsBackupExportFailed => 'Could not save backup file.';
+
+  @override
+  String get settingsBackupExportFile => 'Save backup file';
+
+  @override
+  String get settingsBackupExported => 'Saved encrypted backup file.';
+
+  @override
+  String get settingsBackupIdleBody => 'Tap Check now to read back and verify your copies from backup relays.';
+
+  @override
+  String get settingsBackupIdleTitle => 'Backup status not checked yet';
+
+  @override
+  String get settingsBackupImportFile => 'Import backup file';
+
+  @override
+  String get settingsBackupImportInvalid => 'This backup file is damaged or belongs to another key.';
+
+  @override
+  String settingsBackupImported(int count) {
+    return 'Imported $count contacts from backup file.';
+  }
+
+  @override
+  String get settingsBackupImportedNone => 'Backup file checked. No new contacts to import.';
+
+  @override
+  String settingsBackupLastChecked(String date) {
+    return 'Last checked $date';
+  }
+
+  @override
+  String get settingsBackupNewerBody => 'Update to the latest version and check again.';
+
+  @override
+  String get settingsBackupNewerTitle => 'Backup from a newer version found';
+
+  @override
+  String get settingsBackupPartialTitle => 'Contact list backup is incomplete';
+
+  @override
+  String settingsBackupRelayCount(int verified, int total) {
+    return 'Stored on $verified of $total backup relays.';
+  }
+
+  @override
+  String get settingsBackupTitle => 'Contact list backup';
+
+  @override
+  String get settingsBackupUnavailableBody => 'Check your connection and retry, or save an encrypted backup file.';
+
+  @override
+  String get settingsBackupUnavailableTitle => 'Could not verify relay backup';
+
+  @override
+  String get settingsBackupVerifiedTitle => 'Contact list is backed up';
+
+  @override
+  String get settingsBackupVerifyNow => 'Check now';
+
+  @override
   String get settingsClose => 'Close';
 
   @override
@@ -2384,6 +2460,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
 
   @override
   String get setupRestoreFoundTitle => 'Backup found';
+
+  @override
+  String get setupRestoreFromFile => 'Restore from backup file';
 
   @override
   String get setupRestoreNetworkBody =>

@@ -6,7 +6,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'core_js_bindings.dart';
 
 /// The list-only store; account keys, encryption and signatures stay in `core_js`.
-final class CoreJsPrivateRecordStore implements PrivateRecordStore {
+final class CoreJsPrivateRecordStore implements PrivateRecordStore, BackupFileCodec {
   const CoreJsPrivateRecordStore(this._bindings);
 
   final CoreJsBindings _bindings;
@@ -42,6 +42,25 @@ final class CoreJsPrivateRecordStore implements PrivateRecordStore {
   @override
   Future<Set<String>> publishRecords(Uint8List payload, int createdAtS, Set<String> to) async =>
       _unwrap(await _bindings.publishRecords(payload, createdAtS, to)).toSet();
+
+  @override
+  Future<String> exportBackupFile(Uint8List payload, int createdAtS) async =>
+      _unwrap(await _bindings.exportBackupFile(payload, createdAtS));
+
+  @override
+  Future<Uint8List> openBackupFile(String fileText) async {
+    final encoded = _unwrap(await _bindings.openBackupFile(fileText));
+    return _decode(() => base64Url.decode(base64Url.normalize(encoded)));
+  }
+
+  @override
+  Future<Uint8List> openBackupFileFor(RecordIdentity handle, String fileText) async {
+    if (handle is! _RecordIdentity || !identical(handle.owner, this) || handle.forgotten) {
+      throw const RecordStoreException(RecordFailure.notAllowed);
+    }
+    final encoded = _unwrap(await _bindings.openBackupFileFor(handle.handle, fileText));
+    return _decode(() => base64Url.decode(base64Url.normalize(encoded)));
+  }
 }
 
 final class _RecordIdentity implements RecordIdentity {

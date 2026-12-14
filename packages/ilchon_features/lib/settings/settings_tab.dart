@@ -1,14 +1,18 @@
 library;
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart' hide LockState;
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show CopyOutcome, CopyText, NavDispatch;
+import 'backup_file_port.dart';
 import 'settings_view_models.dart';
 import 'theme_sheet.dart';
 import 'view_stream_builder.dart';
@@ -92,6 +96,71 @@ final class _SettingsView extends StatelessWidget {
     final failed = IlchonLocalizations.of(context)!.settingsRelockSaveFailed;
     if (await context.read<SettingsViewModel>().setRelockDelay(delay) || !context.mounted) return;
     showIlchonToast(context, failed, level: CoconutToastLevel.error, showIcon: true);
+  }
+
+  Future<void> _verifyBackup(BuildContext context, SettingsViewModel model) async {
+    final l10n = IlchonLocalizations.of(context)!;
+    final result = await model.verifyBackup();
+    if (!context.mounted) return;
+    switch (result) {
+      case Ok(value: final status):
+        final message = switch (status.health) {
+          BackupHealth.verified ||
+          BackupHealth.partial => l10n.settingsBackupRelayCount(status.verifiedRelays, status.totalRelays),
+          BackupHealth.empty => l10n.settingsBackupEmptyTitle,
+          BackupHealth.newerVersion => l10n.settingsBackupNewerTitle,
+          BackupHealth.unavailable || BackupHealth.idle || BackupHealth.checking => l10n.settingsBackupUnavailableTitle,
+        };
+        final level = status.health == BackupHealth.verified
+            ? CoconutToastLevel.success
+            : status.health == BackupHealth.unavailable
+            ? CoconutToastLevel.error
+            : CoconutToastLevel.info;
+        showIlchonToast(context, message, level: level, showIcon: true);
+      case Err():
+        showIlchonToast(context, l10n.settingsBackupUnavailableTitle, level: CoconutToastLevel.error, showIcon: true);
+    }
+  }
+
+  Future<void> _exportBackup(BuildContext context, SettingsViewModel model, BackupFileTransfer transfer) async {
+    final l10n = IlchonLocalizations.of(context)!;
+    final sealed = await model.exportBackupFile();
+    if (!context.mounted) return;
+    switch (sealed) {
+      case Ok(value: final contents):
+        final stamp = DateFormat('yyyyMMdd').format(DateTime.now());
+        final saved = await transfer.saveTextFile('ilchon-backup-$stamp.json', contents);
+        if (!context.mounted) return;
+        showIlchonToast(
+          context,
+          saved ? l10n.settingsBackupExported : l10n.settingsBackupExportFailed,
+          level: saved ? CoconutToastLevel.success : CoconutToastLevel.error,
+          showIcon: true,
+        );
+      case Err():
+        showIlchonToast(context, l10n.settingsBackupExportFailed, level: CoconutToastLevel.error, showIcon: true);
+    }
+  }
+
+  Future<void> _importBackup(BuildContext context, SettingsViewModel model, BackupFileTransfer transfer) async {
+    final l10n = IlchonLocalizations.of(context)!;
+    final fileText = await transfer.pickTextFile();
+    if (fileText == null || !context.mounted) return;
+    final result = await model.importBackupFile(fileText);
+    if (!context.mounted) return;
+    switch (result) {
+      case Ok(value: (:final imported)):
+        showIlchonToast(
+          context,
+          imported > 0 ? l10n.settingsBackupImported(imported) : l10n.settingsBackupImportedNone,
+          level: CoconutToastLevel.success,
+          showIcon: true,
+        );
+      case Err(error: CoreFailure.newerVersion):
+        showIlchonToast(context, l10n.settingsBackupNewerTitle, level: CoconutToastLevel.error, showIcon: true);
+      case Err():
+        showIlchonToast(context, l10n.settingsBackupImportInvalid, level: CoconutToastLevel.error, showIcon: true);
+    }
   }
 
   @override
@@ -196,6 +265,19 @@ final class _SettingsView extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (model.backupStatus case final statusStream?) ...[
+                        const SizedBox(height: IlchonSpace.space12),
+                        ViewStreamBuilder<BackupStatusView>(
+                          stream: statusStream,
+                          builder: (context, status) => _BackupStatusCard(
+                            status: status,
+                            transfer: Provider.of<BackupFileTransfer?>(context, listen: false),
+                            onVerify: () => _verifyBackup(context, model),
+                            onExport: (transfer) => _exportBackup(context, model, transfer),
+                            onImport: (transfer) => _importBackup(context, model, transfer),
+                          ),
+                        ),
+                      ],
                       _Section(l10n.settingsSecKey),
                       IlchonButtonGroup(
                         children: [
@@ -347,6 +429,130 @@ final class _KeyRowState extends State<_KeyRow> {
               onTap: () => setState(() => _revealed = !_revealed),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+final class _BackupStatusCard extends StatelessWidget {
+  const _BackupStatusCard({
+    required this.status,
+    required this.transfer,
+    required this.onVerify,
+    required this.onExport,
+    required this.onImport,
+  });
+
+  final BackupStatusView status;
+  final BackupFileTransfer? transfer;
+  final VoidCallback onVerify;
+  final void Function(BackupFileTransfer) onExport;
+  final void Function(BackupFileTransfer) onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = IlchonLocalizations.of(context)!;
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
+    final (iconKind, iconColor, title, body) = switch (status.health) {
+      BackupHealth.verified => (
+        IlchonIconKind.check,
+        colors.success,
+        l10n.settingsBackupVerifiedTitle,
+        l10n.settingsBackupRelayCount(status.verifiedRelays, status.totalRelays),
+      ),
+      BackupHealth.partial => (
+        IlchonIconKind.warning,
+        colors.warning,
+        l10n.settingsBackupPartialTitle,
+        l10n.settingsBackupRelayCount(status.verifiedRelays, status.totalRelays),
+      ),
+      BackupHealth.unavailable => (
+        IlchonIconKind.warning,
+        colors.danger,
+        l10n.settingsBackupUnavailableTitle,
+        l10n.settingsBackupUnavailableBody,
+      ),
+      BackupHealth.empty => (
+        IlchonIconKind.key,
+        colors.textDim,
+        l10n.settingsBackupEmptyTitle,
+        l10n.settingsBackupEmptyBody,
+      ),
+      BackupHealth.checking => (
+        IlchonIconKind.key,
+        colors.textDim,
+        l10n.settingsBackupCheckingTitle,
+        l10n.settingsBackupCheckingBody,
+      ),
+      BackupHealth.newerVersion => (
+        IlchonIconKind.warning,
+        colors.warning,
+        l10n.settingsBackupNewerTitle,
+        l10n.settingsBackupNewerBody,
+      ),
+      BackupHealth.idle => (
+        IlchonIconKind.key,
+        colors.textDim,
+        l10n.settingsBackupIdleTitle,
+        l10n.settingsBackupIdleBody,
+      ),
+    };
+    final checkedMs = status.checkedAtMs;
+    final checkedLabel = checkedMs == null
+        ? null
+        : l10n.settingsBackupLastChecked(
+            DateFormat.yMMMd(l10n.localeName).format(DateTime.fromMillisecondsSinceEpoch(checkedMs)),
+          );
+    final checking = status.health == BackupHealth.checking;
+
+    return IlchonCard(
+      color: colors.homeSurface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Row(
+              children: [
+                IlchonIcon(iconKind, size: IlchonSpace.space20, color: iconColor),
+                const SizedBox(width: IlchonSpace.space8),
+                Expanded(
+                  child: Text(l10n.settingsBackupTitle, style: theme.text.body1.copyWith(color: colors.text)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: IlchonSpace.space8),
+          Text(title, style: theme.text.body1.copyWith(color: colors.text)),
+          const SizedBox(height: IlchonSpace.space4),
+          Text(body, style: theme.text.body2.copyWith(color: colors.textDim)),
+          if (checkedLabel != null) ...[
+            const SizedBox(height: IlchonSpace.space4),
+            Text(checkedLabel, style: theme.text.body3.copyWith(color: colors.textDim)),
+          ],
+          const SizedBox(height: IlchonSpace.space12),
+          IlchonButton(
+            label: l10n.settingsBackupVerifyNow,
+            variant: IlchonButtonVariant.secondary,
+            loading: checking,
+            onPressed: checking ? null : onVerify,
+          ),
+          if (transfer case final fileTransfer?) ...[
+            const SizedBox(height: IlchonSpace.space8),
+            IlchonButton(
+              label: l10n.settingsBackupExportFile,
+              variant: IlchonButtonVariant.secondary,
+              onPressed: () => onExport(fileTransfer),
+            ),
+            const SizedBox(height: IlchonSpace.space8),
+            IlchonButton(
+              label: l10n.settingsBackupImportFile,
+              variant: IlchonButtonVariant.secondary,
+              onPressed: () => onImport(fileTransfer),
+            ),
+          ],
         ],
       ),
     );

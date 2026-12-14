@@ -51,7 +51,7 @@ final class _ActivationWork {
 final _settingsKey = StoredKey.settings.pattern;
 
 /// Port-only persistent core. The shell must acquire the profile lock before calling [start].
-base class RealCore implements IlchonCore {
+base class RealCore implements IlchonCore, ContactBackupControl {
   /// The empty price snapshot used when an application starts refreshing reference rates.
   static const initialRates = ExchangeRateBook.empty();
 
@@ -108,7 +108,13 @@ base class RealCore implements IlchonCore {
     _offers = CoreOffers(_state, _gate);
     _channels = CoreChannels(_state, _gate, _offers, _connect, _event, _maintenance);
     _trades = CoreTrades(_state, _gate, _offers);
-    _recovery = CoreRecovery(_state, recoveryRecords, identityDerivation, _gate);
+    _recovery = CoreRecovery(
+      _state,
+      recoveryRecords,
+      identityDerivation,
+      _gate,
+      onStatus: (status) => _backupStatus.set(status),
+    );
     _state.changed = () {
       _checkStopped();
       _views();
@@ -154,6 +160,7 @@ base class RealCore implements IlchonCore {
   final _secretWords = CoreView<List<String>?>(null);
   final _openRelays = CoreView<int>(0);
   final _relockDelay = CoreView(RelockDelay.fiveMinutes);
+  final _backupStatus = CoreView(BackupStatusView.initial);
   final _tradeViews = <PeerId, CoreView<TradeView?>>{};
   final _inboundCounts = <String, int>{};
 
@@ -185,6 +192,8 @@ base class RealCore implements IlchonCore {
   ViewStream<int> get openRelays => _openRelays;
   @override
   ViewStream<RelockDelay> watchRelockDelay() => _relockDelay;
+  @override
+  ViewStream<BackupStatusView> get backupStatus => _backupStatus;
   @override
   ViewStream<TradeView?> tradeView(PeerId peer) => _tradeViews.putIfAbsent(peer, () => CoreView(_trade(peer.hex)));
 
@@ -295,6 +304,13 @@ base class RealCore implements IlchonCore {
     if (_boot.current != CoreBoot.setup || _disposed) return const Err(CoreFailure.notAllowed);
     return _recovery.check(words);
   });
+
+  /// Checks and decrypts a user-selected backup file for [words] without modifying the vault.
+  Future<Result<({bool found}), CoreFailure>> checkMnemonicBackupFile(String words, String fileText) =>
+      _serial(() async {
+        if (_boot.current != CoreBoot.setup || _disposed) return const Err(CoreFailure.notAllowed);
+        return _recovery.checkBackupFile(words, fileText);
+      });
 
   /// Installs the exact checked list atomically with the identity, with every recovered contact excluded.
   Future<Result<void, CoreFailure>> restoreIdentity(String words, {required String pin}) => _serial(() async {
@@ -1062,6 +1078,91 @@ base class RealCore implements IlchonCore {
     _relockDelay.set(delay);
   }
 
+  @override
+  Future<Result<BackupStatusView, CoreFailure>> verifyBackup() async {
+    if (_disposed || _boot.current != CoreBoot.ready) return const Err(CoreFailure.notReady);
+    final work = _activation;
+    final records = _activeRecords;
+    if (!_lockHeld || work == null || records == null || _session == null) {
+      return const Err(CoreFailure.notAllowed);
+    }
+    final prev = _backupStatus.current;
+    _backupStatus.set(
+      BackupStatusView(
+        health: BackupHealth.checking,
+        verifiedRelays: prev.verifiedRelays,
+        totalRelays: prev.totalRelays,
+        checkedAtMs: prev.checkedAtMs,
+        contactCount: prev.contactCount,
+      ),
+    );
+    try {
+      await _recovery.sync(
+        records,
+        active: () => _ready && identical(_activation, work),
+        commit: <T>(job) => _serial(() async {
+          if (!_ready || !identical(_activation, work)) return null;
+          return job();
+        }),
+      );
+      if (!_ready || !identical(_activation, work)) return const Err(CoreFailure.notReady);
+      return Ok(_backupStatus.current);
+    } on RecordStoreException catch (error) {
+      await _serial(() async {
+        if (_ready && identical(_activation, work)) {
+          _backupStatus.set(_recovery.evaluateStatus(const []));
+        }
+      });
+      return Err(switch (error.failure) {
+        RecordFailure.notAllowed => CoreFailure.notAllowed,
+        RecordFailure.corrupt => CoreFailure.corrupt,
+        _ => CoreFailure.network,
+      });
+    } catch (_) {
+      await _serial(() async {
+        if (_ready && identical(_activation, work)) {
+          _backupStatus.set(_recovery.evaluateStatus(const []));
+        }
+      });
+      return const Err(CoreFailure.network);
+    }
+  }
+
+  @override
+  Future<Result<String, CoreFailure>> exportBackupFile() async {
+    if (_disposed || _boot.current != CoreBoot.ready) return const Err(CoreFailure.notReady);
+    final records = _activeRecords;
+    if (!_lockHeld || records == null || _session == null) return const Err(CoreFailure.notAllowed);
+    return _serial(() async {
+      if (!_ready) return const Err(CoreFailure.notReady);
+      return _recovery.exportBackupFile(records);
+    });
+  }
+
+  @override
+  Future<Result<({int imported}), CoreFailure>> importBackupFile(String fileText) async {
+    if (_disposed || _boot.current != CoreBoot.ready) return const Err(CoreFailure.notReady);
+    final work = _activation;
+    final records = _activeRecords;
+    if (!_lockHeld || work == null || records == null || _session == null) {
+      return const Err(CoreFailure.notAllowed);
+    }
+    final result = await _recovery.importBackupFile(
+      records,
+      fileText,
+      active: () => _ready && identical(_activation, work),
+      commit: <T>(job) => _serial(() async {
+        if (!_ready || !identical(_activation, work)) return null;
+        return job();
+      }),
+    );
+    if (result case Ok()) {
+      _requestRecovery();
+      unawaited(_maintenanceStep(_channels.ensure));
+    }
+    return result;
+  }
+
   /// Clears all in-memory secrets and suspends networking, retaining the stored profile.
   Future<void> lock() => _serial(_lockNow);
 
@@ -1187,6 +1288,7 @@ base class RealCore implements IlchonCore {
       _secretWords,
       _openRelays,
       _relockDelay,
+      _backupStatus,
       ..._tradeViews.values,
     ]) {
       await view.close();

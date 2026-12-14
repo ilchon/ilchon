@@ -1883,6 +1883,81 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get settingsAppTitle => '앱 설정';
 
   @override
+  String get settingsBackupCheckingBody => '중계 서버에 저장된 사본을 직접 읽어 확인해요.';
+
+  @override
+  String get settingsBackupCheckingTitle => '백업 상태를 확인하고 있어요';
+
+  @override
+  String get settingsBackupEmptyBody => '일촌을 추가하면 중계 서버에 암호화해 자동으로 백업해요.';
+
+  @override
+  String get settingsBackupEmptyTitle => '백업할 일촌이 아직 없어요';
+
+  @override
+  String get settingsBackupExportFailed => '백업 파일을 저장하지 못했어요.';
+
+  @override
+  String get settingsBackupExportFile => '백업 파일 저장';
+
+  @override
+  String get settingsBackupExported => '암호화된 백업 파일을 저장했어요.';
+
+  @override
+  String get settingsBackupIdleBody => '지금 확인을 누르면 중계 서버에 사본이 있는지 직접 확인해요.';
+
+  @override
+  String get settingsBackupIdleTitle => '백업 상태를 아직 확인하지 않았어요';
+
+  @override
+  String get settingsBackupImportFile => '백업 파일 불러오기';
+
+  @override
+  String get settingsBackupImportInvalid => '이 계정으로 열 수 없는 손상되었거나 다른 키의 백업 파일이에요.';
+
+  @override
+  String settingsBackupImported(int count) {
+    return '$count명의 일촌을 백업 파일에서 불러왔어요.';
+  }
+
+  @override
+  String get settingsBackupImportedNone => '백업 파일 확인을 마쳤어요. 새로 추가할 일촌은 없어요.';
+
+  @override
+  String settingsBackupLastChecked(String date) {
+    return '마지막 확인 $date';
+  }
+
+  @override
+  String get settingsBackupNewerBody => '최신 버전으로 업데이트한 뒤 다시 확인해 주세요.';
+
+  @override
+  String get settingsBackupNewerTitle => '더 새 버전의 백업이 있어요';
+
+  @override
+  String get settingsBackupPartialTitle => '일촌 목록 백업이 일부만 저장됐어요';
+
+  @override
+  String settingsBackupRelayCount(int verified, int total) {
+    return '중계 서버 $total곳 중 $verified곳에 저장되어 있어요.';
+  }
+
+  @override
+  String get settingsBackupTitle => '일촌 목록 백업';
+
+  @override
+  String get settingsBackupUnavailableBody => '인터넷 연결을 확인한 뒤 다시 확인하거나 백업 파일을 저장해 두세요.';
+
+  @override
+  String get settingsBackupUnavailableTitle => '중계 서버 백업을 확인하지 못했어요';
+
+  @override
+  String get settingsBackupVerifiedTitle => '일촌 목록이 백업됐어요';
+
+  @override
+  String get settingsBackupVerifyNow => '지금 확인';
+
+  @override
   String get settingsClose => '닫기';
 
   @override
@@ -2314,6 +2389,9 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
 
   @override
   String get setupRestoreFoundTitle => '백업을 찾았어요';
+
+  @override
+  String get setupRestoreFromFile => '백업 파일로 복구';
 
   @override
   String get setupRestoreNetworkBody => '백업을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n확인 없이 이어가면 일촌은 돌아오지 않아요.';

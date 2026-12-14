@@ -80,15 +80,54 @@ final class WebRelayPool implements RelayPool, RelayReconnect {
     final encodedFilter = jsonEncode(filter);
     final sockets = relays.toSet().map(_socket).toList();
     final hasOpenSocket = sockets.any((socket) => socket.isOpen);
-    final reads = await Future.wait([
+    final activeSockets = [
       for (final socket in sockets)
-        if (!hasOpenSocket || !socket.waitingToReconnect) socket.query(encodedFilter, timeout),
-    ]);
-    final events = <String, NostrEvent>{
-      for (final read in reads)
-        for (final event in read.events) event.id: event,
-    };
-    return RelayRead(List.unmodifiable(events.values), completed: reads.any((read) => read.completed));
+        if (!hasOpenSocket || !socket.waitingToReconnect) socket,
+    ];
+    if (activeSockets.isEmpty) return const RelayRead([], completed: false);
+    if (activeSockets.length == 1) return activeSockets.single.query(encodedFilter, timeout);
+
+    final done = Completer<RelayRead>();
+    final cancelSlow = Completer<void>();
+    final events = <String, NostrEvent>{};
+    var remaining = activeSockets.length;
+    var anyCompleted = false;
+    void Function()? cancelGrace;
+
+    void finish() {
+      cancelGrace?.call();
+      cancelGrace = null;
+      if (!cancelSlow.isCompleted) cancelSlow.complete();
+      if (!done.isCompleted) {
+        done.complete(RelayRead(List.unmodifiable(events.values), completed: anyCompleted));
+      }
+    }
+
+    void armGraceOnce() {
+      // One responsive relay should not wait out a dead relay's full timeout window.
+      if (!anyCompleted || remaining == 0 || cancelGrace != null || done.isCompleted) return;
+      final grace = events.isNotEmpty ? const Duration(seconds: 2) : const Duration(seconds: 4);
+      if (grace >= timeout) return;
+      cancelGrace = _schedule(grace, finish);
+    }
+
+    for (final socket in activeSockets) {
+      unawaited(
+        socket.query(encodedFilter, timeout, cancel: cancelSlow.future).then((read) {
+          for (final event in read.events) {
+            events[event.id] = event;
+          }
+          if (read.completed) anyCompleted = true;
+          remaining--;
+          if (remaining == 0) {
+            finish();
+          } else {
+            armGraceOnce();
+          }
+        }),
+      );
+    }
+    return done.future;
   }
 
   @override
@@ -169,11 +208,14 @@ final class _RelaySocket {
     _closeRequest(id);
   }
 
-  Future<RelayRead> query(String filter, Duration timeout) {
+  Future<RelayRead> query(String filter, Duration timeout, {Future<void>? cancel}) {
     final id = _pool._nextSubscription();
     final read = _PendingRead(filter);
     _queries[id] = read;
     read.cancelTimeout = _pool._schedule(timeout, () => _finishQuery(id, completed: false));
+    if (cancel != null) {
+      unawaited(cancel.whenComplete(() => _finishQuery(id, completed: false)));
+    }
     if (isOpen) {
       _sendRequest(id, filter);
     } else {

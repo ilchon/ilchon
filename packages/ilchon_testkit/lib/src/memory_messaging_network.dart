@@ -424,8 +424,9 @@ final class _RecordIdentity implements RecordIdentity {
   }
 }
 
-final class _MemoryRecords implements PrivateRecordStore {
+final class _MemoryRecords implements PrivateRecordStore, BackupFileCodec {
   _MemoryRecords(this.relay, this.peer);
+  static const _backupFormat = 'ilchon-contact-list-backup';
   final MemoryRelay relay;
   final PeerId peer;
   @override
@@ -474,5 +475,49 @@ final class _MemoryRecords implements PrivateRecordStore {
         RecordCopy(url: url, answered: true, body: Uint8List.fromList(payload), createdAtS: createdAtS),
     ];
     return Set.of(to);
+  }
+
+  @override
+  Future<String> exportBackupFile(Uint8List payload, int createdAtS) async {
+    if (payload.length > 32768) throw const RecordStoreException(RecordFailure.tooLarge);
+    final padded = Uint8List(32768)..fillRange(0, 32768, 0x20);
+    padded.setRange(0, payload.length, payload);
+    return jsonEncode({
+      'v': 1,
+      'format': _backupFormat,
+      'peer': peer.hex,
+      'createdAtS': createdAtS,
+      'payload': base64Url.encode(padded).replaceAll('=', ''),
+    });
+  }
+
+  @override
+  Future<Uint8List> openBackupFile(String fileText) => _openFileForPeer(peer.hex, fileText);
+
+  @override
+  Future<Uint8List> openBackupFileFor(RecordIdentity identity, String fileText) {
+    final id = identity as _RecordIdentity;
+    if (id.disposed) throw const RecordStoreException(RecordFailure.notAllowed);
+    return _openFileForPeer(id.peer.hex, fileText);
+  }
+
+  Future<Uint8List> _openFileForPeer(String expectedPeer, String fileText) async {
+    try {
+      final raw = jsonDecode(fileText);
+      if (raw is! Map<String, Object?> ||
+          raw['v'] != 1 ||
+          raw['format'] != _backupFormat ||
+          raw['peer'] != expectedPeer ||
+          raw['payload'] is! String) {
+        throw const RecordStoreException(RecordFailure.corrupt);
+      }
+      final bytes = base64Url.decode(base64Url.normalize(raw['payload']! as String));
+      if (bytes.length != 32768) throw const RecordStoreException(RecordFailure.corrupt);
+      return Uint8List.fromList(bytes);
+    } on RecordStoreException {
+      rethrow;
+    } catch (_) {
+      throw const RecordStoreException(RecordFailure.corrupt);
+    }
   }
 }

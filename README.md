@@ -109,7 +109,8 @@ Other payment formats: BOLT 11 for Lightning invoices and BIP-21, BIP-173 and BI
 on-chain address checks and `bitcoin:` links. Payment happens in your wallet.
 
 Relays: `wss://relay.coinos.io`, `wss://nostr.mom`, `wss://nostr.21crypto.ch`,
-`wss://relay.us.whitenoise.chat`. Lookup relay: `wss://purplepag.es`. Marmot connections are limited to
+`wss://relay.us.whitenoise.chat`. Lookup relay: `wss://purplepag.es` (with fallback to the configured
+message relays above when unavailable or missing peer relay lists). Marmot connections are limited to
 these configured relays, so a room with no shared message relay cannot be reached. Encrypted contact
 list relays: `wss://relay.coinos.io`, `wss://relay.primal.net`,
 `wss://purplerelay.com`, `wss://relay.nostr.net`.

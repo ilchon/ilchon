@@ -6,13 +6,23 @@ import 'package:ilchon_testkit/ilchon_testkit.dart';
 
 import 'setup_harness.dart';
 
-final class _Search implements BackupSearch {
+final class _Search implements BackupSearch, BackupFileSearch {
   final pending = <Completer<BackupOutcome>>[];
+  final pendingFiles = <Completer<BackupOutcome>>[];
+  String? lastFileText;
 
   @override
   Future<BackupOutcome> search(String words) {
     final c = Completer<BackupOutcome>();
     pending.add(c);
+    return c.future;
+  }
+
+  @override
+  Future<BackupOutcome> searchBackupFile(String words, String fileText) {
+    lastFileText = fileText;
+    final c = Completer<BackupOutcome>();
+    pendingFiles.add(c);
     return c.future;
   }
 }
@@ -89,6 +99,30 @@ void main() {
       await pumpEventQueue();
 
       expect(model.backup, isA<BackupSearching>());
+    });
+
+    test('file restore transitions failed relay search into found or stays blocked on corrupt file', () async {
+      final (h, search, model) = await _open();
+      expect(model.supportsBackupFile, isTrue);
+      model.submit(restoreWords());
+      search.pending.single.complete(BackupOutcome.unreachable);
+      await pumpEventQueue();
+      expect((model.backup! as BackupSearched).outcome, BackupOutcome.unreachable);
+
+      unawaited(model.searchBackupFile('bad-file'));
+      expect(search.lastFileText, 'bad-file');
+      search.pendingFiles.single.complete(BackupOutcome.damaged);
+      await pumpEventQueue();
+      expect((model.backup! as BackupSearched).outcome, BackupOutcome.damaged);
+      model.continueToLock();
+      expect(h.events, isEmpty);
+
+      unawaited(model.searchBackupFile('good-file'));
+      search.pendingFiles.last.complete(BackupOutcome.found);
+      await pumpEventQueue();
+      expect((model.backup! as BackupSearched).outcome, BackupOutcome.found);
+      model.continueToLock();
+      expect((h.events.single as TapOpen).kind, LayerKind.setupLock);
     });
   });
 }

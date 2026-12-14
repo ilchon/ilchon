@@ -460,3 +460,90 @@ abstract interface class IlchonCore {
   /// Wipes this profile from the device.
   Future<Result<void, IlchonFailure>> resetAll();
 }
+
+/// Verified relay persistence health of the user's contact-list backup.
+enum BackupHealth {
+  /// Verification has not run yet in this session.
+  idle,
+
+  /// Actively querying backup relays and checking readable copies.
+  checking,
+
+  /// Two or more backup relays returned a readable copy matching the local digest.
+  verified,
+
+  /// Exactly one backup relay returned a readable copy matching the local digest.
+  partial,
+
+  /// No backup relay returned a matching readable copy.
+  unavailable,
+
+  /// Contact list has no contacts or deletions to back up yet.
+  empty,
+
+  /// A backup created by a newer app version was observed.
+  newerVersion,
+}
+
+/// Contact-list backup verification snapshot produced from actual relay readback.
+final class BackupStatusView {
+  /// Creates an immutable backup status snapshot.
+  const BackupStatusView({
+    required this.health,
+    required this.verifiedRelays,
+    required this.totalRelays,
+    required this.checkedAtMs,
+    required this.contactCount,
+  });
+
+  /// Initial status before any relay verification runs.
+  static const initial = BackupStatusView(
+    health: BackupHealth.idle,
+    verifiedRelays: 0,
+    totalRelays: 0,
+    checkedAtMs: null,
+    contactCount: 0,
+  );
+
+  /// Current verification outcome.
+  final BackupHealth health;
+
+  /// Number of unique backup relays that returned a readable copy matching the local list digest.
+  final int verifiedRelays;
+
+  /// Total configured/queried backup relays observed in the last check.
+  final int totalRelays;
+
+  /// Timestamp in Unix ms of the last check, or null if not yet checked.
+  final int? checkedAtMs;
+
+  /// Number of local contacts represented in the snapshot.
+  final int contactCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BackupStatusView &&
+      other.health == health &&
+      other.verifiedRelays == verifiedRelays &&
+      other.totalRelays == totalRelays &&
+      other.checkedAtMs == checkedAtMs &&
+      other.contactCount == contactCount;
+
+  @override
+  int get hashCode => Object.hash(health, verifiedRelays, totalRelays, checkedAtMs, contactCount);
+}
+
+/// Optional contact-list backup verification and encrypted file transfer controls.
+abstract interface class ContactBackupControl {
+  /// Latest relay-verified backup status for the active profile.
+  ViewStream<BackupStatusView> get backupStatus;
+
+  /// Re-syncs and verifies readable copies on backup relays via actual readback.
+  Future<Result<BackupStatusView, CoreFailure>> verifyBackup();
+
+  /// Exports an encrypted, authenticated JSON backup file of the current contact list.
+  Future<Result<String, CoreFailure>> exportBackupFile();
+
+  /// Decrypts, verifies, and merges contacts from an exported backup file into the active profile.
+  Future<Result<({int imported}), CoreFailure>> importBackupFile(String fileText);
+}

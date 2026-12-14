@@ -12,6 +12,7 @@ import '../navigation/ilchon_router_delegate.dart';
 import '../navigation/nav_controller.dart';
 import '../navigation/screen_table.dart';
 import '../room/reference_rates.dart';
+import '../settings/backup_file_port.dart';
 import '../setup/setup_flow.dart';
 import 'shell_layers.dart';
 import 'theme_controller.dart';
@@ -52,6 +53,7 @@ final class IlchonShell extends StatefulWidget {
     this.ratesListenable,
     this.themeController,
     this.locale,
+    this.backupFileTransfer,
   });
 
   final SetupFlow flow;
@@ -84,6 +86,9 @@ final class IlchonShell extends StatefulWidget {
 
   /// The language to show; null follows the device and falls back to Korean.
   final Locale? locale;
+
+  /// Platform adapter for optional encrypted backup file export/import, or null when unsupported.
+  final BackupFileTransfer? backupFileTransfer;
 
   @override
   State<IlchonShell> createState() => _IlchonShellState();
@@ -119,6 +124,7 @@ final class _IlchonShellState extends State<IlchonShell> {
     themeController: _themeController,
     core: widget.core,
     qrEncode: widget.qrEncode,
+    backupFileTransfer: widget.backupFileTransfer,
     child: ValueListenableBuilder<IlchonAppearance>(
       valueListenable: _themeController,
       builder: (context, appearance, _) => IlchonApp.router(

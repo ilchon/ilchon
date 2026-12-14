@@ -21,6 +21,8 @@ export 'src/application/core/real_core.dart' show RealCore;
 export 'src/application/core/state.dart' show CoreBoot, CoreFailure;
 export 'src/application/facade/ilchon_core.dart'
     show
+        BackupHealth,
+        BackupStatusView,
         ChannelView,
         ChatLine,
         ConnectAlready,
@@ -31,6 +33,7 @@ export 'src/application/facade/ilchon_core.dart'
         ConnectLinking,
         ConnectShowing,
         ConnectView,
+        ContactBackupControl,
         ContactOfferView,
         ContactView,
         Delivery,
@@ -98,7 +101,14 @@ export 'src/application/ports/net_types.dart'
         SendState,
         SendUpdate;
 export 'src/application/ports/private_record_store.dart'
-    show PrivateRecordStore, RecordCopy, RecordFailure, RecordIdentity, RecordIdentityDerivation, RecordStoreException;
+    show
+        BackupFileCodec,
+        PrivateRecordStore,
+        RecordCopy,
+        RecordFailure,
+        RecordIdentity,
+        RecordIdentityDerivation,
+        RecordStoreException;
 export 'src/application/ports/profile_vault.dart'
     show ProfileVault, VaultException, VaultFailure, VaultSession, VaultStatus;
 export 'src/application/ports/push_port.dart'

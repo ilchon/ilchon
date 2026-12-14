@@ -145,9 +145,13 @@ final class SetupRestoreViewModel extends ChangeNotifier {
   RestoreProblem? _problem;
   BackupSearchState? _backup;
   bool _leaving = false;
+  int _searchEpoch = 0;
 
   /// The backup search after the words were accepted, or null while no search runs or the build has none.
   BackupSearchState? get backup => _backup;
+
+  /// Whether user-selected encrypted backup files can be verified in setup.
+  bool get supportsBackupFile => _flow.supportsBackupFile;
 
   /// How many words are in the field now.
   int get count => _count;
@@ -191,11 +195,17 @@ final class SetupRestoreViewModel extends ChangeNotifier {
   }
 
   /// Looks for the backup of the accepted words and shows how that went.
-  Future<void> searchBackup() async {
+  Future<void> searchBackup() => _runSearch(() => _flow.searchBackup());
+
+  /// Verifies and decrypts a user-selected backup file for the accepted words.
+  Future<void> searchBackupFile(String fileText) => _runSearch(() => _flow.searchBackupFile(fileText));
+
+  Future<void> _runSearch(Future<BackupOutcome> Function() search) async {
+    final epoch = ++_searchEpoch;
     _backup = const BackupSearching();
     notifyListeners();
-    final outcome = await _flow.searchBackup();
-    if (_leaving) return;
+    final outcome = await search();
+    if (_leaving || epoch != _searchEpoch) return;
     _backup = BackupSearched(outcome);
     notifyListeners();
   }

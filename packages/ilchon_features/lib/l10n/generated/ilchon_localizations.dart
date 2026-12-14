@@ -3520,6 +3520,144 @@ abstract class IlchonLocalizations {
   /// **'앱 설정'**
   String get settingsAppTitle;
 
+  /// 일촌 목록 백업 상태 확인 중 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'중계 서버에 저장된 사본을 직접 읽어 확인해요.'**
+  String get settingsBackupCheckingBody;
+
+  /// 일촌 목록 백업 상태 확인 중 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 상태를 확인하고 있어요'**
+  String get settingsBackupCheckingTitle;
+
+  /// 백업할 일촌이 없을 때 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌을 추가하면 중계 서버에 암호화해 자동으로 백업해요.'**
+  String get settingsBackupEmptyBody;
+
+  /// 백업할 일촌이 없을 때 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'백업할 일촌이 아직 없어요'**
+  String get settingsBackupEmptyTitle;
+
+  /// 백업 파일 저장 실패 토스트
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일을 저장하지 못했어요.'**
+  String get settingsBackupExportFailed;
+
+  /// 암호화 백업 파일 저장 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일 저장'**
+  String get settingsBackupExportFile;
+
+  /// 백업 파일 저장 완료 토스트
+  ///
+  /// In ko, this message translates to:
+  /// **'암호화된 백업 파일을 저장했어요.'**
+  String get settingsBackupExported;
+
+  /// 백업 상태 확인 전 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 확인을 누르면 중계 서버에 사본이 있는지 직접 확인해요.'**
+  String get settingsBackupIdleBody;
+
+  /// 백업 상태 확인 전 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 상태를 아직 확인하지 않았어요'**
+  String get settingsBackupIdleTitle;
+
+  /// 암호화 백업 파일 불러오기 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일 불러오기'**
+  String get settingsBackupImportFile;
+
+  /// 백업 파일 불러오기 실패 토스트
+  ///
+  /// In ko, this message translates to:
+  /// **'이 계정으로 열 수 없는 손상되었거나 다른 키의 백업 파일이에요.'**
+  String get settingsBackupImportInvalid;
+
+  /// 백업 파일에서 일촌 불러오기 성공 토스트
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}명의 일촌을 백업 파일에서 불러왔어요.'**
+  String settingsBackupImported(int count);
+
+  /// 백업 파일에 새 일촌이 없을 때 토스트
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일 확인을 마쳤어요. 새로 추가할 일촌은 없어요.'**
+  String get settingsBackupImportedNone;
+
+  /// 백업 마지막 확인 날짜
+  ///
+  /// In ko, this message translates to:
+  /// **'마지막 확인 {date}'**
+  String settingsBackupLastChecked(String date);
+
+  /// 더 새 버전 백업 발견 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'최신 버전으로 업데이트한 뒤 다시 확인해 주세요.'**
+  String get settingsBackupNewerBody;
+
+  /// 더 새 버전 백업 발견 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'더 새 버전의 백업이 있어요'**
+  String get settingsBackupNewerTitle;
+
+  /// 일부 중계 서버에만 백업이 확인됐을 때 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌 목록 백업이 일부만 저장됐어요'**
+  String get settingsBackupPartialTitle;
+
+  /// 실측 백업 저장 릴레이 수 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'중계 서버 {total}곳 중 {verified}곳에 저장되어 있어요.'**
+  String settingsBackupRelayCount(int verified, int total);
+
+  /// 설정 내 일촌 목록 백업 카드 라벨
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌 목록 백업'**
+  String get settingsBackupTitle;
+
+  /// 중계 서버 백업 확인 실패 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷 연결을 확인한 뒤 다시 확인하거나 백업 파일을 저장해 두세요.'**
+  String get settingsBackupUnavailableBody;
+
+  /// 중계 서버 백업 확인 실패 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'중계 서버 백업을 확인하지 못했어요'**
+  String get settingsBackupUnavailableTitle;
+
+  /// 일촌 목록 백업 정상 확인 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'일촌 목록이 백업됐어요'**
+  String get settingsBackupVerifiedTitle;
+
+  /// 백업 상태 즉시 확인 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 확인'**
+  String get settingsBackupVerifyNow;
+
   /// 설정
   ///
   /// In ko, this message translates to:
@@ -4347,6 +4485,12 @@ abstract class IlchonLocalizations {
   /// In ko, this message translates to:
   /// **'백업을 찾았어요'**
   String get setupRestoreFoundTitle;
+
+  /// 복원 단계에서 암호화 백업 파일로 일촌 목록 복구 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일로 복구'**
+  String get setupRestoreFromFile;
 
   /// 설정(복원)
   ///

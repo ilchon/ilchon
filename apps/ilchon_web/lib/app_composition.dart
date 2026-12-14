@@ -7,6 +7,7 @@ import 'package:ilchon_core/ilchon_core.dart' hide BuildKind;
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/shell/install/storage_persistence.dart';
 
+import 'adapters/backup_file_web.dart';
 import 'adapters/deploy_profile.dart';
 import 'adapters/push_web_noop.dart';
 import 'build_kind.dart';
@@ -127,6 +128,7 @@ Future<Widget> composeIlchon(
     qrEncode: ports.qrEncode,
     online: ports.online,
     themeController: themeController,
+    backupFileTransfer: demo == null ? const WebBackupFileTransfer() : null,
   );
   if (core == null) return buildShell(null);
   final deployShell = _DeployShell(

@@ -69,6 +69,8 @@ Future<void> _host(
   Widget Function(NavDispatch dispatch) screen, {
   bool cover = false,
   _DelayedVault? vault,
+  BackupSearch? backupSearch,
+  BackupFileTransfer? transfer,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -80,10 +82,18 @@ Future<void> _host(
           clock: h.clock,
           page: () => (hidden: false, focused: true, blurCovers: false),
         );
-  final flow = vault == null || cover
-      ? h.flow
-      : (SetupFlow(entropy: SeededEntropy('setup'), derivation: h.derivation, lock: lock, clock: h.clock)
-          ..draftNewWords());
+  final flow = backupSearch != null
+      ? SetupFlow(
+          entropy: SeededEntropy('setup'),
+          derivation: h.derivation,
+          lock: lock,
+          clock: h.clock,
+          backupSearch: backupSearch,
+        )
+      : (vault == null || cover
+            ? h.flow
+            : (SetupFlow(entropy: SeededEntropy('setup'), derivation: h.derivation, lock: lock, clock: h.clock)
+                ..draftNewWords()));
   final history = FakeHistory();
   final controller = NavController(history: history, activation: FakeActivation(), clock: h.clock)
     ..boot(serial: 0, token: null, place: const MemoPlace(), hasIdentity: true);
@@ -100,6 +110,7 @@ Future<void> _host(
         Provider<SetupFlow>.value(value: flow),
         Provider<LockSession>.value(value: lock),
         Provider<Clock>.value(value: h.clock),
+        if (transfer != null) Provider<BackupFileTransfer>.value(value: transfer),
       ],
       child: IlchonApp.router(
         locale: _ko,
@@ -208,6 +219,30 @@ void main() {
       expect(h.flow.hasWords, isTrue);
       expect(h.events, [const TapOpen(LayerKind.setupLock)]);
       expect(_typed(tester, 0), isEmpty);
+    });
+
+    testWidgets('unreachable relay search offers backup file restore and proceeds on valid file', (tester) async {
+      final h = await SetupHarness.open();
+      final search = _RestoreFileSearch();
+      final transfer = _RestoreFileTransfer('{"v":1,"format":"ilchon-contact-list-backup"}');
+      await _host(
+        tester,
+        h,
+        (d) => SetupRestoreScreen(dispatch: d),
+        backupSearch: search,
+        transfer: transfer,
+      );
+
+      await _type(tester, 0, restoreWords());
+      await _tapText(tester, _l10n.lockNext);
+      expect(find.text(_l10n.setupRestoreNetworkTitle), findsOneWidget);
+      expect(find.text(_l10n.setupRestoreFromFile), findsOneWidget);
+
+      await _tapText(tester, _l10n.setupRestoreFromFile);
+      expect(search.lastFile, '{"v":1,"format":"ilchon-contact-list-backup"}');
+      expect(find.text(_l10n.setupRestoreFoundTitle), findsOneWidget);
+      await _tapText(tester, _l10n.setupRestoreContinue);
+      expect(h.events, [const TapOpen(LayerKind.setupLock)]);
     });
   });
 
@@ -402,4 +437,29 @@ void main() {
       expect(h.lock.state, isA<NoVault>());
     });
   });
+}
+
+final class _RestoreFileSearch implements BackupSearch, BackupFileSearch {
+  String? lastFile;
+
+  @override
+  Future<BackupOutcome> search(String words) async => BackupOutcome.unreachable;
+
+  @override
+  Future<BackupOutcome> searchBackupFile(String words, String fileText) async {
+    lastFile = fileText;
+    return BackupOutcome.found;
+  }
+}
+
+final class _RestoreFileTransfer implements BackupFileTransfer {
+  _RestoreFileTransfer(this.text);
+
+  final String text;
+
+  @override
+  Future<String?> pickTextFile() async => text;
+
+  @override
+  Future<bool> saveTextFile(String filename, String contents) async => true;
 }

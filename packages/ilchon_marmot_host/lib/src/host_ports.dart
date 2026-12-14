@@ -177,3 +177,10 @@ abstract interface class HostObserver {
   void diagnostic(HostDiagnostic code);
   void measured(HostMeasurement measurement);
 }
+
+/// Verifies that a fetched Nostr [event] matches [expectedPubkey], [expectedKind] and a valid Schnorr signature.
+typedef EventVerifier = Future<bool> Function(
+  NostrEvent event, {
+  required String expectedPubkey,
+  required int expectedKind,
+});

@@ -2729,6 +2729,116 @@
   "@settingsAppTitle": {
     "description": "설정"
   },
+  "settingsBackupCheckingBody": "중계 서버에 저장된 사본을 직접 읽어 확인해요.",
+  "@settingsBackupCheckingBody": {
+    "description": "일촌 목록 백업 상태 확인 중 안내"
+  },
+  "settingsBackupCheckingTitle": "백업 상태를 확인하고 있어요",
+  "@settingsBackupCheckingTitle": {
+    "description": "일촌 목록 백업 상태 확인 중 제목"
+  },
+  "settingsBackupEmptyBody": "일촌을 추가하면 중계 서버에 암호화해 자동으로 백업해요.",
+  "@settingsBackupEmptyBody": {
+    "description": "백업할 일촌이 없을 때 안내"
+  },
+  "settingsBackupEmptyTitle": "백업할 일촌이 아직 없어요",
+  "@settingsBackupEmptyTitle": {
+    "description": "백업할 일촌이 없을 때 제목"
+  },
+  "settingsBackupExportFailed": "백업 파일을 저장하지 못했어요.",
+  "@settingsBackupExportFailed": {
+    "description": "백업 파일 저장 실패 토스트"
+  },
+  "settingsBackupExportFile": "백업 파일 저장",
+  "@settingsBackupExportFile": {
+    "description": "암호화 백업 파일 저장 버튼"
+  },
+  "settingsBackupExported": "암호화된 백업 파일을 저장했어요.",
+  "@settingsBackupExported": {
+    "description": "백업 파일 저장 완료 토스트"
+  },
+  "settingsBackupIdleBody": "지금 확인을 누르면 중계 서버에 사본이 있는지 직접 확인해요.",
+  "@settingsBackupIdleBody": {
+    "description": "백업 상태 확인 전 안내"
+  },
+  "settingsBackupIdleTitle": "백업 상태를 아직 확인하지 않았어요",
+  "@settingsBackupIdleTitle": {
+    "description": "백업 상태 확인 전 제목"
+  },
+  "settingsBackupImportFile": "백업 파일 불러오기",
+  "@settingsBackupImportFile": {
+    "description": "암호화 백업 파일 불러오기 버튼"
+  },
+  "settingsBackupImportInvalid": "이 계정으로 열 수 없는 손상되었거나 다른 키의 백업 파일이에요.",
+  "@settingsBackupImportInvalid": {
+    "description": "백업 파일 불러오기 실패 토스트"
+  },
+  "settingsBackupImported": "{count}명의 일촌을 백업 파일에서 불러왔어요.",
+  "@settingsBackupImported": {
+    "description": "백업 파일에서 일촌 불러오기 성공 토스트",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBackupImportedNone": "백업 파일 확인을 마쳤어요. 새로 추가할 일촌은 없어요.",
+  "@settingsBackupImportedNone": {
+    "description": "백업 파일에 새 일촌이 없을 때 토스트"
+  },
+  "settingsBackupLastChecked": "마지막 확인 {date}",
+  "@settingsBackupLastChecked": {
+    "description": "백업 마지막 확인 날짜",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackupNewerBody": "최신 버전으로 업데이트한 뒤 다시 확인해 주세요.",
+  "@settingsBackupNewerBody": {
+    "description": "더 새 버전 백업 발견 안내"
+  },
+  "settingsBackupNewerTitle": "더 새 버전의 백업이 있어요",
+  "@settingsBackupNewerTitle": {
+    "description": "더 새 버전 백업 발견 제목"
+  },
+  "settingsBackupPartialTitle": "일촌 목록 백업이 일부만 저장됐어요",
+  "@settingsBackupPartialTitle": {
+    "description": "일부 중계 서버에만 백업이 확인됐을 때 제목"
+  },
+  "settingsBackupRelayCount": "중계 서버 {total}곳 중 {verified}곳에 저장되어 있어요.",
+  "@settingsBackupRelayCount": {
+    "description": "실측 백업 저장 릴레이 수 안내",
+    "placeholders": {
+      "verified": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBackupTitle": "일촌 목록 백업",
+  "@settingsBackupTitle": {
+    "description": "설정 내 일촌 목록 백업 카드 라벨"
+  },
+  "settingsBackupUnavailableBody": "인터넷 연결을 확인한 뒤 다시 확인하거나 백업 파일을 저장해 두세요.",
+  "@settingsBackupUnavailableBody": {
+    "description": "중계 서버 백업 확인 실패 안내"
+  },
+  "settingsBackupUnavailableTitle": "중계 서버 백업을 확인하지 못했어요",
+  "@settingsBackupUnavailableTitle": {
+    "description": "중계 서버 백업 확인 실패 제목"
+  },
+  "settingsBackupVerifiedTitle": "일촌 목록이 백업됐어요",
+  "@settingsBackupVerifiedTitle": {
+    "description": "일촌 목록 백업 정상 확인 제목"
+  },
+  "settingsBackupVerifyNow": "지금 확인",
+  "@settingsBackupVerifyNow": {
+    "description": "백업 상태 즉시 확인 버튼"
+  },
   "settingsClose": "닫기",
   "@settingsClose": {
     "description": "설정"
@@ -3310,6 +3420,10 @@
   "setupRestoreFoundTitle": "백업을 찾았어요",
   "@setupRestoreFoundTitle": {
     "description": "설정(복원)"
+  },
+  "setupRestoreFromFile": "백업 파일로 복구",
+  "@setupRestoreFromFile": {
+    "description": "복원 단계에서 암호화 백업 파일로 일촌 목록 복구 버튼"
   },
   "setupRestoreNetworkBody": "백업을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n확인 없이 이어가면 일촌은 돌아오지 않아요.",
   "@setupRestoreNetworkBody": {

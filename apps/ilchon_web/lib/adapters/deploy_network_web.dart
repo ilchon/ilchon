@@ -69,6 +69,11 @@ final class WebDeployNetwork implements FacadeFactory {
       lifecycle: _lifecycle ??= _ProfileLifecycle(_lock),
       writeRelays: testRelays ?? _writeRelays,
       lookupRelays: testRelays ?? _lookupRelays,
+      verifyEvent: (event, {required expectedPubkey, required expectedKind}) async =>
+          switch (await _signer.verifyNostrEvent(jsonEncode(event.fields), expectedPubkey, expectedKind)) {
+            CoreJsOk(:final value) => value,
+            CoreJsFailure() => false,
+          },
       resetChannelsOnStart: testRelays != null && const bool.fromEnvironment('ILCHON_TEST_RESET_CHANNELS'),
     );
   }

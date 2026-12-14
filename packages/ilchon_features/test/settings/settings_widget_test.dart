@@ -116,7 +116,13 @@ final class _Delegate extends RouterDelegate<Object> with ChangeNotifier {
   Future<bool> popRoute() async => false;
 }
 
-Future<void> _host(WidgetTester tester, _FakeCore core, Widget child, {IlchonThemeController? theme}) async {
+Future<void> _host(
+  WidgetTester tester,
+  _FakeCore core,
+  Widget child, {
+  IlchonThemeController? theme,
+  BackupFileTransfer? transfer,
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -128,12 +134,68 @@ Future<void> _host(WidgetTester tester, _FakeCore core, Widget child, {IlchonThe
     supportedLocales: IlchonLocalizations.supportedLocales,
   );
   await tester.pumpWidget(
-    Provider<IlchonCore>.value(
-      value: core,
-      child: theme == null ? app : ChangeNotifierProvider<IlchonThemeController>.value(value: theme, child: app),
+    MultiProvider(
+      providers: [
+        Provider<IlchonCore>.value(value: core),
+        if (theme != null) ChangeNotifierProvider<IlchonThemeController>.value(value: theme),
+        if (transfer != null) Provider<BackupFileTransfer>.value(value: transfer),
+      ],
+      child: app,
     ),
   );
   await tester.pumpAndSettle();
+}
+
+final class _BackupCore extends _FakeCore implements ContactBackupControl {
+  final backupStream = _Stream<BackupStatusView>(
+    const BackupStatusView(
+      health: BackupHealth.verified,
+      verifiedRelays: 3,
+      totalRelays: 4,
+      checkedAtMs: 1797206400000,
+      contactCount: 2,
+    ),
+  );
+  int verifyCalls = 0;
+  Result<BackupStatusView, CoreFailure>? verifyOutcome;
+  Result<String, CoreFailure> exportOutcome = const Ok('{"v":1,"format":"ilchon-contact-list-backup","event":{}}');
+  Result<({int imported}), CoreFailure> importOutcome = const Ok((imported: 2));
+  String? lastImported;
+
+  @override
+  ViewStream<BackupStatusView> get backupStatus => backupStream;
+
+  @override
+  Future<Result<BackupStatusView, CoreFailure>> verifyBackup() async {
+    verifyCalls++;
+    final next = verifyOutcome ?? Ok(backupStream.current);
+    if (next case Ok(value: final view)) backupStream.set(view);
+    return next;
+  }
+
+  @override
+  Future<Result<String, CoreFailure>> exportBackupFile() async => exportOutcome;
+
+  @override
+  Future<Result<({int imported}), CoreFailure>> importBackupFile(String fileText) async {
+    lastImported = fileText;
+    return importOutcome;
+  }
+}
+
+final class _FakeTransfer implements BackupFileTransfer {
+  ({String filename, String contents})? saved;
+  bool saveResult = true;
+  String? pickedText;
+
+  @override
+  Future<bool> saveTextFile(String filename, String contents) async {
+    saved = (filename: filename, contents: contents);
+    return saveResult;
+  }
+
+  @override
+  Future<String?> pickTextFile() async => pickedText;
 }
 
 /// Taps [pin] on the keypad one digit at a time; the sixth digit sends it.
@@ -391,5 +453,58 @@ void main() {
     expect(find.text(_l10n.settingsSecretWords), findsOneWidget);
     expect(find.text(_l10n.settingsRelockTitle), findsOneWidget);
     expect(find.text(_l10n.settingsLockNow), findsNothing);
+  });
+
+  testWidgets('backup card shows relay verification status and supports check, save and import', (tester) async {
+    final core = _BackupCore();
+    final transfer = _FakeTransfer()..pickedText = '{"v":1,"format":"ilchon-contact-list-backup","event":{"id":"1"}}';
+    await _host(
+      tester,
+      core,
+      SettingsTab(dispatch: (_) {}, copy: (_) async => true),
+      transfer: transfer,
+    );
+
+    await tester.scrollUntilVisible(find.text(_l10n.settingsBackupVerifyNow), 300);
+    await tester.pumpAndSettle();
+
+    expect(find.text(_l10n.settingsBackupTitle), findsOneWidget);
+    expect(find.text(_l10n.settingsBackupVerifiedTitle), findsOneWidget);
+    expect(find.text(_l10n.settingsBackupRelayCount(3, 4)), findsOneWidget);
+
+    core.verifyOutcome = const Ok(
+      BackupStatusView(
+        health: BackupHealth.partial,
+        verifiedRelays: 1,
+        totalRelays: 4,
+        checkedAtMs: 1797206400000,
+        contactCount: 2,
+      ),
+    );
+    await tester.tap(find.text(_l10n.settingsBackupVerifyNow));
+    await tester.pumpAndSettle();
+    expect(core.verifyCalls, 1);
+    expect(find.text(_l10n.settingsBackupPartialTitle), findsOneWidget);
+    expect(find.text(_l10n.settingsBackupRelayCount(1, 4)), findsWidgets);
+
+    await tester.scrollUntilVisible(find.text(_l10n.settingsBackupExportFile), 300);
+    await tester.tap(find.text(_l10n.settingsBackupExportFile));
+    await tester.pumpAndSettle();
+    expect(transfer.saved?.filename, startsWith('ilchon-backup-'));
+    expect(transfer.saved?.contents, contains('ilchon-contact-list-backup'));
+    expect(find.text(_l10n.settingsBackupExported), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text(_l10n.settingsBackupImportFile), 300);
+    await tester.tap(find.text(_l10n.settingsBackupImportFile));
+    await tester.pumpAndSettle();
+    expect(core.lastImported, transfer.pickedText);
+    expect(find.text(_l10n.settingsBackupImported(2)), findsOneWidget);
+
+    core.importOutcome = const Err(CoreFailure.corrupt);
+    await tester.tap(find.text(_l10n.settingsBackupImportFile));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.settingsBackupImportInvalid), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 }

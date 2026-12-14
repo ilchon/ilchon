@@ -105,6 +105,14 @@ function parseSignedEvent(value: unknown): NostrEvent | null {
   }
 }
 
+/** Verifies NIP-01 shape, expected author pubkey, expected kind, and Schnorr signature of a parsed event. */
+export function verifySignedEvent(value: unknown, expectedPubkey: string, expectedKind: number): boolean {
+  if (!isValidXOnlyPubkey(expectedPubkey) || !isValidKind(expectedKind)) return false
+  const event = parseSignedEvent(value)
+  if (!event || event.pubkey !== expectedPubkey || event.kind !== expectedKind) return false
+  return verifyEvent(event)
+}
+
 /** Checks that `event` belongs to `expectedPubkey` and that its `id` matches the NIP-01 hash. */
 export function checkUnsignedForSigner(event: UnsignedNostrEvent, expectedPubkey: string): boolean {
   if (event.pubkey !== expectedPubkey) return false

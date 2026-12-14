@@ -72,3 +72,15 @@ abstract interface class PrivateRecordStore implements RecordIdentityDerivation 
   /// Publishes exactly 32768 plaintext bytes, sealed by the adapter's dedicated list key.
   Future<Set<String>> publishRecords(Uint8List payload, int createdAtS, Set<String> to);
 }
+
+/// Optional capability for sealing and opening user-held encrypted contact-list backup files.
+abstract interface class BackupFileCodec {
+  /// Encrypts and wraps a contact-list payload as an authenticated JSON backup string.
+  Future<String> exportBackupFile(Uint8List payload, int createdAtS);
+
+  /// Decrypts and authenticates a backup file under the currently unlocked profile's list key.
+  Future<Uint8List> openBackupFile(String fileText);
+
+  /// Decrypts and authenticates a backup file using a derived temporary recovery [identity].
+  Future<Uint8List> openBackupFileFor(RecordIdentity identity, String fileText);
+}

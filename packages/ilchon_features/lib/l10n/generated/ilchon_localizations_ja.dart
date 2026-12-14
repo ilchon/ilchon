@@ -1885,6 +1885,81 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get settingsAppTitle => 'アプリ設定';
 
   @override
+  String get settingsBackupCheckingBody => 'リレーサーバー上の暗号化コピーを直接読み取って確認しています。';
+
+  @override
+  String get settingsBackupCheckingTitle => 'バックアップ状態を確認しています';
+
+  @override
+  String get settingsBackupEmptyBody => 'つながりを追加すると、リレーサーバーに暗号化して自動バックアップされます。';
+
+  @override
+  String get settingsBackupEmptyTitle => 'バックアップするつながりがまだありません';
+
+  @override
+  String get settingsBackupExportFailed => 'バックアップファイルを保存できませんでした。';
+
+  @override
+  String get settingsBackupExportFile => 'バックアップファイルを保存';
+
+  @override
+  String get settingsBackupExported => '暗号化バックアップファイルを保存しました。';
+
+  @override
+  String get settingsBackupIdleBody => '今すぐ確認を押すと、リレーサーバーのコピーを直接読み取って検証します。';
+
+  @override
+  String get settingsBackupIdleTitle => 'バックアップ状態はまだ確認されていません';
+
+  @override
+  String get settingsBackupImportFile => 'バックアップファイルを読み込む';
+
+  @override
+  String get settingsBackupImportInvalid => '破損しているか、別の鍵のバックアップファイルのため開けません。';
+
+  @override
+  String settingsBackupImported(int count) {
+    return 'バックアップファイルから$count件のつながりを読み込みました。';
+  }
+
+  @override
+  String get settingsBackupImportedNone => 'バックアップファイルを確認しました。新しく追加するつながりはありません。';
+
+  @override
+  String settingsBackupLastChecked(String date) {
+    return '最終確認 $date';
+  }
+
+  @override
+  String get settingsBackupNewerBody => '最新バージョンへ更新してからもう一度確認してください。';
+
+  @override
+  String get settingsBackupNewerTitle => 'より新しいバージョンのバックアップがあります';
+
+  @override
+  String get settingsBackupPartialTitle => '一部のサーバーにのみバックアップされています';
+
+  @override
+  String settingsBackupRelayCount(int verified, int total) {
+    return '$total件中$verified件のリレーサーバーに保存されています。';
+  }
+
+  @override
+  String get settingsBackupTitle => 'つながり一覧のバックアップ';
+
+  @override
+  String get settingsBackupUnavailableBody => '接続を確認して再試行するか、暗号化バックアップファイルを保存してください。';
+
+  @override
+  String get settingsBackupUnavailableTitle => 'リレーサーバーのバックアップを確認できませんでした';
+
+  @override
+  String get settingsBackupVerifiedTitle => 'つながり一覧はバックアップ済みです';
+
+  @override
+  String get settingsBackupVerifyNow => '今すぐ確認';
+
+  @override
   String get settingsClose => '閉じる';
 
   @override
@@ -2316,6 +2391,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
 
   @override
   String get setupRestoreFoundTitle => 'バックアップが見つかりました';
+
+  @override
+  String get setupRestoreFromFile => 'バックアップファイルから復元';
 
   @override
   String get setupRestoreNetworkBody => 'バックアップを確認できませんでした。インターネット接続を確認して、もう一度お試しください。\n確認せずに続けると、つながりは復元されません。';

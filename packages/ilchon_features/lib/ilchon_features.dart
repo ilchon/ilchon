@@ -21,6 +21,7 @@ export 'navigation/screen_table.dart';
 export 'room/reference_rates.dart';
 export 'room/room_drafts.dart';
 export 'room/room_view_models.dart' show OpenLink, PaymentLauncher, walletLinkOf;
+export 'settings/backup_file_port.dart';
 export 'setup/setup_flow.dart';
 export 'setup/setup_screens.dart';
 export 'setup/setup_view_models.dart';
