@@ -93,6 +93,7 @@ final class WebRelayPool implements RelayPool, RelayReconnect {
     var remaining = activeSockets.length;
     var anyCompleted = false;
     void Function()? cancelGrace;
+    int? graceDeadlineMs;
 
     void finish() {
       cancelGrace?.call();
@@ -103,28 +104,44 @@ final class WebRelayPool implements RelayPool, RelayReconnect {
       }
     }
 
-    void armGraceOnce() {
+    void updateGrace() {
       // One responsive relay should not wait out a dead relay's full timeout window.
-      if (!anyCompleted || remaining == 0 || cancelGrace != null || done.isCompleted) return;
+      if (!anyCompleted || remaining == 0 || done.isCompleted) return;
       final grace = events.isNotEmpty ? const Duration(seconds: 2) : const Duration(seconds: 4);
       if (grace >= timeout) return;
+      final desiredDeadline = _nowMs() + grace.inMilliseconds;
+      if (graceDeadlineMs != null && desiredDeadline >= graceDeadlineMs!) return;
+      cancelGrace?.call();
+      graceDeadlineMs = desiredDeadline;
       cancelGrace = _schedule(grace, finish);
     }
 
     for (final socket in activeSockets) {
       unawaited(
-        socket.query(encodedFilter, timeout, cancel: cancelSlow.future).then((read) {
-          for (final event in read.events) {
-            events[event.id] = event;
-          }
-          if (read.completed) anyCompleted = true;
-          remaining--;
-          if (remaining == 0) {
-            finish();
-          } else {
-            armGraceOnce();
-          }
-        }),
+        socket
+            .query(encodedFilter, timeout, cancel: cancelSlow.future)
+            .then(
+              (read) {
+                for (final event in read.events) {
+                  events[event.id] = event;
+                }
+                if (read.completed) anyCompleted = true;
+                remaining--;
+                if (remaining == 0) {
+                  finish();
+                } else {
+                  updateGrace();
+                }
+              },
+              onError: (Object _) {
+                remaining--;
+                if (remaining == 0) {
+                  finish();
+                } else {
+                  updateGrace();
+                }
+              },
+            ),
       );
     }
     return done.future;

@@ -22,11 +22,12 @@ final class WebBackupFileTransfer implements BackupFileTransfer {
       body.appendChild(anchor);
       anchor.click();
       anchor.remove();
+      // Keep the object URL alive briefly so Safari/WebKit finishes initiating the download.
+      Timer(const Duration(seconds: 1), () => web.URL.revokeObjectURL(url));
       return true;
     } catch (_) {
-      return false;
-    } finally {
       web.URL.revokeObjectURL(url);
+      return false;
     }
   }
 

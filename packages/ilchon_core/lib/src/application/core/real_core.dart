@@ -1179,6 +1179,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
     _activation?.identityTimer?.cancel();
     _activation = null;
     _channels.clearRuntime();
+    _recovery.clearRuntime();
     _timer?.cancel();
     try {
       await _gate.activeNetwork?.stop();

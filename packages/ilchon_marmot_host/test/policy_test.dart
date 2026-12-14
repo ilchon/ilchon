@@ -392,6 +392,7 @@ void main() {
           event(
             80,
             kind: 10002,
+            pubkey: peer,
             tags: [
               ['r', relay],
             ],
@@ -407,6 +408,7 @@ void main() {
           event(
             83,
             kind: 10050,
+            pubkey: peer,
             tags: [
               ['relay', relay],
             ],

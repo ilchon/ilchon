@@ -35,6 +35,7 @@ final class CoreRecovery {
   BackupStatusView status = BackupStatusView.initial;
 
   Future<bool>? _inFlightSync;
+  PrivateRecordStore? _inFlightRecords;
 
   /// A checked recovery candidate retained only until installation or cancellation.
   ({String words, String peer, ContactList list})? pending;
@@ -44,9 +45,11 @@ final class CoreRecovery {
     onStatus?.call(next);
   }
 
-  /// Drops synchronization and recovery state when the profile is erased.
+  /// Drops synchronization and recovery state when the profile is locked or erased.
   void clearRuntime() {
     pending = null;
+    _inFlightSync = null;
+    _inFlightRecords = null;
     _setStatus(BackupStatusView.initial);
   }
 
@@ -56,9 +59,10 @@ final class CoreRecovery {
 
   /// Reads and validates a recovery candidate from an exported encrypted backup [fileText].
   Future<Result<({bool found}), CoreFailure>> checkBackupFile(String words, String fileText) {
-    final codec = recoveryRecords;
-    if (codec is! BackupFileCodec) return Future.value(const Err(CoreFailure.corrupt));
-    return _checkWith(words, (handle) => (codec as BackupFileCodec).openBackupFileFor(handle, fileText));
+    if (recoveryRecords case final BackupFileCodec codec) {
+      return _checkWith(words, (handle) => codec.openBackupFileFor(handle, fileText));
+    }
+    return Future.value(const Err(CoreFailure.corrupt));
   }
 
   Future<Result<({bool found}), CoreFailure>> _checkWith(
@@ -198,13 +202,28 @@ final class CoreRecovery {
     required Future<T?> Function<T>(Future<T> Function()) commit,
   }) {
     final running = _inFlightSync;
-    if (running != null) return running;
-    final task = _runSync(records, active: active, commit: commit);
+    if (running != null && identical(_inFlightRecords, records)) return running;
+    late final Future<bool> task;
+    task = _syncWithCleanup(records, active: active, commit: commit, matchTask: () => task);
+    _inFlightRecords = records;
     _inFlightSync = task;
-    task.whenComplete(() {
-      if (identical(_inFlightSync, task)) _inFlightSync = null;
-    });
     return task;
+  }
+
+  Future<bool> _syncWithCleanup(
+    PrivateRecordStore records, {
+    required bool Function() active,
+    required Future<T?> Function<T>(Future<T> Function()) commit,
+    required Future<bool> Function() matchTask,
+  }) async {
+    try {
+      return await _runSync(records, active: active, commit: commit);
+    } finally {
+      if (identical(_inFlightSync, matchTask())) {
+        _inFlightSync = null;
+        _inFlightRecords = null;
+      }
+    }
   }
 
   Future<bool> _runSync(
@@ -271,7 +290,7 @@ final class CoreRecovery {
   /// Seals the current contact list as an authenticated encrypted backup file string.
   Future<Result<String, CoreFailure>> exportBackupFile(PrivateRecordStore records) async {
     if (records is! BackupFileCodec) return const Err(CoreFailure.corrupt);
-    final codec = records as BackupFileCodec;
+    final BackupFileCodec codec = records as BackupFileCodec;
     try {
       final payload = Uint8List.fromList(utf8.encode(encodeList(list())));
       final sealed = await codec.exportBackupFile(payload, s.now ~/ 1000);
@@ -291,7 +310,7 @@ final class CoreRecovery {
     required Future<T?> Function<T>(Future<T> Function()) commit,
   }) async {
     if (records is! BackupFileCodec) return const Err(CoreFailure.corrupt);
-    final codec = records as BackupFileCodec;
+    final BackupFileCodec codec = records as BackupFileCodec;
     final Uint8List body;
     try {
       body = await codec.openBackupFile(fileText);
