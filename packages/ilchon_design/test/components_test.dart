@@ -864,6 +864,29 @@ void main() {
       }
     });
 
+    testWidgets('IlchonFixedBottomBar excludes semantics, focus, and pointer when isVisible is false', (tester) async {
+      final handle = tester.ensureSemantics();
+      var pressed = 0;
+      await tester.pumpWidget(
+        themed(
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: IlchonFixedBottomBar(
+              isVisible: false,
+              child: IlchonButton(label: '숨김 버튼', onPressed: () => pressed++),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('숨김 버튼'), findsNothing);
+      await tester.tap(find.text('숨김 버튼'), warnIfMissed: false);
+      expect(pressed, 0);
+      final focus = tester.widget<ExcludeFocus>(find.byType(ExcludeFocus).first);
+      expect(focus.excluding, isTrue);
+      handle.dispose();
+    });
+
     testWidgets('IlchonAppBar supports centerTitle, subLabel, onBackAsClose and nav-close semantics', (tester) async {
       final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {

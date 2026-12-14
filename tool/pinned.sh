@@ -103,7 +103,7 @@ build_deploy_web() (
     fi
   done
   local extra_defines=() app_version app_build_number="" app_commit
-  if { [ "$has_version" -eq 0 ] || [ "$has_build_number" -eq 0 ]; } && [ -r pubspec.yaml ]; then
+  if [ "$has_version" -eq 0 ] && [ -r pubspec.yaml ]; then
     app_version="$(sed -n 's/^[[:space:]]*version:[[:space:]]*//p' pubspec.yaml | head -n 1)"
     app_version="${app_version%%#*}"
     app_version="${app_version%$'\r'}"

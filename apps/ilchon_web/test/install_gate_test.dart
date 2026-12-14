@@ -53,6 +53,8 @@ void _startDeploy() {
   unawaited(runIlchon(BuildKind.deploy, networkForIdentity: (_) => throw StateError('profile lock unavailable')));
 }
 
+Finder _findNoticeText(String text) => find.byWidgetPredicate((w) => w is Text && (w.semanticsLabel ?? w.data) == text);
+
 void main() {
   testWidgets('deploy requires Android home-screen installation without a browser continue button', (tester) async {
     _openPage(tester, userAgent: 'Android');
@@ -62,7 +64,7 @@ void main() {
     expect(find.text(_copy.shellInstallAndroidTitle), findsOneWidget);
     expect(find.text(_copy.installAndroidManual), findsOneWidget);
     expect(find.text(_copy.installIosContinue), findsNothing);
-    expect(find.text(_copy.lockErrGeneric), findsNothing);
+    expect(_findNoticeText(_copy.lockErrGeneric), findsNothing);
   });
 
   testWidgets('deploy requires iOS home-screen installation and ignores preview and test queries', (tester) async {
@@ -73,7 +75,7 @@ void main() {
     expect(find.text(_copy.installIosStep2), findsOneWidget);
     expect(find.text(_copy.installGateTitle), findsNothing);
     expect(find.text(_copy.installIosContinue), findsNothing);
-    expect(find.text(_copy.lockErrGeneric), findsNothing);
+    expect(_findNoticeText(_copy.lockErrGeneric), findsNothing);
   });
 
   testWidgets('deploy skips installation guidance for an installed Android app', (tester) async {
@@ -82,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(_copy.shellInstallAndroidTitle), findsNothing);
-    expect(find.text(_copy.lockErrGeneric), findsOneWidget);
+    expect(_findNoticeText(_copy.lockErrGeneric), findsOneWidget);
   });
 
   testWidgets('deploy skips installation guidance for an installed app even with forcing queries', (tester) async {
@@ -91,7 +93,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(_copy.installIosTitle), findsNothing);
-    expect(find.text(_copy.lockErrGeneric), findsOneWidget);
+    expect(_findNoticeText(_copy.lockErrGeneric), findsOneWidget);
   });
 
   testWidgets('dev still honors the install preview query', (tester) async {
@@ -111,10 +113,10 @@ void main() {
 
     expect(find.text(_copy.installIosStep2), findsOneWidget);
     expect(find.text(_copy.installIosContinue), findsOneWidget);
-    expect(find.text(_copy.lockErrGeneric), findsNothing);
+    expect(_findNoticeText(_copy.lockErrGeneric), findsNothing);
 
     await tester.tap(find.text(_copy.installIosContinue));
     await tester.pumpAndSettle();
-    expect(find.text(_copy.lockErrGeneric), findsOneWidget);
+    expect(_findNoticeText(_copy.lockErrGeneric), findsOneWidget);
   });
 }

@@ -529,6 +529,7 @@ void main() {
     expect(opened, ['lightning:$_oldInvoice']);
     expect(find.text(keepKoreanWords(_l10n.roomInvOpenHint)), findsNothing);
     expect(find.text(_l10n.roomWalletOpenUncertain), findsNothing);
+    // Pump an extra frame before the handoff completes to verify no premature error banner appears.
     await tester.pump();
     handoff.complete(true);
     await tester.pumpAndSettle();

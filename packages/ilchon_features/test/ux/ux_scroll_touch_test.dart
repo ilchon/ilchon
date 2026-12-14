@@ -514,11 +514,11 @@ void main() {
       _expectMinTouchTargets(tester, find.byType(CoconutCopyTextContainer));
       expect(find.byType(QrView), findsOneWidget);
 
-      // Vertical drag starting on the segmented control should scroll, not switch to scan tab.
-      await tester.drag(
-        find.byWidgetPredicate((w) => w.runtimeType.toString().startsWith('IlchonSegmentedControl')),
-        const Offset(0, -120),
-      );
+      // Hold past kPressTimeout before dragging vertically on a segment to prove onTap fires on release only.
+      final segmentGesture = await tester.startGesture(tester.getCenter(find.text(_l10n.connectTabScan)));
+      await tester.pump(const Duration(milliseconds: 120));
+      await segmentGesture.moveBy(const Offset(0, -120));
+      await segmentGesture.up();
       await tester.pumpAndSettle();
       expect(find.byType(QrView), findsOneWidget);
 

@@ -6,6 +6,9 @@ import '../coconut/korean_line_break.dart';
 
 /// Text widget that prevents mid-word Hangul line breaks using [keepKoreanWords]
 /// while preserving a clean [semanticsLabel] for screen readers.
+///
+/// Do not use this widget for copyable values, addresses, invoices, or codes,
+/// because [keepKoreanWords] inserts invisible U+2060 word joiner characters.
 final class IlchonText extends StatelessWidget {
   const IlchonText(
     this.data, {

@@ -220,5 +220,13 @@ void main() {
       expect(args, contains('--dart-define=ILCHON_BUILD_NUMBER=42'));
       expect(args.any((a) => a.contains('ILCHON_COMMIT')), isFalse);
     });
+
+    test('does not inject ILCHON_BUILD_NUMBER from pubspec when caller overrides ILCHON_VERSION alone', () async {
+      final root = setupDeployWorkspace(withGit: true);
+      final (res, args) = await runDeploy(root, ['build', 'web', '--release', '--dart-define=ILCHON_VERSION=9.9.9']);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      expect(args, contains('--dart-define=ILCHON_VERSION=9.9.9'));
+      expect(args.any((a) => a.contains('ILCHON_BUILD_NUMBER')), isFalse);
+    });
   });
 }

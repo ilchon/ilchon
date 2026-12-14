@@ -357,7 +357,7 @@ final class _ShowingState extends State<_Showing> {
   }
 
   void _openPaste() {
-    if (_leaving) return;
+    if (_leaving || _cameraPhase == _CameraPhase.submitted) return;
     setState(() => _pasteOpen = true);
     _focusAndRevealPaste();
   }
@@ -386,7 +386,7 @@ final class _ShowingState extends State<_Showing> {
   }
 
   void _togglePaste({required bool keepOpen}) {
-    if (_leaving) return;
+    if (_leaving || _cameraPhase == _CameraPhase.submitted) return;
     if (_pasteOpen && !keepOpen) {
       setState(() => _pasteOpen = false);
       return;

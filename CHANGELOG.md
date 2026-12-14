@@ -28,3 +28,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial public Flutter web client for direct face-to-face QR contact linking, encrypted offer exchange, and Bitcoin trade rooms over Nostr relays.
 - Payment rules and reference vectors for amounts, currencies, BOLT11 invoices, and on-chain `bitcoin:` links in `ilchon_core`.
+- Reference vector file reader in `ilchon_testkit`.

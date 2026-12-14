@@ -64,13 +64,19 @@ final class IlchonFixedBottomBar extends StatelessWidget {
               child: content,
             ),
           );
-    return IgnorePointer(
-      ignoring: !isVisible,
-      child: AnimatedSlide(
-        duration: reduceMotion ? Duration.zero : IlchonMotion.durationBase,
-        curve: IlchonMotion.easingOut,
-        offset: isVisible ? Offset.zero : const Offset(_zero, _hiddenDy),
-        child: bar,
+    return ExcludeFocus(
+      excluding: !isVisible,
+      child: ExcludeSemantics(
+        excluding: !isVisible,
+        child: IgnorePointer(
+          ignoring: !isVisible,
+          child: AnimatedSlide(
+            duration: reduceMotion ? Duration.zero : IlchonMotion.durationBase,
+            curve: IlchonMotion.easingOut,
+            offset: isVisible ? Offset.zero : const Offset(_zero, _hiddenDy),
+            child: bar,
+          ),
+        ),
       ),
     );
   }
