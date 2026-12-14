@@ -131,7 +131,12 @@ final class _InstallGuidanceScreenState extends State<InstallGuidanceScreen> {
           setState(() => _copyFailed = true);
           return;
         }
-        showIlchonToast(context, copied ? l10n.installLinkCopied : l10n.installLinkCopyFailed);
+        showIlchonToast(
+          context,
+          copied ? l10n.installLinkCopied : l10n.installLinkCopyFailed,
+          level: copied ? CoconutToastLevel.success : CoconutToastLevel.error,
+          showIcon: true,
+        );
       },
     );
     final selectableLink = SelectableRegion(
@@ -144,9 +149,11 @@ final class _InstallGuidanceScreenState extends State<InstallGuidanceScreen> {
       ),
     );
     final brandHeader = <Widget>[
-      Align(
-        alignment: Alignment.centerLeft,
-        child: IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: l10n.lockAppName),
+      CoconutFadeInAnimation(
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: l10n.lockAppName),
+        ),
       ),
       const SizedBox(height: IlchonSpace.space20),
     ];

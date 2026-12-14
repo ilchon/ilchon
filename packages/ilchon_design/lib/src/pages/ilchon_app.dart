@@ -92,7 +92,9 @@ final class IlchonScope extends StatelessWidget {
     final requested = locale ?? Localizations.maybeLocaleOf(context);
     final resolvedLocale = IlchonApp._resolveLocale(requested, supportedLocales);
     final delegates = [...GlobalMaterialLocalizations.delegates, ...localizationsDelegates];
-    final body = Scaffold(backgroundColor: Colors.transparent, resizeToAvoidBottomInset: true, body: child);
+    final body = ScaffoldMessenger(
+      child: Scaffold(backgroundColor: Colors.transparent, resizeToAvoidBottomInset: true, body: child),
+    );
     return Theme(
       data: IlchonTheme.themeData(locale: resolvedLocale, brightness: brightness),
       child: Localizations.maybeLocaleOf(context) != null

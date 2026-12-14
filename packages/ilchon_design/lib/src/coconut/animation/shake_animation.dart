@@ -93,7 +93,13 @@ class CoconutShakeAnimationState extends State<CoconutShakeAnimation> with Singl
       if (_reduceMotion) {
         _delayTimer?.cancel();
         _delayTimer = null;
-        _controller.stop();
+        final wasAnimating = _controller.isAnimating;
+        _controller.reset();
+        if (wasAnimating && widget.onCompleted != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) widget.onCompleted?.call();
+          });
+        }
       }
     }
     if (!_didStart && widget.autoStart) {
@@ -159,16 +165,14 @@ class CoconutShakeAnimationState extends State<CoconutShakeAnimation> with Singl
 
   @override
   Widget build(BuildContext context) {
-    if (_reduceMotion) return widget.child;
-
     return AnimatedBuilder(
       animation: _offsetAnimation,
+      child: widget.child,
       builder: (context, child) {
+        final value = _reduceMotion ? 0.0 : _offsetAnimation.value;
         return Transform.translate(
-          offset: widget.direction == Axis.horizontal
-              ? Offset(_offsetAnimation.value, 0)
-              : Offset(0, _offsetAnimation.value),
-          child: widget.child,
+          offset: widget.direction == Axis.horizontal ? Offset(value, 0) : Offset(0, value),
+          child: child,
         );
       },
     );

@@ -117,7 +117,9 @@ final class _UnlockViewState extends State<_UnlockView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: IlchonBrandMark(size: IlchonBrandMarkSize.md)),
+                  const Center(
+                    child: CoconutScaleInAnimation(child: IlchonBrandMark(size: IlchonBrandMarkSize.md)),
+                  ),
                   const SizedBox(height: IlchonSpace.space16),
                   Expanded(
                     child: IlchonPinPad(

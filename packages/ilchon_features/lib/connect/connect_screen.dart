@@ -318,7 +318,12 @@ final class _ShowingState extends State<_Showing> {
       ok = false;
     }
     if (!mounted) return;
-    showIlchonToast(context, ok ? l10n.connectCopied : l10n.connectCopyFailed);
+    showIlchonToast(
+      context,
+      ok ? l10n.connectCopied : l10n.connectCopyFailed,
+      level: ok ? CoconutToastLevel.success : CoconutToastLevel.error,
+      showIcon: true,
+    );
   }
 
   void _jumpToPaste() {
@@ -330,7 +335,12 @@ final class _ShowingState extends State<_Showing> {
   Future<void> _submit() async {
     final text = _paste.text;
     if (text.trim().isEmpty) {
-      showIlchonToast(context, IlchonLocalizations.of(context)!.connectPasteEmpty);
+      showIlchonToast(
+        context,
+        IlchonLocalizations.of(context)!.connectPasteEmpty,
+        level: CoconutToastLevel.warning,
+        showIcon: true,
+      );
       return;
     }
     _stopCamera();
@@ -510,16 +520,20 @@ final class _Notice extends StatelessWidget {
         const SizedBox(height: IlchonSpace.space16),
         Semantics(
           liveRegion: true,
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.text.heading3.copyWith(color: danger ? colors.dangerText : colors.text),
+          child: CoconutFadeInAnimation(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.text.heading3.copyWith(color: danger ? colors.dangerText : colors.text),
+            ),
           ),
         ),
         if (contact != null) ...[
           const SizedBox(height: IlchonSpace.space16),
           Center(
-            child: ContactAvatar(name: contact.name, peer: contact.peer, size: IlchonSpace.space64),
+            child: CoconutZoomInAnimation(
+              child: ContactAvatar(name: contact.name, peer: contact.peer, size: IlchonSpace.space64),
+            ),
           ),
           const SizedBox(height: IlchonSpace.space8),
           Text(
@@ -529,10 +543,12 @@ final class _Notice extends StatelessWidget {
           ),
         ],
         const SizedBox(height: IlchonSpace.space8),
-        Text(
-          body,
-          textAlign: TextAlign.center,
-          style: theme.text.body1.copyWith(color: danger ? colors.dangerText : colors.textDim),
+        CoconutFadeInAnimation(
+          child: Text(
+            body,
+            textAlign: TextAlign.center,
+            style: theme.text.body1.copyWith(color: danger ? colors.dangerText : colors.textDim),
+          ),
         ),
         if (extra != null) ...[const SizedBox(height: IlchonSpace.space20), extra],
         if (action != null) ...[const SizedBox(height: IlchonSpace.space24), action],
@@ -615,7 +631,9 @@ final class _ShareOffer extends StatelessWidget {
   Future<void> _set(BuildContext context, bool share) async {
     final failed = IlchonLocalizations.of(context)!.contactsAudienceFailed;
     final ok = await model.setShareOffer(contact.peer, share);
-    if (!ok && context.mounted) showIlchonToast(context, failed);
+    if (!ok && context.mounted) {
+      showIlchonToast(context, failed, level: CoconutToastLevel.error, showIcon: true);
+    }
   }
 
   @override

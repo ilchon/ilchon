@@ -318,6 +318,9 @@ void main() {
         );
         await tester.pump();
         expect(find.byType(CoconutToolTip), findsNWidgets(3));
+        expect(find.text('안내 문구'), findsOneWidget);
+        expect(find.text('닫을 수 있음'), findsOneWidget);
+        expect(find.text('말풍선'), findsOneWidget);
         await tester.tap(find.byTooltip('닫기'));
         expect(removed, 1, reason: '$brightness close button');
       }
@@ -492,6 +495,180 @@ void main() {
       await tester.pumpWidget(nav(disableAnimations: true));
       await tester.pump();
       expect(find.text('팝업 본문'), findsOneWidget);
+    });
+
+    testWidgets('CoconutFadeInAnimation keeps focus and avoids duplicate completion on reduced motion toggle', (
+      tester,
+    ) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      var completed = 0;
+
+      Widget host({required bool disableAnimations}) => MaterialApp(
+        theme: IlchonTheme.themeData(),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: disableAnimations),
+            child: Scaffold(
+              body: CoconutFadeInAnimation(
+                onCompleted: () => completed++,
+                child: Focus(focusNode: focus, child: const SizedBox(width: 40, height: 20)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(host(disableAnimations: true));
+      await tester.pump();
+      focus.requestFocus();
+      await tester.pump();
+      expect(completed, 1);
+      expect(focus.hasFocus, isTrue);
+
+      await tester.pumpWidget(host(disableAnimations: false));
+      await tester.pumpAndSettle();
+      expect(completed, 1);
+      expect(focus.hasFocus, isTrue);
+    });
+
+    testWidgets('CoconutShakeAnimation completes and resets offset when reduced motion activates mid-shake', (
+      tester,
+    ) async {
+      final key = GlobalKey<CoconutShakeAnimationState>();
+      var completed = 0;
+      Widget host({required bool disableAnimations}) => _themed(
+        CoconutShakeAnimation(key: key, shakeOffset: 8, onCompleted: () => completed++, child: const Text('PIN')),
+        disableAnimations: disableAnimations,
+      );
+
+      await tester.pumpWidget(host(disableAnimations: false));
+      final restDx = tester.getTopLeft(find.text('PIN')).dx;
+      key.currentState!.shake();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 35));
+      expect(tester.getTopLeft(find.text('PIN')).dx, isNot(restDx));
+
+      await tester.pumpWidget(host(disableAnimations: true));
+      await tester.pump();
+      expect(completed, 1);
+      expect(tester.getTopLeft(find.text('PIN')).dx, restDx);
+
+      await tester.pumpWidget(host(disableAnimations: false));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('PIN')).dx, restDx);
+    });
+
+    testWidgets('CoconutCopyTextContainer and CoconutUnderlinedButton accept Tab focus and Enter/Space activation', (
+      tester,
+    ) async {
+      final copied = <String>[];
+      var toggled = 0;
+      await tester.pumpWidget(
+        _themed(
+          Column(
+            children: [
+              CoconutCopyTextContainer(text: 'npub1example', onCopy: copied.add),
+              CoconutUnderlinedButton(text: '전체 보기', onTap: () => toggled++),
+            ],
+          ),
+        ),
+      );
+
+      final copyNode = Focus.of(
+        tester.element(
+          find.descendant(of: find.byType(CoconutCopyTextContainer), matching: find.byType(GestureDetector)),
+        ),
+      );
+      copyNode.requestFocus();
+      await tester.pump();
+      expect(copyNode.hasFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(copied, ['npub1example']);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final underlineNode = Focus.of(
+        tester.element(
+          find.descendant(of: find.byType(CoconutUnderlinedButton), matching: find.byType(GestureDetector)),
+        ),
+      );
+      expect(underlineNode.hasFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(toggled, 1);
+    });
+
+    testWidgets(
+      'CoconutTransitionAnimation exposes entrance semantics at frame 0 while hiding completed fade-out semantics',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+
+        await tester.pumpWidget(_themed(const CoconutSlideUpAnimation(child: Text('일촌 추가'))));
+        expect(find.semantics.byLabel('일촌 추가'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(_themed(const CoconutFadeOutAnimation(child: Text('사라짐'))));
+        await tester.pumpAndSettle();
+        expect(find.semantics.byLabel('사라짐'), findsNothing);
+        handle.dispose();
+      },
+    );
+
+    testWidgets('CoconutPopup supports keyboard activation and ignores taps when disabled or loading', (tester) async {
+      var leftTaps = 0;
+      var rightTaps = 0;
+
+      Widget buildPopup({bool leftEnabled = true, bool rightLoading = false}) => _themed(
+        Center(
+          child: CoconutPopup(
+            title: '초기화할까요?',
+            description: '이 작업은 되돌릴 수 없어요.',
+            leftButtonText: '취소',
+            rightButtonText: '삭제',
+            leftButtonEnabled: leftEnabled,
+            rightButtonEnabled: !rightLoading,
+            rightButtonLoading: rightLoading,
+            onTapLeft: () => leftTaps++,
+            onTapRight: () => rightTaps++,
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildPopup());
+
+      final detectors = find.descendant(of: find.byType(CoconutPopup), matching: find.byType(GestureDetector));
+      final leftNode = Focus.of(tester.element(detectors.at(0)));
+      final rightNode = Focus.of(tester.element(detectors.at(1)));
+
+      leftNode.requestFocus();
+      await tester.pump();
+      expect(leftNode.hasFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(leftTaps, 1);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(rightNode.hasFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(rightTaps, 1);
+
+      await tester.pumpWidget(buildPopup(leftEnabled: false, rightLoading: true));
+      await tester.pump();
+
+      expect(find.descendant(of: find.byType(CoconutPopup), matching: find.byType(IlchonSpinner)), findsOneWidget);
+      await tester.tap(find.text('취소'));
+      await tester.tap(find.descendant(of: find.byType(CoconutPopup), matching: find.byType(IlchonSpinner)));
+      await tester.pump();
+      expect(leftTaps, 1);
+      expect(rightTaps, 1);
     });
   });
 }

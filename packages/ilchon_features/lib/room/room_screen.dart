@@ -134,7 +134,9 @@ final class _Summary extends StatelessWidget {
 
     Future<void> select({String? offerId}) async {
       final selected = await model.selectOffer(offerId: offerId);
-      if (!selected && context.mounted) showIlchonToast(context, l10n.roomNotMatched);
+      if (!selected && context.mounted) {
+        showIlchonToast(context, l10n.roomNotMatched, level: CoconutToastLevel.warning, showIcon: true);
+      }
     }
 
     String terms(OfferNotice offer) => [
@@ -210,25 +212,27 @@ final class _Chat extends StatelessWidget {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(IlchonSpace.space20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: IlchonSize.touch,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: colors.homeSurface, shape: BoxShape.circle),
-                  child: Center(child: IlchonIcon(IlchonIconKind.chat, color: colors.textDim)),
+          child: CoconutFadeInAnimation(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: IlchonSize.touch,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: colors.homeSurface, shape: BoxShape.circle),
+                    child: Center(child: IlchonIcon(IlchonIconKind.chat, color: colors.textDim)),
+                  ),
                 ),
-              ),
-              const SizedBox(height: IlchonSpace.space16),
-              Text(l10n.roomEmptyTitle, style: theme.text.heading4.copyWith(color: colors.text)),
-              const SizedBox(height: IlchonSpace.space8),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                style: theme.text.body2.copyWith(color: colors.textDim),
-              ),
-            ],
+                const SizedBox(height: IlchonSpace.space16),
+                Text(l10n.roomEmptyTitle, style: theme.text.heading4.copyWith(color: colors.text)),
+                const SizedBox(height: IlchonSpace.space8),
+                Text(
+                  body,
+                  textAlign: TextAlign.center,
+                  style: theme.text.body2.copyWith(color: colors.textDim),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -355,7 +359,12 @@ final class _ChatEntry extends StatelessWidget {
     if (!context.mounted) return;
     final outcome = model.takeCardOutcome();
     if (outcome == null) return;
-    showIlchonToast(context, outcome == CardOutcome.copied ? l10n.roomCopied : l10n.roomCopyFailed);
+    showIlchonToast(
+      context,
+      outcome == CardOutcome.copied ? l10n.roomCopied : l10n.roomCopyFailed,
+      level: outcome == CardOutcome.copied ? CoconutToastLevel.success : CoconutToastLevel.error,
+      showIcon: true,
+    );
   }
 }
 

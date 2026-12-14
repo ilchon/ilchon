@@ -279,4 +279,43 @@ void main() {
       expect(find.text(_rootMarker), findsNothing);
     },
   );
+
+  testWidgets('IlchonEmbeddedFlow provides ScaffoldMessenger so showIlchonToast works inside a host WidgetsApp', (
+    tester,
+  ) async {
+    final h = await SetupHarness.open();
+    await h.lock.create(goodPin, initial: const []);
+    addTearDown(h.lock.dispose);
+    final history = InMemoryHistoryPort();
+    final controller = NavController(history: history, activation: ImmediateActivationClock(h.clock), clock: h.clock)
+      ..boot(serial: 0, token: null, place: const MemoPlace(), hasIdentity: true);
+
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        locale: const Locale('ko'),
+        supportedLocales: const [Locale('ko')],
+        localizationsDelegates: const [GlobalWidgetsLocalizations.delegate],
+        builder: (_, _) => IlchonEmbeddedFlow(
+          flow: h.flow,
+          lock: h.lock,
+          clock: h.clock,
+          controller: controller,
+          history: history,
+          screens: ScreenTable(
+            root: (context, _) => Center(
+              child: IlchonButton(label: '복사', onPressed: () => showIlchonToast(context, '복사했어요')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('복사'));
+    await tester.pump();
+    await tester.pump(IlchonMotion.durationBase);
+    expect(find.text('복사했어요'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
 }

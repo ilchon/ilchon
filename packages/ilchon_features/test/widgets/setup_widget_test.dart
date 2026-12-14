@@ -299,7 +299,7 @@ void main() {
       expect(find.text(_l10n.setupLeaveDiscardTitle), findsOneWidget);
       expect(find.text(_l10n.setupLeaveDiscardWordsBody), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(IlchonButton, _l10n.uiCancel));
+      await tester.tap(find.descendant(of: find.byType(CoconutPopup), matching: find.text(_l10n.uiCancel)));
       await tester.pumpAndSettle();
       expect(find.text(_l10n.setupLeaveDiscardTitle), findsNothing);
       expect(h.flow.hasWords, isTrue);
@@ -307,7 +307,7 @@ void main() {
 
       await tester.tap(find.byTooltip(_l10n.lockBack));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(IlchonButton, _l10n.uiBack));
+      await tester.tap(find.descendant(of: find.byType(CoconutPopup), matching: find.text(_l10n.uiBack)));
       await tester.pumpAndSettle();
       expect(h.flow.hasWords, isFalse);
       expect(h.events, [const Close(LayerKind.setupLock)]);

@@ -78,7 +78,7 @@ class _CoconutTransitionAnimationState extends State<CoconutTransitionAnimation>
     if (_completedNotified || widget.onCompleted == null) return;
     _completedNotified = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_reduceMotion) return;
+      if (!mounted) return;
       widget.onCompleted?.call();
     });
   }
@@ -95,17 +95,22 @@ class _CoconutTransitionAnimationState extends State<CoconutTransitionAnimation>
         _controller.stop();
         if (widget.autoStart) {
           _notifyReducedMotionCompletion();
+          _controller.value = 1.0;
         }
-      } else if (widget.autoStart && !_controller.isAnimating && !_controller.isCompleted) {
-        _didStart = true;
-        _completedNotified = false;
-        _startAnimationWithDelay();
+      } else if (widget.autoStart) {
+        if (_completedNotified) {
+          _controller.value = 1.0;
+        } else if (!_controller.isAnimating && !_controller.isCompleted) {
+          _didStart = true;
+          _startAnimationWithDelay();
+        }
       }
     }
     if (!_didStart && widget.autoStart) {
       _didStart = true;
       if (_reduceMotion) {
         _notifyReducedMotionCompletion();
+        _controller.value = 1.0;
       } else {
         _startAnimationWithDelay();
       }
@@ -136,6 +141,7 @@ class _CoconutTransitionAnimationState extends State<CoconutTransitionAnimation>
         _delayTimer = null;
         _controller.stop();
         _notifyReducedMotionCompletion();
+        _controller.value = 1.0;
       } else {
         _startAnimationWithDelay();
       }
@@ -169,28 +175,23 @@ class _CoconutTransitionAnimationState extends State<CoconutTransitionAnimation>
 
   @override
   Widget build(BuildContext context) {
-    if (_reduceMotion) {
-      final opacity = (widget.autoStart ? widget.endOpacity : widget.beginOpacity).clamp(0.0, 1.0);
-      final offset = widget.autoStart ? widget.endOffset : widget.beginOffset;
-      final scale = widget.autoStart ? widget.endScale : widget.beginScale;
-      return Opacity(
-        opacity: opacity,
-        child: Transform.translate(
-          offset: offset,
-          child: Transform.scale(alignment: widget.alignment, scale: scale, child: widget.child),
-        ),
-      );
-    }
-
     return AnimatedBuilder(
       animation: _controller,
       child: widget.child,
       builder: (context, child) {
+        final opacity =
+            (_reduceMotion ? (widget.autoStart ? widget.endOpacity : widget.beginOpacity) : _opacityAnimation.value)
+                .clamp(0.0, 1.0);
+        final offset = _reduceMotion
+            ? (widget.autoStart ? widget.endOffset : widget.beginOffset)
+            : _offsetAnimation.value;
+        final scale = _reduceMotion ? (widget.autoStart ? widget.endScale : widget.beginScale) : _scaleAnimation.value;
         return Opacity(
-          opacity: _opacityAnimation.value.clamp(0.0, 1.0),
+          opacity: opacity,
+          alwaysIncludeSemantics: widget.autoStart && widget.endOpacity > 0,
           child: Transform.translate(
-            offset: _offsetAnimation.value,
-            child: Transform.scale(alignment: widget.alignment, scale: _scaleAnimation.value, child: child),
+            offset: offset,
+            child: Transform.scale(alignment: widget.alignment, scale: scale, child: child),
           ),
         );
       },

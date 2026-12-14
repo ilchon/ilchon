@@ -377,12 +377,11 @@ void main() {
       expect(find.byType(IlchonConfirmDialog), findsNothing);
     });
 
-    testWidgets('destructive confirm uses the danger color', (tester) async {
+    testWidgets('destructive confirm uses the danger text color inside CoconutPopup', (tester) async {
       await open(tester, (_) {}, destructive: true);
-      final material = tester.widget<Material>(
-        find.descendant(of: find.widgetWithText(FilledButton, '네'), matching: find.byType(Material)).first,
-      );
-      expect(material.color, IlchonColors.danger);
+      expect(find.byType(CoconutPopup), findsOneWidget);
+      final confirmText = tester.widget<Text>(find.descendant(of: find.byType(CoconutPopup), matching: find.text('네')));
+      expect(confirmText.style?.color, IlchonColors.dangerText);
     });
   });
 
@@ -767,11 +766,20 @@ void main() {
             brightness: brightness,
           ),
         );
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '$brightness');
-        final cancel = tester.getCenter(find.widgetWithText(OutlinedButton, '취소'));
-        final confirm = tester.getCenter(find.widgetWithText(FilledButton, '삭제'));
+        final cancel = tester.getCenter(find.text('취소'));
+        final confirm = tester.getCenter(find.text('삭제'));
         expect(cancel.dy, confirm.dy);
         expect(cancel.dx, lessThan(confirm.dx));
+
+        final confirmText = tester.widget<Text>(
+          find.descendant(of: find.byType(CoconutPopup), matching: find.text('삭제')),
+        );
+        expect(
+          confirmText.style?.color,
+          brightness == Brightness.dark ? IlchonColors.darkDangerText : IlchonColors.dangerText,
+        );
       }
     });
   });

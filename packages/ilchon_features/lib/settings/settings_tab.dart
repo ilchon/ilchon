@@ -87,13 +87,18 @@ final class _SettingsView extends StatelessWidget {
     final l10n = IlchonLocalizations.of(context)!;
     final outcome = await work;
     if (!context.mounted) return;
-    showIlchonToast(context, outcome == CopyOutcome.copied ? l10n.settingsCopied : l10n.settingsCopyFailed);
+    showIlchonToast(
+      context,
+      outcome == CopyOutcome.copied ? l10n.settingsCopied : l10n.settingsCopyFailed,
+      level: outcome == CopyOutcome.copied ? CoconutToastLevel.success : CoconutToastLevel.error,
+      showIcon: true,
+    );
   }
 
   Future<void> _saveRelock(BuildContext context, RelockDelay delay) async {
     final failed = IlchonLocalizations.of(context)!.settingsRelockSaveFailed;
     if (await context.read<SettingsViewModel>().setRelockDelay(delay) || !context.mounted) return;
-    showIlchonToast(context, failed);
+    showIlchonToast(context, failed, level: CoconutToastLevel.error, showIcon: true);
   }
 
   @override
@@ -263,16 +268,19 @@ final class _SettingsView extends StatelessWidget {
                         ),
                       ),
                       _Section(l10n.settingsSecDanger),
-                      IlchonCard(
-                        color: colors.homeSurface,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(l10n.settingsResetHelp, style: theme.text.body2.copyWith(color: colors.textDim)),
-                            const SizedBox(height: IlchonSpace.space12),
-                            IlchonButton(label: l10n.settingsReset, destructive: true, onPressed: model.askReset),
-                          ],
-                        ),
+                      IlchonButtonGroup(
+                        children: [
+                          IlchonGroupRow(
+                            title: l10n.settingsReset,
+                            description: l10n.settingsResetHelp,
+                            trailing: IlchonIcon(
+                              IlchonIconKind.delete,
+                              size: IlchonSpace.space20,
+                              color: colors.danger,
+                            ),
+                            onTap: model.askReset,
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -307,29 +315,54 @@ final class _KeyRowState extends State<_KeyRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = IlchonLocalizations.of(context)!;
-    final colors = IlchonTheme.of(context).colors;
+    final theme = IlchonTheme.of(context);
+    final colors = theme.colors;
     final npub = widget.npub;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        IlchonGroupRow(
-          title: l10n.settingsNpub,
-          subtitle: npub == null ? null : (_revealed ? npub : _shorten(npub)),
-          leading: widget.icon,
-          trailing: IlchonIcon(IlchonIconKind.copy, size: IlchonSpace.space20, color: colors.textDim),
-          onTap: widget.onCopy,
-        ),
-        if (npub != null)
+    if (npub == null) {
+      return IlchonGroupRow(
+        title: l10n.settingsNpub,
+        leading: widget.icon,
+        trailing: IlchonIcon(IlchonIconKind.copy, size: IlchonSpace.space20, color: colors.textDim),
+        onTap: widget.onCopy,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.all(IlchonSpace.space16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              widget.icon,
+              const SizedBox(width: IlchonSpace.space12),
+              Expanded(
+                child: Text(l10n.settingsNpub, style: theme.text.body1.copyWith(color: colors.text)),
+              ),
+            ],
+          ),
+          const SizedBox(height: IlchonSpace.space12),
+          CoconutCopyTextContainer(
+            text: _revealed ? npub : _shorten(npub),
+            copyText: npub,
+            borderRadius: IlchonRadius.md,
+            backgroundColor: colors.surfaceMuted,
+            padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
+            textStyle: theme.text.body2Numeric,
+            semanticLabel: '${l10n.settingsNpub}: ${_revealed ? npub : _shorten(npub)}',
+            onCopy: widget.onCopy == null ? null : (_) => widget.onCopy!(),
+          ),
+          const SizedBox(height: IlchonSpace.space8),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: IlchonButton(
-              label: _revealed ? l10n.settingsHideKey : l10n.settingsRevealKey,
-              variant: IlchonButtonVariant.text,
-              expand: false,
-              onPressed: () => setState(() => _revealed = !_revealed),
+            child: CoconutUnderlinedButton(
+              text: _revealed ? l10n.settingsHideKey : l10n.settingsRevealKey,
+              textStyle: theme.text.body3,
+              defaultColor: colors.textDim,
+              onTap: () => setState(() => _revealed = !_revealed),
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }
