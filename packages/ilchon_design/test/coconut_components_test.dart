@@ -287,34 +287,37 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
-      const groupKey = ValueKey('card-group');
-      await tester.pumpWidget(
-        _themed(
-          Center(
-            child: Semantics(
-              key: groupKey,
-              container: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('헤더'),
-                  CoconutCopyTextContainer(text: '복사', onCopy: (_) {}),
-                  CoconutUnderlinedButton(text: '공개키 보기', onTap: () {}),
-                ],
+      try {
+        const groupKey = ValueKey('card-group');
+        await tester.pumpWidget(
+          _themed(
+            Center(
+              child: Semantics(
+                key: groupKey,
+                container: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('헤더'),
+                    CoconutCopyTextContainer(text: '복사', onCopy: (_) {}),
+                    CoconutUnderlinedButton(text: '공개키 보기', onTap: () {}),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final groupNode = tester.getSemantics(find.byKey(groupKey));
-      expect(groupNode.flagsCollection.isButton, isFalse);
-      expect(groupNode.label, isNot(contains('공개키 보기')));
-      final copyNode = tester.getSemantics(find.bySemanticsLabel('복사'));
-      expect(copyNode.flagsCollection.isButton, isTrue);
-      final revealNode = tester.getSemantics(find.bySemanticsLabel('공개키 보기'));
-      expect(revealNode.flagsCollection.isButton, isTrue);
+        );
+        await tester.pumpAndSettle();
+        final groupNode = tester.getSemantics(find.byKey(groupKey));
+        expect(groupNode.flagsCollection.isButton, isFalse);
+        expect(groupNode.label, isNot(contains('공개키 보기')));
+        final copyNode = tester.getSemantics(find.bySemanticsLabel('복사'));
+        expect(copyNode.flagsCollection.isButton, isTrue);
+        final revealNode = tester.getSemantics(find.bySemanticsLabel('공개키 보기'));
+        expect(revealNode.flagsCollection.isButton, isTrue);
+      } finally {
+        handle.dispose();
+      }
     });
   });
 
