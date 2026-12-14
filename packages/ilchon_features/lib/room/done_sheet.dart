@@ -63,7 +63,7 @@ final class _DoneViewState extends State<_DoneView> {
       setState(() => _asking = null);
       return;
     }
-    showIlchonToast(context, l10n.roomDoneOk);
+    showIlchonToast(context, l10n.roomDoneOk, level: CoconutToastLevel.success, showIcon: true);
     model.close();
   }
 
@@ -154,11 +154,13 @@ final class _DoneViewState extends State<_DoneView> {
           ),
           subWidget: asking == null
               ? null
-              : Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l10n.roomDoneAsk(formatMoney(asking.minor, model.currency)),
-                    style: theme.text.body1.copyWith(color: colors.text),
+              : CoconutFadeInAnimation(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      l10n.roomDoneAsk(formatMoney(asking.minor, model.currency)),
+                      style: theme.text.body1.copyWith(color: colors.text),
+                    ),
                   ),
                 ),
           child: asking == null

@@ -46,19 +46,17 @@ final class _BoardView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: IlchonSpace.space12),
               children: [
                 _Pad(
-                  child: IlchonCard(
-                    color: colors.warningSoft,
+                  child: CoconutToolTip(
+                    tooltipType: CoconutTooltipType.fixed,
+                    tooltipState: CoconutTooltipState.warning,
                     borderRadius: IlchonRadius.md,
-                    padding: const EdgeInsets.all(IlchonSpace.space8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.warning),
-                        const SizedBox(width: IlchonSpace.space8),
-                        Expanded(
-                          child: Text(l10n.shellBanner, style: theme.text.caption.copyWith(color: colors.textDim)),
-                        ),
-                      ],
+                    padding: const EdgeInsets.all(IlchonSpace.space12),
+                    icon: IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.warning),
+                    richText: RichText(
+                      text: TextSpan(
+                        text: l10n.shellBanner,
+                        style: theme.text.caption.copyWith(color: colors.textDim),
+                      ),
                     ),
                   ),
                 ),
@@ -78,9 +76,11 @@ final class _BoardView extends StatelessWidget {
                   _Pad(
                     child: received.isEmpty
                         ? _Empty(model: model)
-                        : IlchonButtonGroup(
-                            backgroundColor: colors.homeSurface,
-                            children: [for (final offer in received) _ReceivedRow(model: model, offer: offer)],
+                        : CoconutFadeInAnimation(
+                            child: IlchonButtonGroup(
+                              backgroundColor: colors.homeSurface,
+                              children: [for (final offer in received) _ReceivedRow(model: model, offer: offer)],
+                            ),
                           ),
                   ),
                 ],
@@ -122,7 +122,14 @@ final class _MyOffer extends StatelessWidget {
     );
     if (!confirmed || !context.mounted) return;
     final removed = await model.withdraw(offer);
-    if (context.mounted) showIlchonToast(context, removed ? l10n.boardWithdrawn : l10n.boardWithdrawFailed);
+    if (context.mounted) {
+      showIlchonToast(
+        context,
+        removed ? l10n.boardWithdrawn : l10n.boardWithdrawFailed,
+        level: removed ? CoconutToastLevel.success : CoconutToastLevel.error,
+        showIcon: true,
+      );
+    }
   }
 
   @override
@@ -142,60 +149,62 @@ final class _MyOffer extends StatelessWidget {
         : offer == null
         ? l10n.boardAudience
         : l10n.boardViewersCount(viewers);
-    return IlchonCard(
-      color: colors.homeSurface,
-      padding: const EdgeInsets.all(IlchonSpace.space20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: IlchonSpace.space8,
-            runSpacing: IlchonSpace.space4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(l10n.boardMine, style: theme.text.body2.copyWith(color: colors.textDim)),
-              if (sendText != null) BoardPill(label: sendText),
-            ],
-          ),
-          const SizedBox(height: IlchonSpace.space8),
-          if (offer == null) ...[
-            Text(l10n.boardMyEmpty, style: theme.text.heading4.copyWith(color: colors.text)),
-            const SizedBox(height: IlchonSpace.space4),
-            Text(l10n.boardEmptyBody, style: theme.text.body2.copyWith(color: colors.textDim)),
-            const SizedBox(height: IlchonSpace.space16),
-            IlchonButton(label: l10n.boardPost, onPressed: model.openOfferSheet),
-          ] else ...[
-            Text(
-              formatMoney(offer.amount.minor, offer.currency),
-              style: theme.text.heading3Numeric.copyWith(color: colors.text),
-            ),
-            Text(myOfferSummary(l10n, offer), style: theme.text.body2.copyWith(color: colors.textDim)),
-            const SizedBox(height: IlchonSpace.space16),
-            Row(
+    return CoconutSlideUpAnimation(
+      child: IlchonCard(
+        color: colors.homeSurface,
+        padding: const EdgeInsets.all(IlchonSpace.space20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: IlchonSpace.space8,
+              runSpacing: IlchonSpace.space4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: IlchonButton(
-                    label: l10n.boardEdit,
-                    variant: IlchonButtonVariant.secondary,
-                    onPressed: model.withdrawing ? null : model.openOfferSheet,
-                  ),
-                ),
-                const SizedBox(width: IlchonSpace.space8),
-                Expanded(
-                  child: IlchonButton(
-                    label: l10n.boardWithdraw,
-                    variant: IlchonButtonVariant.secondary,
-                    destructive: true,
-                    loading: model.withdrawing,
-                    onPressed: () => _withdraw(context, offer),
-                  ),
-                ),
+                Text(l10n.boardMine, style: theme.text.body2.copyWith(color: colors.textDim)),
+                if (sendText != null) BoardPill(label: sendText),
               ],
             ),
+            const SizedBox(height: IlchonSpace.space8),
+            if (offer == null) ...[
+              Text(l10n.boardMyEmpty, style: theme.text.heading4.copyWith(color: colors.text)),
+              const SizedBox(height: IlchonSpace.space4),
+              Text(l10n.boardEmptyBody, style: theme.text.body2.copyWith(color: colors.textDim)),
+              const SizedBox(height: IlchonSpace.space16),
+              IlchonButton(label: l10n.boardPost, onPressed: model.openOfferSheet),
+            ] else ...[
+              Text(
+                formatMoney(offer.amount.minor, offer.currency),
+                style: theme.text.heading3Numeric.copyWith(color: colors.text),
+              ),
+              Text(myOfferSummary(l10n, offer), style: theme.text.body2.copyWith(color: colors.textDim)),
+              const SizedBox(height: IlchonSpace.space16),
+              Row(
+                children: [
+                  Expanded(
+                    child: IlchonButton(
+                      label: l10n.boardEdit,
+                      variant: IlchonButtonVariant.secondary,
+                      onPressed: model.withdrawing ? null : model.openOfferSheet,
+                    ),
+                  ),
+                  const SizedBox(width: IlchonSpace.space8),
+                  Expanded(
+                    child: IlchonButton(
+                      label: l10n.boardWithdraw,
+                      variant: IlchonButtonVariant.secondary,
+                      destructive: true,
+                      loading: model.withdrawing,
+                      onPressed: () => _withdraw(context, offer),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: IlchonSpace.space8),
+            IlchonButton(label: audienceLabel, variant: IlchonButtonVariant.text, onPressed: model.openAudience),
           ],
-          const SizedBox(height: IlchonSpace.space8),
-          IlchonButton(label: audienceLabel, variant: IlchonButtonVariant.text, onPressed: model.openAudience),
-        ],
+        ),
       ),
     );
   }
@@ -217,7 +226,9 @@ final class _ReceivedRow extends StatelessWidget {
     final opening = contactSells ? l10n.boardOpeningBuy(amount) : l10n.boardOpeningSell(amount);
     Future<void> open({String? draft}) async {
       final failure = await model.openRoom(offer, opening: draft);
-      if (failure != null && context.mounted) showIlchonToast(context, l10n.roomReqErrRoom);
+      if (failure != null && context.mounted) {
+        showIlchonToast(context, l10n.roomReqErrRoom, level: CoconutToastLevel.error, showIcon: true);
+      }
     }
 
     return Semantics(
@@ -249,28 +260,30 @@ final class _Empty extends StatelessWidget {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final noContacts = !model.hasContacts;
-    return IlchonCard(
-      color: colors.homeSurface,
-      padding: const EdgeInsets.all(IlchonSpace.space20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            noContacts ? l10n.boardZeroContactsTitle : l10n.boardWaitTitle,
-            textAlign: TextAlign.center,
-            style: theme.text.heading4.copyWith(color: colors.text),
-          ),
-          const SizedBox(height: IlchonSpace.space4),
-          Text(
-            noContacts ? l10n.boardZeroContactsBody : l10n.boardWaitBody,
-            textAlign: TextAlign.center,
-            style: theme.text.body2.copyWith(color: colors.textDim),
-          ),
-          if (noContacts) ...[
-            const SizedBox(height: IlchonSpace.space12),
-            IlchonButton(label: l10n.contactsConnect, onPressed: model.connect),
+    return CoconutSlideUpAnimation(
+      child: IlchonCard(
+        color: colors.homeSurface,
+        padding: const EdgeInsets.all(IlchonSpace.space20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              noContacts ? l10n.boardZeroContactsTitle : l10n.boardWaitTitle,
+              textAlign: TextAlign.center,
+              style: theme.text.heading4.copyWith(color: colors.text),
+            ),
+            const SizedBox(height: IlchonSpace.space4),
+            Text(
+              noContacts ? l10n.boardZeroContactsBody : l10n.boardWaitBody,
+              textAlign: TextAlign.center,
+              style: theme.text.body2.copyWith(color: colors.textDim),
+            ),
+            if (noContacts) ...[
+              const SizedBox(height: IlchonSpace.space12),
+              IlchonButton(label: l10n.contactsConnect, onPressed: model.connect),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

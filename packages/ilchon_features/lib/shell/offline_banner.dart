@@ -46,26 +46,18 @@ final class OfflineBanner extends StatelessWidget {
         color: theme.colors.bg,
         child: SafeArea(
           bottom: false,
-          child: Semantics(
-            liveRegion: true,
-            child: Container(
-              key: const ValueKey('offline-banner'),
-              margin: const EdgeInsets.fromLTRB(
-                IlchonSpace.page,
-                IlchonSpace.space8,
-                IlchonSpace.page,
-                IlchonSpace.space8,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
-              decoration: BoxDecoration(
-                color: theme.colors.toastBg,
-                borderRadius: BorderRadius.circular(IlchonRadius.md),
-                border: Border.all(color: theme.colors.toastBorder, width: IlchonStroke.regular),
-              ),
-              child: Text(
-                IlchonLocalizations.of(context)!.shellOfflineBanner,
-                style: theme.text.body2.copyWith(color: theme.colors.toastText),
-              ),
+          child: CoconutToastBanner(
+            key: const ValueKey('offline-banner'),
+            text: IlchonLocalizations.of(context)!.shellOfflineBanner,
+            level: CoconutToastLevel.warning,
+            isVisibleIcon: true,
+            backgroundColor: theme.colors.toastBg,
+            textColor: theme.colors.toastText,
+            margin: const EdgeInsets.fromLTRB(
+              IlchonSpace.page,
+              IlchonSpace.space8,
+              IlchonSpace.page,
+              IlchonSpace.space8,
             ),
           ),
         ),

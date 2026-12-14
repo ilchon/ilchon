@@ -30,29 +30,21 @@ final class _ResetView extends StatelessWidget {
     final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<ResetViewModel>();
     final theme = IlchonTheme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(IlchonSpace.space24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.settingsResetTitle,
-              textAlign: TextAlign.center,
-              style: theme.text.heading4.copyWith(color: theme.colors.text),
-            ),
-          ),
-          const SizedBox(height: IlchonSpace.space8),
-          Text(
-            l10n.settingsResetBody,
-            textAlign: TextAlign.center,
-            style: theme.text.body2.copyWith(color: theme.colors.textDim),
-          ),
-          if (model.failed)
-            Padding(
-              padding: const EdgeInsets.only(top: IlchonSpace.space12),
+    return CoconutPopup(
+      backgroundColor: theme.colors.sheet,
+      title: l10n.settingsResetTitle,
+      description: l10n.settingsResetBody,
+      leftButtonText: l10n.uiCancel,
+      rightButtonText: l10n.settingsResetConfirm,
+      rightButtonColor: theme.colors.dangerText,
+      leftButtonEnabled: !model.busy,
+      rightButtonEnabled: !model.busy,
+      rightButtonLoading: model.busy,
+      onTapLeft: model.cancel,
+      onTapRight: model.confirm,
+      body: model.failed
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space24),
               child: Semantics(
                 liveRegion: true,
                 child: Text(
@@ -61,30 +53,8 @@ final class _ResetView extends StatelessWidget {
                   style: theme.text.body3.copyWith(color: theme.colors.dangerText),
                 ),
               ),
-            ),
-          const SizedBox(height: IlchonSpace.space24),
-          Row(
-            children: [
-              Expanded(
-                child: IlchonButton(
-                  label: l10n.uiCancel,
-                  variant: IlchonButtonVariant.secondary,
-                  onPressed: model.busy ? null : model.cancel,
-                ),
-              ),
-              const SizedBox(width: IlchonSpace.space8),
-              Expanded(
-                child: IlchonButton(
-                  label: l10n.settingsResetConfirm,
-                  destructive: true,
-                  loading: model.busy,
-                  onPressed: model.busy ? null : model.confirm,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+            )
+          : null,
     );
   }
 }

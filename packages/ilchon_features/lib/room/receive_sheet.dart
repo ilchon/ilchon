@@ -172,7 +172,9 @@ final class _ReceiveViewState extends State<_ReceiveView> {
                     Text(l10n.roomReceiveEmbeddedAmount, style: theme.text.body2.copyWith(color: colors.text)),
                     const SizedBox(height: IlchonSpace.space8),
                   ],
-                  PaymentCard(request: request, now: model.now),
+                  CoconutFadeInAnimation(
+                    child: PaymentCard(request: request, now: model.now),
+                  ),
                   if (model.canSend) ...[
                     const SizedBox(height: IlchonSpace.space8),
                     Text(l10n.roomPasteCheck, style: theme.text.body3.copyWith(color: colors.textDim)),

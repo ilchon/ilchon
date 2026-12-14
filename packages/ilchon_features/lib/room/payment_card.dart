@@ -237,19 +237,16 @@ final class _IssueLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(color: colors.dangerSoft, borderRadius: BorderRadius.circular(IlchonRadius.md)),
-      child: Padding(
-        padding: const EdgeInsets.all(IlchonSpace.space12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
-            const SizedBox(width: IlchonSpace.space8),
-            Expanded(
-              child: Text(text, style: theme.text.body3.copyWith(color: colors.dangerText)),
-            ),
-          ],
+    return CoconutToolTip(
+      tooltipType: CoconutTooltipType.fixed,
+      tooltipState: CoconutTooltipState.error,
+      borderRadius: IlchonRadius.md,
+      padding: const EdgeInsets.all(IlchonSpace.space12),
+      icon: IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
+      richText: RichText(
+        text: TextSpan(
+          text: text,
+          style: theme.text.body3.copyWith(color: colors.dangerText),
         ),
       ),
     );

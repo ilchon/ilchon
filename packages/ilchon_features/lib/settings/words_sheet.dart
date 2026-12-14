@@ -111,18 +111,20 @@ final class _WordsViewState extends State<_WordsView> {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     return [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
-          const SizedBox(width: IlchonSpace.space8),
-          Expanded(
-            child: Text(l10n.settingsWordsSheetWarn, style: theme.text.body2.copyWith(color: colors.dangerText)),
+      CoconutToolTip(
+        tooltipType: CoconutTooltipType.fixed,
+        tooltipState: CoconutTooltipState.error,
+        borderRadius: IlchonRadius.md,
+        icon: IlchonIcon(IlchonIconKind.warning, size: IlchonSpace.space20, color: colors.dangerText),
+        richText: RichText(
+          text: TextSpan(
+            text: l10n.settingsWordsSheetWarn,
+            style: theme.text.body2.copyWith(color: colors.dangerText),
           ),
-        ],
+        ),
       ),
       const SizedBox(height: IlchonSpace.space16),
-      _WordGrid(words: words),
+      CoconutSlideUpAnimation(child: _WordGrid(words: words)),
       const SizedBox(height: IlchonSpace.space24),
       IlchonButton(label: l10n.settingsClose, onPressed: model.close),
     ];

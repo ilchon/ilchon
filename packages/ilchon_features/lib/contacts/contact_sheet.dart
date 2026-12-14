@@ -41,7 +41,12 @@ final class _SheetView extends StatelessWidget {
     if (!confirmed || !context.mounted || model.contact?.peer != peer) return;
     final deleted = await model.deleteContact();
     if (!context.mounted) return;
-    showIlchonToast(context, deleted ? l10n.contactsDeleteSuccess : l10n.contactsDeleteFailed);
+    showIlchonToast(
+      context,
+      deleted ? l10n.contactsDeleteSuccess : l10n.contactsDeleteFailed,
+      level: deleted ? CoconutToastLevel.success : CoconutToastLevel.error,
+      showIcon: true,
+    );
     if (deleted) model.close();
   }
 
@@ -72,7 +77,9 @@ final class _SheetView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    ContactAvatar(name: contact.name, peer: contact.peer, size: IlchonSpace.space64),
+                    CoconutScaleInAnimation(
+                      child: ContactAvatar(name: contact.name, peer: contact.peer, size: IlchonSpace.space64),
+                    ),
                     const SizedBox(width: IlchonSpace.space12),
                     Expanded(
                       child: Column(
@@ -117,7 +124,14 @@ final class _SheetView extends StatelessWidget {
                             ? null
                             : (value) async {
                                 final saved = await model.setReceivesOffers(value);
-                                if (!saved && context.mounted) showIlchonToast(context, l10n.contactsAudienceFailed);
+                                if (!saved && context.mounted) {
+                                  showIlchonToast(
+                                    context,
+                                    l10n.contactsAudienceFailed,
+                                    level: CoconutToastLevel.error,
+                                    showIcon: true,
+                                  );
+                                }
                               },
                       ),
                     ),
@@ -172,7 +186,9 @@ final class _NameEditorState extends State<_NameEditor> {
   Future<void> _save() async {
     final l10n = IlchonLocalizations.of(context)!;
     final saved = await widget.model.rename(_name.text);
-    if (saved && mounted) showIlchonToast(context, l10n.contactsSaved);
+    if (saved && mounted) {
+      showIlchonToast(context, l10n.contactsSaved, level: CoconutToastLevel.success, showIcon: true);
+    }
   }
 
   @override

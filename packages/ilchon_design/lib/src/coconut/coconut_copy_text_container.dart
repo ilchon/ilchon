@@ -53,6 +53,7 @@ class CoconutCopyTextContainer extends StatefulWidget {
 
 class _CoconutCopyTextContainerState extends State<CoconutCopyTextContainer> {
   bool _isPressing = false;
+  bool _showFocus = false;
 
   Future<void> _copy() async {
     if (_isPressing) {
@@ -81,56 +82,78 @@ class _CoconutCopyTextContainerState extends State<CoconutCopyTextContainer> {
       label: widget.semanticLabel ?? widget.text,
       onTap: () => unawaited(_copy()),
       child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => unawaited(_copy()),
-          onTapDown: (_) => setState(() => _isPressing = true),
-          onTapCancel: () => setState(() => _isPressing = false),
-          child: Container(
-            width: double.infinity,
-            padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.borderRadius),
-              color: widget.backgroundColor ?? colors.surface,
+        child: FocusableActionDetector(
+          mouseCursor: SystemMouseCursors.click,
+          onShowFocusHighlight: (value) => setState(() => _showFocus = value),
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          },
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                unawaited(_copy());
+                return null;
+              },
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: widget.textRichText != null
-                          ? RichText(text: widget.textRichText!.text)
-                          : Text(
-                              widget.text,
-                              textAlign: widget.textAlign ?? TextAlign.start,
-                              style: baseStyle.copyWith(color: foregroundColor),
-                            ),
-                    ),
-                    if (widget.middleText != null) ...[
-                      const SizedBox(width: 16),
-                      Text(widget.middleText!, style: theme.text.body2Numeric.copyWith(color: colors.textFaint)),
-                      const SizedBox(width: 8),
-                    ] else ...[
-                      const SizedBox(width: 16),
-                    ],
-                    if (widget.showButton)
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: colors.surfaceMuted),
-                        child: IlchonIcon(IlchonIconKind.copy, size: 16, color: foregroundColor),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => unawaited(_copy()),
+            onTapDown: (_) => setState(() => _isPressing = true),
+            onTapCancel: () => setState(() => _isPressing = false),
+            child: Container(
+              width: double.infinity,
+              padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              foregroundDecoration: _showFocus
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(widget.borderRadius),
+                      border: Border.all(color: colors.text, width: 2),
+                    )
+                  : null,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(widget.borderRadius),
+                color: widget.backgroundColor ?? colors.surface,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: widget.textRichText != null
+                            ? RichText(text: widget.textRichText!.text)
+                            : Text(
+                                widget.text,
+                                textAlign: widget.textAlign ?? TextAlign.start,
+                                style: baseStyle.copyWith(color: foregroundColor),
+                              ),
                       ),
-                  ],
-                ),
-                if (widget.suffixText != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.suffixText!,
-                    style: widget.suffixTextStyle ?? theme.text.body2.copyWith(color: colors.textFaint),
+                      if (widget.middleText != null) ...[
+                        const SizedBox(width: 16),
+                        Text(widget.middleText!, style: theme.text.body2Numeric.copyWith(color: colors.textFaint)),
+                        const SizedBox(width: 8),
+                      ] else ...[
+                        const SizedBox(width: 16),
+                      ],
+                      if (widget.showButton)
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: colors.surfaceMuted),
+                          child: IlchonIcon(IlchonIconKind.copy, size: 16, color: foregroundColor),
+                        ),
+                    ],
                   ),
+                  if (widget.suffixText != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.suffixText!,
+                      style: widget.suffixTextStyle ?? theme.text.body2.copyWith(color: colors.textFaint),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

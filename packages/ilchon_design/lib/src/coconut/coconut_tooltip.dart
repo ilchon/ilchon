@@ -103,15 +103,15 @@ class _CoconutToolTipState extends State<CoconutToolTip> {
     }
   }
 
-  RichText _effectiveRichText() {
-    if (!widget.keepKoreanWordBreak) return widget.richText;
-    return RichText(
-      text: keepKoreanWordsInSpan(widget.richText.text),
+  Widget _effectiveRichText() {
+    final span = widget.keepKoreanWordBreak ? keepKoreanWordsInSpan(widget.richText.text) : widget.richText.text;
+    return Text.rich(
+      span,
       textAlign: widget.richText.textAlign,
       softWrap: widget.richText.softWrap,
       overflow: widget.richText.overflow,
       maxLines: widget.richText.maxLines,
-      textScaler: widget.richText.textScaler,
+      textScaler: widget.richText.textScaler == TextScaler.noScaling ? null : widget.richText.textScaler,
       textWidthBasis: widget.richText.textWidthBasis,
       textHeightBehavior: widget.richText.textHeightBehavior,
       locale: widget.richText.locale,

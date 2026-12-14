@@ -164,7 +164,12 @@ final class _SheetViewState extends State<_SheetView> {
                   runSpacing: IlchonSpace.space8,
                   children: [
                     for (var i = 0; i < quick.length; i++)
-                      IlchonChip(label: quick[i], selected: false, onTap: () => model.addAmount(currency.quickAdd[i])),
+                      IlchonChip(
+                        label: quick[i],
+                        selected: false,
+                        shape: IlchonChipShape.rounded,
+                        onTap: () => model.addAmount(currency.quickAdd[i]),
+                      ),
                   ],
                 ),
                 const SizedBox(height: IlchonSpace.space16),
@@ -201,6 +206,7 @@ final class _SheetViewState extends State<_SheetView> {
                       IlchonChip(
                         label: methodWord(l10n, method),
                         selected: model.methods.contains(method),
+                        shape: IlchonChipShape.rounded,
                         onTap: () => model.toggleMethod(method),
                       ),
                   ],
@@ -233,28 +239,37 @@ final class _SheetViewState extends State<_SheetView> {
                   }, style: theme.text.body2.copyWith(color: colors.dangerText)),
                 ),
               if (model.confirmingWithdraw) ...[
-                Text(l10n.boardWithdrawTitle, style: theme.text.heading4.copyWith(color: colors.text)),
-                Text(l10n.boardWithdrawBody, style: theme.text.body2.copyWith(color: colors.textDim)),
-                const SizedBox(height: IlchonSpace.space12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: IlchonButton(
-                        label: l10n.uiCancel,
-                        variant: IlchonButtonVariant.secondary,
-                        onPressed: model.busy ? null : model.cancelWithdraw,
+                CoconutFadeInAnimation(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l10n.boardWithdrawTitle, style: theme.text.heading4.copyWith(color: colors.text)),
+                      Text(l10n.boardWithdrawBody, style: theme.text.body2.copyWith(color: colors.textDim)),
+                      const SizedBox(height: IlchonSpace.space12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: IlchonButton(
+                              label: l10n.uiCancel,
+                              variant: IlchonButtonVariant.secondary,
+                              onPressed: model.busy ? null : model.cancelWithdraw,
+                            ),
+                          ),
+                          const SizedBox(width: IlchonSpace.space8),
+                          Expanded(
+                            child: IlchonButton(
+                              label: l10n.boardWithdraw,
+                              variant: IlchonButtonVariant.secondary,
+                              destructive: true,
+                              loading: model.busy,
+                              onPressed: model.withdraw,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: IlchonSpace.space8),
-                    Expanded(
-                      child: IlchonButton(
-                        label: l10n.boardWithdraw,
-                        destructive: true,
-                        loading: model.busy,
-                        onPressed: model.withdraw,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ] else ...[
                 IlchonButton(

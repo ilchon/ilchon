@@ -70,7 +70,12 @@ final class CopyLogButton extends StatelessWidget {
       onPressed: () async {
         final copied = await copy(log);
         if (!context.mounted) return;
-        showIlchonToast(context, copied ? l10n.uiCopyLogCopied : l10n.uiCopyLogFailed);
+        showIlchonToast(
+          context,
+          copied ? l10n.uiCopyLogCopied : l10n.uiCopyLogFailed,
+          level: copied ? CoconutToastLevel.success : CoconutToastLevel.error,
+          showIcon: true,
+        );
       },
     );
   }

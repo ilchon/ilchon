@@ -85,6 +85,7 @@ final class SetupCheckRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) == true;
     return Semantics(
       container: true,
       checked: checked,
@@ -99,7 +100,7 @@ final class SetupCheckRow extends StatelessWidget {
             child: Row(
               children: [
                 AnimatedContainer(
-                  duration: IlchonMotion.durationPress,
+                  duration: reduceMotion ? Duration.zero : IlchonMotion.durationPress,
                   decoration: BoxDecoration(
                     color: checked ? colors.primary : colors.bg,
                     borderRadius: BorderRadius.circular(IlchonRadius.sm),

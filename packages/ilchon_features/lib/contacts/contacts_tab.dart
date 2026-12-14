@@ -107,29 +107,33 @@ final class _ContactsViewState extends State<_ContactsView> {
                           children: [
                             if (rooms.isNotEmpty) ...[
                               _Heading(title: l10n.contactsActiveTradesTitle),
-                              IlchonButtonGroup(
-                                backgroundColor: colors.homeSurface,
-                                children: [
-                                  for (final contact in rooms)
-                                    _RoomRow(
-                                      contact: contact,
-                                      time: dateFormat.format(
-                                        DateTime.fromMillisecondsSinceEpoch(model.lastActivity(contact.peer).epochMs),
+                              CoconutFadeInAnimation(
+                                child: IlchonButtonGroup(
+                                  backgroundColor: colors.homeSurface,
+                                  children: [
+                                    for (final contact in rooms)
+                                      _RoomRow(
+                                        contact: contact,
+                                        time: dateFormat.format(
+                                          DateTime.fromMillisecondsSinceEpoch(model.lastActivity(contact.peer).epochMs),
+                                        ),
+                                        unread: model.hasUnread(contact.peer),
+                                        onTap: () => model.openRoom(contact),
                                       ),
-                                      unread: model.hasUnread(contact.peer),
-                                      onTap: () => model.openRoom(contact),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                               const SizedBox(height: IlchonSpace.space16),
                             ],
                             _Heading(title: l10n.contactsTitle, count: l10n.contactsCount(contacts.length)),
-                            IlchonButtonGroup(
-                              backgroundColor: colors.homeSurface,
-                              children: [
-                                for (final contact in visible)
-                                  _ContactRow(contact: contact, onTap: () => model.open(contact)),
-                              ],
+                            CoconutFadeInAnimation(
+                              child: IlchonButtonGroup(
+                                backgroundColor: colors.homeSurface,
+                                children: [
+                                  for (final contact in visible)
+                                    _ContactRow(contact: contact, onTap: () => model.open(contact)),
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -229,27 +233,29 @@ final class _Empty extends StatelessWidget {
     final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
-    return IlchonCard(
-      color: colors.homeSurface,
-      padding: const EdgeInsets.all(IlchonSpace.space20),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.contactsEmptyTitle,
-            textAlign: TextAlign.center,
-            style: theme.text.heading3.copyWith(color: colors.text),
-          ),
-          const SizedBox(height: IlchonSpace.space8),
-          Text(
-            l10n.contactsEmptyBody,
-            textAlign: TextAlign.center,
-            style: theme.text.body1.copyWith(color: colors.textDim),
-          ),
-          const SizedBox(height: IlchonSpace.space24),
-          IlchonButton(label: l10n.contactsConnect, onPressed: onConnect),
-        ],
+    return CoconutSlideUpAnimation(
+      child: IlchonCard(
+        color: colors.homeSurface,
+        padding: const EdgeInsets.all(IlchonSpace.space20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.contactsEmptyTitle,
+              textAlign: TextAlign.center,
+              style: theme.text.heading3.copyWith(color: colors.text),
+            ),
+            const SizedBox(height: IlchonSpace.space8),
+            Text(
+              l10n.contactsEmptyBody,
+              textAlign: TextAlign.center,
+              style: theme.text.body1.copyWith(color: colors.textDim),
+            ),
+            const SizedBox(height: IlchonSpace.space24),
+            IlchonButton(label: l10n.contactsConnect, onPressed: onConnect),
+          ],
+        ),
       ),
     );
   }

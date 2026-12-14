@@ -1,6 +1,7 @@
 // Ported from noncelab/coconut_wallet (MIT License, Copyright 2024 Nonce Lab, Inc.).
 library;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/ilchon_theme.dart';
@@ -34,6 +35,7 @@ class CoconutUnderlinedButton extends StatefulWidget {
 
 class _CoconutUnderlinedButtonState extends State<CoconutUnderlinedButton> {
   bool _isPressing = false;
+  bool _showFocus = false;
 
   void _handleTap() {
     if (!widget.isActive) return;
@@ -68,25 +70,48 @@ class _CoconutUnderlinedButtonState extends State<CoconutUnderlinedButton> {
       label: widget.text,
       onTap: widget.isActive ? _handleTap : null,
       child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: widget.isActive ? _handleTap : null,
-          onTapDown: widget.isActive ? (_) => setState(() => _isPressing = true) : null,
-          onTapCancel: widget.isActive ? () => setState(() => _isPressing = false) : null,
-          child: Padding(
-            padding: widget.padding ?? const EdgeInsets.all(4),
-            child: IntrinsicWidth(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.text,
-                    textAlign: TextAlign.center,
-                    softWrap: true,
-                    style: resolvedStyle.copyWith(color: color),
-                  ),
-                  Container(width: textPainter.width + 4, height: widget.lineWidth, color: color),
-                ],
+        child: FocusableActionDetector(
+          enabled: widget.isActive,
+          mouseCursor: widget.isActive ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          onShowFocusHighlight: (value) => setState(() => _showFocus = value),
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          },
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                _handleTap();
+                return null;
+              },
+            ),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: widget.isActive ? _handleTap : null,
+            onTapDown: widget.isActive ? (_) => setState(() => _isPressing = true) : null,
+            onTapCancel: widget.isActive ? () => setState(() => _isPressing = false) : null,
+            child: Container(
+              foregroundDecoration: _showFocus && widget.isActive
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: color, width: 2),
+                    )
+                  : null,
+              padding: widget.padding ?? const EdgeInsets.all(4),
+              child: IntrinsicWidth(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.text,
+                      textAlign: TextAlign.center,
+                      softWrap: true,
+                      style: resolvedStyle.copyWith(color: color),
+                    ),
+                    Container(width: textPainter.width + 4, height: widget.lineWidth, color: color),
+                  ],
+                ),
               ),
             ),
           ),
