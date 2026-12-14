@@ -3,13 +3,13 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
 
-import 'app_localizations.dart';
+import 'ilchon_localizations.dart';
 
 // ignore_for_file: type=lint
 
 /// The translations for Korean (`ko`).
-class AppLocalizationsKo extends AppLocalizations {
-  AppLocalizationsKo([String locale = 'ko']) : super(locale);
+class IlchonLocalizationsKo extends IlchonLocalizations {
+  IlchonLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
   String get audienceFailed => '바꾸지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';

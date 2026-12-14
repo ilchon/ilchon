@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:ilchon_core/ilchon_core.dart' show VaultException;
 import 'package:ilchon_design/ilchon_design.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../settings/settings_view_models.dart' show copyToClipboard;
 import '../setup/setup_view_models.dart' show CopyText;
 import 'notice_screen.dart';
@@ -28,7 +28,7 @@ final class SingleTabBlockedApp extends StatelessWidget {
     locale: locale,
     child: Builder(
       builder: (context) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = IlchonLocalizations.of(context)!;
         final theme = IlchonTheme.of(context);
         return ColoredBox(
           color: theme.colors.bg,
@@ -153,7 +153,7 @@ final class _StartFailedScreenState extends State<_StartFailedScreen> {
 
   Future<void> _reset(Future<void> Function() reset) async {
     if (_resetting) return;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     setState(() => _resetting = true);
     try {
       final confirmed = await showIlchonConfirmDialog(
@@ -176,7 +176,7 @@ final class _StartFailedScreenState extends State<_StartFailedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final failure = widget.failure;
     final (title, body) = switch (failure) {
       StartFailure.engine => (null, l10n.lockErrGeneric),

@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'contact_parts.dart';
 import 'contacts_view_models.dart';
@@ -54,7 +54,7 @@ final class _ContactsViewState extends State<_ContactsView> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<ContactsViewModel>();
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
@@ -184,7 +184,7 @@ final class _RoomRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final name = contactDisplayName(l10n, contact);
     return IlchonGroupRow(
       title: name,
@@ -206,7 +206,7 @@ final class _ContactRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final name = contactDisplayName(l10n, contact);
     return IlchonGroupRow(
       title: name,
@@ -226,7 +226,7 @@ final class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     return IlchonCard(

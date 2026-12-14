@@ -4,10 +4,10 @@ import 'package:flutter/widgets.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 
 /// The name shown for [contact]: the name I gave, or the unnamed line.
-String contactDisplayName(AppLocalizations l10n, ContactView contact) =>
+String contactDisplayName(IlchonLocalizations l10n, ContactView contact) =>
     contact.name.trim().isEmpty ? l10n.contactsUnnamed : contact.name;
 
 /// The day of [at] in the device's time zone as `year.month.day`.
@@ -90,7 +90,7 @@ final class ContactBadges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,

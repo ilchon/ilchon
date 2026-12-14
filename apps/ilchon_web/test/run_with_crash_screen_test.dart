@@ -5,10 +5,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_web/run_with_crash_screen.dart';
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 const _ready = Text('App is ready', textDirection: TextDirection.ltr);
 
 void _testWithCrashScreen(String description, Future<void> Function(WidgetTester) test) {

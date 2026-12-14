@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 
 /// Puts the offline strip above [child] in the layout, so it never covers a button. The tree keeps the
 /// same shape online and offline, so the screens below keep their state when the connection changes.
@@ -63,7 +63,7 @@ final class OfflineBanner extends StatelessWidget {
                 border: Border.all(color: theme.colors.toastBorder, width: IlchonStroke.regular),
               ),
               child: Text(
-                AppLocalizations.of(context)!.shellOfflineBanner,
+                IlchonLocalizations.of(context)!.shellOfflineBanner,
                 style: theme.text.body2.copyWith(color: theme.colors.toastText),
               ),
             ),

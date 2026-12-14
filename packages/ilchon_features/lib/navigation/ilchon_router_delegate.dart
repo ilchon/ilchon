@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import 'history_port.dart';
 import 'nav_controller.dart';
 import 'page_only_navigator_observer.dart';
@@ -51,7 +51,7 @@ final class IlchonRouterDelegate extends RouterDelegate<String> with ChangeNotif
   @override
   Widget build(BuildContext context) {
     final state = controller.state;
-    final closeLabel = AppLocalizations.of(context)!.uiClose;
+    final closeLabel = IlchonLocalizations.of(context)!.uiClose;
     final layers = state.layers;
     final pages = <Page<void>>[
       ScreenPage<void>(key: const ValueKey('root'), closeLabel: closeLabel, child: screens.root(context, state.tab)),

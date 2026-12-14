@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import '../board/board_tab.dart';
 import '../contacts/contacts_tab.dart';
 import '../contacts/contacts_view_models.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../settings/view_stream_builder.dart';
@@ -38,7 +38,7 @@ final class RootTabs extends StatelessWidget {
 
   Widget _content(BuildContext context, Widget body) {
     final unread = context.select<ContactsViewModel?, bool>((model) => model?.hasUnreadRooms ?? false);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final colors = IlchonTheme.of(context).colors;
     return ColoredBox(
       color: colors.homeBg,
@@ -135,7 +135,7 @@ final class _HomeAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     IlchonCore? core;
     try {
       core = Provider.of<IlchonCore>(context, listen: false);
@@ -182,7 +182,7 @@ final class _RelayDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final colors = IlchonTheme.of(context).colors;
     return Semantics(
       label: open ? l10n.settingsRelayStatusConnected : l10n.settingsRelayStatusConnecting,

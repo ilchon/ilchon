@@ -33,7 +33,7 @@ final class IlchonApp extends StatelessWidget {
 
   static const Locale _fallbackLocale = Locale('ko');
 
-  Locale _resolveLocale(Locale? deviceLocale, Iterable<Locale> supported) {
+  static Locale _resolveLocale(Locale? deviceLocale, Iterable<Locale> supported) {
     final languageCode = deviceLocale?.languageCode;
     for (final candidate in supported) {
       if (candidate.languageCode == languageCode) return candidate;
@@ -64,6 +64,40 @@ final class IlchonApp extends StatelessWidget {
         body: builder?.call(context, child) ?? child,
       ),
       debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+/// Scopes Ilchon's theme, localizations, and snackbar/keyboard [Scaffold] inside a host app without
+/// creating a second [MaterialApp].
+final class IlchonScope extends StatelessWidget {
+  const IlchonScope({
+    super.key,
+    required this.localizationsDelegates,
+    required this.supportedLocales,
+    required this.child,
+    this.locale,
+    this.themeMode = IlchonThemeMode.light,
+  });
+
+  final Iterable<LocalizationsDelegate<dynamic>> localizationsDelegates;
+  final Iterable<Locale> supportedLocales;
+  final Widget child;
+  final Locale? locale;
+  final IlchonThemeMode themeMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = themeMode == IlchonThemeMode.dark ? Brightness.dark : Brightness.light;
+    final requested = locale ?? Localizations.maybeLocaleOf(context);
+    final resolvedLocale = IlchonApp._resolveLocale(requested, supportedLocales);
+    final delegates = [...GlobalMaterialLocalizations.delegates, ...localizationsDelegates];
+    final body = Scaffold(backgroundColor: Colors.transparent, resizeToAvoidBottomInset: true, body: child);
+    return Theme(
+      data: IlchonTheme.themeData(locale: resolvedLocale, brightness: brightness),
+      child: Localizations.maybeLocaleOf(context) != null
+          ? Localizations.override(context: context, locale: resolvedLocale, delegates: delegates, child: body)
+          : Localizations(locale: resolvedLocale, delegates: delegates, child: body),
     );
   }
 }

@@ -9,10 +9,9 @@ import 'package:ilchon_features/board/audience_sheet.dart';
 import 'package:ilchon_features/board/board_tab.dart';
 import 'package:ilchon_features/board/offer_sheet.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:provider/provider.dart';
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 
 final class _Stream<T> implements ViewStream<T> {
   _Stream(this._value);
@@ -148,8 +147,8 @@ Future<PeerFocus> _host(WidgetTester tester, _FakeCore core, Widget child, {Loca
         locale: locale ?? const Locale('ko'),
         routerDelegate: _Delegate(child),
         routeInformationParser: const IlchonRouteParser(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: IlchonLocalizations.localizationsDelegates,
+        supportedLocales: IlchonLocalizations.supportedLocales,
       ),
     ),
   );
@@ -349,7 +348,7 @@ void main() {
 
   testWidgets('Japanese starts in dollars with only won and dollars available', (tester) async {
     const locale = Locale('ja');
-    final ja = lookupAppLocalizations(locale);
+    final ja = lookupIlchonLocalizations(locale);
     final core = _FakeCore();
     await _host(tester, core, OfferSheet(dispatch: (_) {}), locale: locale);
     expect(find.text(ja.boardOptJPY), findsNothing);

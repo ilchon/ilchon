@@ -2,12 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:ilchon_web/demo/demo_core.dart';
 import 'package:ilchon_web/demo/demo_rates.dart';
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 
 final class _History extends RouteInformationProvider with ChangeNotifier implements HistoryPort {
   final List<String?> _entries = [null];

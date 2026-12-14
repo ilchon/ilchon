@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/ilchon_route_parser.dart';
 import 'theme_controller.dart';
 
@@ -32,8 +32,8 @@ final class SingleScreenApp extends StatelessWidget {
   Widget _app(IlchonAppearance appearance) => IlchonApp.router(
     routerDelegate: _SingleScreenDelegate(pageKey, child),
     routeInformationParser: const IlchonRouteParser(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: IlchonLocalizations.localizationsDelegates,
+    supportedLocales: IlchonLocalizations.supportedLocales,
     locale: locale,
     themeMode: appearance == IlchonAppearance.dark ? IlchonThemeMode.dark : IlchonThemeMode.light,
   );

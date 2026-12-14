@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import 'notice_screen.dart';
 import 'single_screen_app.dart';
 import 'theme_controller.dart';
@@ -13,7 +13,7 @@ final class CrashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('ko'));
+    final l10n = IlchonLocalizations.of(context) ?? lookupIlchonLocalizations(const Locale('ko'));
     return NoticeScreen(
       title: l10n.shellCrashTitle,
       body: l10n.shellCrashBody,

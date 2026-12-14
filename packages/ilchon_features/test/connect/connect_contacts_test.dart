@@ -9,13 +9,12 @@ import 'package:ilchon_features/connect/qr_view.dart';
 import 'package:ilchon_features/contacts/contact_sheet.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:provider/provider.dart';
 
 import '../widgets/nav_harness.dart' show FakeActivation, FakeHistory;
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 const _now = Instant(1767225600000);
 const _ana = PeerId('aa');
 const _bo = PeerId('bb');
@@ -203,8 +202,8 @@ Future<void> _host(
     themeMode: themeMode,
     routeInformationParser: const IlchonRouteParser(),
     locale: const Locale('ko'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: IlchonLocalizations.localizationsDelegates,
+    supportedLocales: IlchonLocalizations.supportedLocales,
   ),
 );
 
@@ -415,8 +414,8 @@ void main() {
           routeInformationParser: const IlchonRouteParser(),
           routeInformationProvider: history,
           locale: const Locale('ko'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: IlchonLocalizations.localizationsDelegates,
+          supportedLocales: IlchonLocalizations.supportedLocales,
         ),
       );
       core.connectStream.push(ConnectShowing(payload: 'ilchon:mine', expiresAt: Instant(_now.epochMs + 30000)));

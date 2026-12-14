@@ -5,7 +5,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import 'unlock_view_model.dart';
 
 /// Asks for the PIN of a locked vault. After wrong PINs it shows the time left and takes no tries.
@@ -45,7 +45,7 @@ final class _UnlockViewState extends State<_UnlockView> {
     super.dispose();
   }
 
-  String? _error(AppLocalizations l10n, UnlockViewModel model) {
+  String? _error(IlchonLocalizations l10n, UnlockViewModel model) {
     final wait = model.waitLeft;
     if (wait != null) return l10n.lockErrPinWait(_mmss(wait));
     return switch (model.problem) {
@@ -82,7 +82,7 @@ final class _UnlockViewState extends State<_UnlockView> {
   }
 
   Future<void> _reset(BuildContext context, UnlockViewModel model) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final confirmed = await showIlchonConfirmDialog(
       context,
       title: l10n.lockResetTitle,
@@ -98,7 +98,7 @@ final class _UnlockViewState extends State<_UnlockView> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<UnlockViewModel>();
     final colors = IlchonTheme.of(context).colors;
     return ColoredBox(

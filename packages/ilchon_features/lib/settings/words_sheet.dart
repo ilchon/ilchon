@@ -5,7 +5,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'settings_view_models.dart';
 import 'view_stream_builder.dart';
@@ -45,7 +45,7 @@ final class _WordsViewState extends State<_WordsView> {
     super.dispose();
   }
 
-  String? _error(AppLocalizations l10n, WordsViewModel model) => switch (model.problem) {
+  String? _error(IlchonLocalizations l10n, WordsViewModel model) => switch (model.problem) {
     null => null,
     WordsProblem.wrongPin => l10n.lockErrWrongPin,
     WordsProblem.pinWait => l10n.settingsWordsPinWait,
@@ -66,7 +66,7 @@ final class _WordsViewState extends State<_WordsView> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<WordsViewModel>();
     final theme = IlchonTheme.of(context);
     final core = context.read<IlchonCore>();
@@ -107,7 +107,7 @@ final class _WordsViewState extends State<_WordsView> {
     );
   }
 
-  List<Widget> _wordsPart(BuildContext context, AppLocalizations l10n, WordsViewModel model, List<String> words) {
+  List<Widget> _wordsPart(BuildContext context, IlchonLocalizations l10n, WordsViewModel model, List<String> words) {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     return [

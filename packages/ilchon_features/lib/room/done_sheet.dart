@@ -6,7 +6,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'room_view_models.dart';
 
@@ -56,7 +56,7 @@ final class _DoneViewState extends State<_DoneView> {
   }
 
   Future<void> _confirm(DoneViewModel model) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final done = await model.submit(_controller.text);
     if (!mounted) return;
     if (!done) {
@@ -67,7 +67,7 @@ final class _DoneViewState extends State<_DoneView> {
     model.close();
   }
 
-  String? _problemText(AppLocalizations l10n, DoneViewModel model) => switch (model.problem) {
+  String? _problemText(IlchonLocalizations l10n, DoneViewModel model) => switch (model.problem) {
     null => null,
     DoneProblem.notPositive => l10n.roomDoneErrPositive,
     DoneProblem.tooMuch when model.deductsMine => l10n.roomDoneErrTooMuch(
@@ -79,7 +79,7 @@ final class _DoneViewState extends State<_DoneView> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final model = context.watch<DoneViewModel>();

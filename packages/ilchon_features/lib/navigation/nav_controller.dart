@@ -27,6 +27,14 @@ class NavController extends ChangeNotifier {
   /// Any in-app way of closing the top layer [kind].
   void close(LayerKind kind) => _dispatch(Close(kind));
 
+  /// Closes the top layer if any is open, reporting whether an Ilchon layer consumed the back event.
+  bool handleBack() {
+    final layers = _state.layers;
+    if (layers.isEmpty) return false;
+    close(layers.last);
+    return true;
+  }
+
   void selectTab(NavTab tab) => _dispatch(TabSelect(tab));
 
   void boot({required int serial, required String? token, required MemoPlace place, required bool hasIdentity}) =>

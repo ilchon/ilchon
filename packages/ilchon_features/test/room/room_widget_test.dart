@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_features/room/done_sheet.dart';
 import 'package:ilchon_features/room/receive_sheet.dart';
 import 'package:ilchon_features/room/room_screen.dart';
@@ -13,7 +12,7 @@ import 'package:ilchon_features/room/room_view_models.dart' show DoneStage, done
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:provider/provider.dart';
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 
 const _peer = PeerId('aa');
 const _contact = ContactView(peer: _peer, name: 'Mina', since: Instant(0));
@@ -203,8 +202,8 @@ Future<ValueNotifier<ReferenceRates>> _host(
           locale: const Locale('ko'),
           routerDelegate: _Delegate(child),
           routeInformationParser: const IlchonRouteParser(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: IlchonLocalizations.localizationsDelegates,
+          supportedLocales: IlchonLocalizations.supportedLocales,
           themeMode: themeMode,
         ),
       ),
@@ -592,6 +591,40 @@ void main() {
     await tester.tap(find.text(_l10n.roomWalletRetryOpen));
     await tester.pumpAndSettle();
     expect(opened, [link, link]);
+  });
+
+  testWidgets('launchPayment receives PaymentRequest directly and takes precedence over openLink', (tester) async {
+    const link = 'bitcoin:$_address?amount=0.001';
+    final core = _FakeCore(
+      [_chat('1', link)],
+      basis: (offer: _offer(), mySide: Side.sell, paymentAvailable: true),
+      paymentCard: (lineId: '1', part: 0),
+    );
+    final launched = <PaymentRequest>[];
+    final legacyLinks = <String>[];
+    await _host(
+      tester,
+      core,
+      RoomScreen(
+        dispatch: (_) {},
+        openLink: (uri) async {
+          legacyLinks.add(uri);
+          return true;
+        },
+        launchPayment: (request) async {
+          launched.add(request);
+          return true;
+        },
+      ),
+    );
+
+    await tester.tap(find.text(_l10n.roomInvOpenWallet));
+    await tester.pumpAndSettle();
+
+    expect(legacyLinks, isEmpty);
+    expect(launched, hasLength(1));
+    expect(launched.single, isA<OnchainPaymentRequest>());
+    expect(walletLinkOf(launched.single), link);
   });
 
   testWidgets('only the active received card can open a wallet and uses the selected offer for its warning', (

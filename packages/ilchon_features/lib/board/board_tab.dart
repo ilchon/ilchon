@@ -6,7 +6,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/ilchon_localizations.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'board_parts.dart';
 import 'board_view_models.dart';
@@ -30,7 +30,7 @@ final class _BoardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<BoardViewModel>();
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
@@ -111,7 +111,7 @@ final class _MyOffer extends StatelessWidget {
   final BoardViewModel model;
 
   Future<void> _withdraw(BuildContext context, OfferNotice offer) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final confirmed = await showIlchonConfirmDialog(
       context,
       title: l10n.boardWithdrawTitle,
@@ -127,7 +127,7 @@ final class _MyOffer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final offer = model.myOffer?.offer;
@@ -209,7 +209,7 @@ final class _ReceivedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final notice = offer.offer;
     final name = model.nameOf(offer.peer) ?? l10n.contactsUnnamed;
     final contactSells = notice.side == Side.sell;
@@ -245,7 +245,7 @@ final class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final noContacts = !model.hasContacts;

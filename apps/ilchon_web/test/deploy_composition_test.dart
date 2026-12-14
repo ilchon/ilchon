@@ -7,14 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart' hide BuildKind;
 import 'package:ilchon_core/ilchon_core.dart' as storage show BuildKind;
 import 'package:ilchon_features/ilchon_features.dart';
-import 'package:ilchon_features/l10n/generated/app_localizations.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:ilchon_web/app_composition.dart';
 import 'package:ilchon_web/build_kind.dart';
 import 'package:ilchon_web/demo/demo_core.dart';
 import 'package:ilchon_web/demo/demo_rates.dart';
 
-final _l10n = lookupAppLocalizations(const Locale('ko'));
+final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 const _upbit = 'api.upbit.com';
 const _bithumb = 'api.bithumb.com';
 const _binance = 'data-api.binance.vision';
