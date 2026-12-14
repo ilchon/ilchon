@@ -571,9 +571,16 @@ void main() {
           textScaler: const TextScaler.linear(1.0),
           brightness: Brightness.light,
           core: core,
+          qrEncode: (_) => const [
+            [true, false],
+            [false, true],
+          ],
           child: ConnectScreen(dispatch: (_) {}),
         );
-        await tester.tap(find.text(_l10n.connectJumpPaste));
+        final jumpPaste = find.text(_l10n.connectJumpPaste);
+        await tester.ensureVisible(jumpPaste);
+        await tester.pumpAndSettle();
+        await tester.tap(jumpPaste);
         await tester.pumpAndSettle();
 
         await tester.enterText(find.byType(EditableText), sampleCode);

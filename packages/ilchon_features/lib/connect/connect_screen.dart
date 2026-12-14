@@ -605,6 +605,7 @@ final class _ShowingState extends State<_Showing> {
                   hintText: l10n.connectPastePlaceholder,
                   minLines: 3,
                   maxLines: 3,
+                  // Reserve enough bottom scroll padding for the helper text, submit button, and card margin.
                   scrollPadding: const EdgeInsets.fromLTRB(
                     IlchonSpace.space20,
                     IlchonSpace.space20,
