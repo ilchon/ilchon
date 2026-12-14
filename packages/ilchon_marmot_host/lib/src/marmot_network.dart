@@ -495,11 +495,22 @@ final class MarmotNetwork implements MessagingNetwork {
         _subscribeAll();
         await _flush();
         await _advanceAll();
-        await _step((s) async {
-          for (final own in s.of('own')) {
-            if (own.value['status'] == 'resend_owed') s.resend(own.value);
-          }
-        });
+        // A fresh, already persisted empty profile has nothing to resend. Keep the
+        // startup commit for restores, including upgrades and outstanding exports.
+        final freshAndEmpty =
+            state == null &&
+            _snapshot != null &&
+            !_exportOwed &&
+            _rooms.isEmpty &&
+            _obligations.isEmpty &&
+            _rows.isEmpty;
+        if (!freshAndEmpty) {
+          await _step((s) async {
+            for (final own in s.of('own')) {
+              if (own.value['status'] == 'resend_owed') s.resend(own.value);
+            }
+          });
+        }
         await _processInbox();
         await _schedule();
         await _maintenance(info: info);

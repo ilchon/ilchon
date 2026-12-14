@@ -41,13 +41,15 @@ export class RelayWire extends EventFrames {
   published = [];
   outgoing = [];
   holdOutgoing = false;
-  static async attach(context, relays) {
+  static async attach(context, relays, observe) {
     const wire = new RelayWire();
     const allowed = new Set(relays);
     const routes = new Map(backupRelays.slice(0, relays.length).map((url, index) => [url, relays[index]]));
     await context.routeWebSocket('**/*', socket => {
       const url = socket.url().replace(/\/$/, '');
       const backup = routes.get(url);
+      // Blocked and remapped sockets never reach the page's native WebSocket event.
+      if (!allowed.has(url)) observe?.(socket.url());
       if (!backup && !allowed.has(url)) {
         socket.close({ code: 1008, reason: 'Outside the local test session' });
         return;

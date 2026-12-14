@@ -28,6 +28,17 @@ void main() {
     r.pool.emit(RelayReceived(sub.$1, sub.$2, NostrEvent.fromJson(event(id, time: time))));
   }
 
+  test('a new empty profile with a committed proof skips the empty resend write', () async {
+    r.factory.initial['rooms'] = <JsonMap>[];
+    r.factory.requireProof = true;
+    r.pool.open.clear();
+    expect(await r.network.start(lockHeld: true), isA<Ok<void, NetFailure>>());
+    final calls = r.factory.calls.map((c) => c.$1).takeWhile((m) => m != 'wake_plan');
+    expect(calls.where((m) => m == 'export_state'), hasLength(1));
+    expect(calls.where((m) => m == 'state_revision'), hasLength(1));
+    expect(r.kv.writeLog.first, containsAll(['mdk/state', 'mdk/meta', wtokenKey]));
+  });
+
   test('revision zero needs an initial snapshot and an unchanged restart only commits host data', () async {
     r.factory.initial['rooms'] = <JsonMap>[];
     await r.start();

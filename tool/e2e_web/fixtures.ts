@@ -3,7 +3,7 @@ import { Profile } from './driver';
 import { readSession } from './runtime.mjs';
 
 export type Session = { baseURL: string; deviceAURL?: string; evidenceDir: string; core: 'demo' | 'real'; ports: Record<string, number>; relays: string[]; versions: Record<string, string> };
-export const test = base.extend<{ session: Session; profile: (name: string) => Promise<Profile> }>({
+export const test = base.extend<{ session: Session; profile: (name: string, observe?: (url: string) => void) => Promise<Profile> }>({
   session: async ({}, use: (value: Session) => Promise<void>) => {
     const session: Session = await readSession();
     if (session.deviceAURL) {
@@ -20,9 +20,9 @@ export const test = base.extend<{ session: Session; profile: (name: string) => P
   },
   profile: async ({ browser, session }, use, info) => {
     const profiles: Profile[] = [];
-    await use(async name => {
+    await use(async (name, observe) => {
       const url = name === 'A' ? session.deviceAURL ?? session.baseURL : session.baseURL;
-      const profile = await Profile.open(browser, name, url, info.outputPath('steps'), info, session.relays, session.core);
+      const profile = await Profile.open(browser, name, url, info.outputPath('steps'), info, session.relays, session.core, observe);
       profiles.push(profile);
       return profile;
     });

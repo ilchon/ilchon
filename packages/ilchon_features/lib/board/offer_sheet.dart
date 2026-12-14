@@ -260,7 +260,12 @@ final class _SheetViewState extends State<_SheetView> {
                 IlchonButton(
                   label: model.editing ? l10n.boardSubmitEdit : l10n.boardSubmitNew,
                   loading: model.busy,
-                  onPressed: model.canPost ? model.post : null,
+                  onPressed: model.canPost
+                      ? () async {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          await model.post();
+                        }
+                      : null,
                 ),
                 if (model.editing)
                   IlchonButton(
