@@ -303,7 +303,7 @@ void main() {
 
     // Locked session denies export/open.
     await expectLater(real.exportBackupFile(payload, 1767225600), _failure(RecordFailure.notAllowed));
-    await expectLater(real.openBackupFile('{}'), _failure(RecordFailure.corrupt));
+    await expectLater(real.openBackupFile('{}'), _failure(RecordFailure.notAllowed));
 
     final session = await vault.create(
       '135790',
