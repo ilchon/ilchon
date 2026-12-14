@@ -141,7 +141,7 @@ void main() {
           '-c',
           'user.name=test',
           '-c',
-          'user.email=test@example.com',
+          'user.email=noreply@github.com',
           'commit',
           '--allow-empty',
           '-m',
