@@ -382,15 +382,15 @@ void main() {
       final theirs = _offer(currency: Currency.usd, methods: {PayMethod.onchain});
       final core = _FakeCore([], theirOffer: theirs, myOffer: _offer(), selectTheirs: false);
       await _host(tester, core, RoomScreen(dispatch: (_) {}));
-      expect(find.text(_l10n.roomNoBasisHint), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.roomNoBasisHint)), findsOneWidget);
       expect(find.text(_l10n.roomMarkDone), findsNothing);
       expect(find.text(_l10n.roomBuyInvoice), findsNothing);
       await tester.tap(find.text(mine ? _l10n.roomSelectOfferMine : _l10n.roomSelectOfferTheirs));
       await tester.pumpAndSettle();
       expect(core.selections, [mine ? null : theirs.id]);
-      expect(find.text(_l10n.roomNoBasisHint), findsNothing);
+      expect(find.text(keepKoreanWords(_l10n.roomNoBasisHint)), findsNothing);
       expect(find.text(mine ? _l10n.roomRoleSeller : _l10n.roomRoleBuyer), findsOneWidget);
-      expect(find.text(mine ? _l10n.roomEmptyEither : _l10n.roomEmptyOnchain), findsOneWidget);
+      expect(find.text(keepKoreanWords(mine ? _l10n.roomEmptyEither : _l10n.roomEmptyOnchain)), findsOneWidget);
       expect(find.text(_l10n.roomMarkDone), findsOneWidget);
       expect(find.text(_l10n.roomBuyInvoice), mine ? findsNothing : findsOneWidget);
     });
@@ -401,7 +401,7 @@ void main() {
     final core = _FakeCore([], theirOffer: offer, basis: (offer: offer, mySide: Side.buy, paymentAvailable: false));
     await _host(tester, core, RoomScreen(dispatch: (_) {}));
     expect(find.text(_l10n.roomNeutralHint), findsNothing);
-    expect(find.text(_l10n.roomEmptyBody), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.roomEmptyBody)), findsOneWidget);
     expect(find.textContaining(_l10n.boardOptLightning), findsOneWidget);
     expect(find.textContaining(formatMoney(offer.amount.minor, offer.currency)), findsOneWidget);
     expect(find.text(_l10n.roomBuyInvoice), findsNothing);
@@ -425,11 +425,11 @@ void main() {
     await _host(tester, core, RoomScreen(dispatch: events.add));
     core.room.set(null);
     await tester.pump();
-    expect(find.text(_l10n.roomOpeningLoading), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.roomOpeningLoading)), findsOneWidget);
     expect(find.text(_l10n.roomUnnamed), findsNothing);
     core.contacts.set([]);
     await tester.pumpAndSettle();
-    expect(find.text(_l10n.roomUnavailableBody), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.roomUnavailableBody)), findsOneWidget);
     expect(find.byType(IlchonSpinner), findsNothing);
     await tester.tap(find.text(_l10n.lockBack));
     expect(events, [const Close(LayerKind.room)]);
@@ -447,7 +447,7 @@ void main() {
       peerFocus: focus,
       drafts: drafts,
     );
-    expect(find.text(_l10n.roomDraftHint), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.roomDraftHint)), findsOneWidget);
     final input = tester.widget<EditableText>(_field(0));
     expect(input.minLines, 1);
     expect(input.maxLines, 4);
@@ -456,7 +456,7 @@ void main() {
     expect(core.sent, ['hello']);
     await tester.enterText(_field(0), 'next\nline');
     await tester.pump();
-    expect(find.text(_l10n.roomDraftHint), findsNothing);
+    expect(find.text(keepKoreanWords(_l10n.roomDraftHint)), findsNothing);
     pending.complete();
     await tester.pumpAndSettle();
     expect(find.text('next\nline'), findsOneWidget);
@@ -527,13 +527,13 @@ void main() {
     await tester.tap(find.text(_l10n.roomInvOpenWallet));
     await tester.pump();
     expect(opened, ['lightning:$_oldInvoice']);
+    expect(find.text(keepKoreanWords(_l10n.roomInvOpenHint)), findsNothing);
     expect(find.text(_l10n.roomWalletOpenUncertain), findsNothing);
-    expect(find.text(_l10n.roomInvOpenHint), findsNothing);
-
+    await tester.pump();
     handoff.complete(true);
     await tester.pumpAndSettle();
     expect(find.text(_l10n.roomWalletOpenUncertain), findsNothing);
-    expect(find.text(_l10n.roomInvOpenHint), findsNothing);
+    expect(find.text(keepKoreanWords(_l10n.roomInvOpenHint)), findsNothing);
     expect(copied, isEmpty);
 
     await tester.tap(find.text(_l10n.roomCopy));
@@ -571,12 +571,12 @@ void main() {
     await tester.pump();
     expect(opened, [link]);
     expect(find.text(_l10n.roomWalletOpenUncertain), findsNothing);
-    expect(find.text(_l10n.roomInvOpenHintOnchain), findsNothing);
+    expect(find.text(keepKoreanWords(_l10n.roomInvOpenHintOnchain)), findsNothing);
 
     handoff.complete(false);
     await tester.pumpAndSettle();
     expect(find.text(_l10n.roomWalletOpenUncertain), findsOneWidget);
-    expect(find.text(_l10n.roomInvOpenHintOnchain), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.roomInvOpenHintOnchain)), findsOneWidget);
     expect(copied, isEmpty);
 
     await tester.tap(find.text(_l10n.roomCopyLink));
@@ -749,7 +749,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(EditableText), findsOneWidget);
         expect(find.text(_l10n.roomReqPreset(formatMoney(500000, Currency.krw))), findsNothing);
-        expect(find.text(_l10n.roomReceiveEmbeddedAmount), findsOneWidget);
+        expect(find.text(keepKoreanWords(_l10n.roomReceiveEmbeddedAmount)), findsOneWidget);
         await tester.tap(find.text(_l10n.roomReqSend));
         await tester.pumpAndSettle();
         expect(core.sent, [request]);
@@ -768,7 +768,7 @@ void main() {
       await tester.enterText(_field(1), _amountlessInvoice);
       await tester.pumpAndSettle();
       expect(find.byType(EditableText), findsOneWidget);
-      expect(find.text(_l10n.roomReceiveEmbeddedAmount), findsNothing);
+      expect(find.text(keepKoreanWords(_l10n.roomReceiveEmbeddedAmount)), findsNothing);
       expect(find.text(_l10n.roomInvIssueNoAmount), findsOneWidget);
       await tester.enterText(_field(0), _address);
       await tester.pumpAndSettle();
@@ -902,7 +902,7 @@ void main() {
       await tester.tap(find.text(_l10n.roomReqPreset(formatMoney(500000, Currency.krw))));
       await tester.enterText(_field(1), _address);
       await tester.pumpAndSettle();
-      expect(find.text(_l10n.roomPasteCheck), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.roomPasteCheck)), findsOneWidget);
       await tester.tap(find.text(_l10n.roomReqSend));
       await tester.pumpAndSettle();
       expect(core.sent, ['bitcoin:$_address?amount=0.005']);

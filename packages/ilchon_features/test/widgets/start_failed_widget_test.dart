@@ -12,11 +12,11 @@ void main() {
   testWidgets('each failure shows its own notice', (tester) async {
     await tester.pumpWidget(const StartFailedApp(locale: _ko, failure: StartFailure.storage));
     await tester.pumpAndSettle();
-    expect(find.text(_l10n.lockErrStorageUnavailable), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.lockErrStorageUnavailable)), findsOneWidget);
 
     await tester.pumpWidget(const StartFailedApp(locale: _ko, failure: StartFailure.engine));
     await tester.pumpAndSettle();
-    expect(find.text(_l10n.lockErrGeneric), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.lockErrGeneric)), findsOneWidget);
   });
 
   testWidgets('a failure screen follows the chosen appearance', (tester) async {
@@ -24,7 +24,7 @@ void main() {
     addTearDown(theme.dispose);
     await tester.pumpWidget(StartFailedApp(locale: _ko, failure: StartFailure.storage, themeController: theme));
     await tester.pumpAndSettle();
-    final notice = find.text(_l10n.lockErrStorageUnavailable);
+    final notice = find.text(keepKoreanWords(_l10n.lockErrStorageUnavailable));
     expect(IlchonTheme.of(tester.element(notice)).colors.brightness, Brightness.dark);
 
     theme.setAppearance(IlchonAppearance.light);
@@ -35,7 +35,7 @@ void main() {
   testWidgets('without a chosen appearance the failure screen is light', (tester) async {
     await tester.pumpWidget(const StartFailedApp(locale: _ko, failure: StartFailure.engine));
     await tester.pumpAndSettle();
-    final notice = find.text(_l10n.lockErrGeneric);
+    final notice = find.text(keepKoreanWords(_l10n.lockErrGeneric));
     expect(IlchonTheme.of(tester.element(notice)).colors.brightness, Brightness.light);
   });
 }

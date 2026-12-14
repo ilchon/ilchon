@@ -55,9 +55,9 @@ final class _StartView extends StatelessWidget {
                 child: IlchonWordmark(size: IlchonWordmarkSize.hero, semanticLabel: l10n.lockAppName, header: true),
               ),
               const SizedBox(height: IlchonSpace.space16),
-              Text(l10n.lockSetupIntro, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
+              IlchonText(l10n.lockSetupIntro, style: theme.text.body1.copyWith(color: theme.colors.textDim)),
               const SizedBox(height: IlchonSpace.space12),
-              Text(l10n.setupWalletSeparateNote, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
+              IlchonText(l10n.setupWalletSeparateNote, style: theme.text.body2.copyWith(color: theme.colors.textDim)),
             ],
           ),
         ),
@@ -116,7 +116,7 @@ final class _PathCard extends StatelessWidget {
                 children: [
                   Text(title, style: theme.text.heading4.copyWith(color: colors.text)),
                   const SizedBox(height: IlchonSpace.space4),
-                  Text(help, style: theme.text.body2.copyWith(color: colors.textDim)),
+                  IlchonText(help, style: theme.text.body2.copyWith(color: colors.textDim)),
                 ],
               ),
             ),
@@ -189,7 +189,7 @@ final class _WordsView extends StatelessWidget {
       backLabel: l10n.lockBack,
       backgroundColor: colors.homeBg,
       children: [
-        Text(l10n.lockWordsBody, style: theme.text.body1.copyWith(color: colors.textDim)),
+        IlchonText(l10n.lockWordsBody, style: theme.text.body1.copyWith(color: colors.textDim)),
         const SizedBox(height: IlchonSpace.space20),
         CoconutSlideUpAnimation(child: _WordGrid(words: model.words)),
         const SizedBox(height: IlchonSpace.space20),
@@ -216,14 +216,16 @@ final class _WordsView extends StatelessWidget {
             ),
           ),
         const SizedBox(height: IlchonSpace.space8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: IlchonButton(
-            label: l10n.lockWordsCopy,
-            variant: IlchonButtonVariant.text,
-            expand: false,
-            onPressed: () => _copy(context, model),
-          ),
+        CoconutCopyTextContainer(
+          text: l10n.lockWordsCopy,
+          copyText: model.words.join(' '),
+          textAlign: TextAlign.center,
+          backgroundColor: colors.homeSurface,
+          borderRadius: IlchonRadius.md,
+          padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
+          textStyle: theme.text.body2.copyWith(color: colors.text, fontWeight: theme.typography.weightBold),
+          semanticLabel: l10n.lockWordsCopy,
+          onCopy: (_) => _copy(context, model),
         ),
       ],
       footer: [IlchonButton(label: l10n.lockNext, onPressed: model.acknowledged ? model.next : null)],
@@ -448,7 +450,7 @@ final class _BackupResult extends StatelessWidget {
               ),
             ),
             const SizedBox(height: IlchonSpace.space8),
-            Text(
+            IlchonText(
               body,
               textAlign: TextAlign.center,
               style: theme.text.body1.copyWith(color: theme.colors.textDim),

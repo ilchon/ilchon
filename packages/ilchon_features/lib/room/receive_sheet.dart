@@ -169,7 +169,7 @@ final class _ReceiveViewState extends State<_ReceiveView> {
                 if (request != null) ...[
                   const SizedBox(height: IlchonSpace.space12),
                   if (model.hasEmbeddedAmount) ...[
-                    Text(l10n.roomReceiveEmbeddedAmount, style: theme.text.body2.copyWith(color: colors.text)),
+                    IlchonText(l10n.roomReceiveEmbeddedAmount, style: theme.text.body2.copyWith(color: colors.text)),
                     const SizedBox(height: IlchonSpace.space8),
                   ],
                   CoconutFadeInAnimation(
@@ -177,7 +177,7 @@ final class _ReceiveViewState extends State<_ReceiveView> {
                   ),
                   if (model.canSend) ...[
                     const SizedBox(height: IlchonSpace.space8),
-                    Text(l10n.roomPasteCheck, style: theme.text.body3.copyWith(color: colors.textDim)),
+                    IlchonText(l10n.roomPasteCheck, style: theme.text.body3.copyWith(color: colors.textDim)),
                   ],
                 ],
               ],

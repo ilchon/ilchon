@@ -1,11 +1,10 @@
 library;
 
-import 'dart:math' as math;
-
 import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../coconut/animation/shake_animation.dart';
 import '../theme/ilchon_theme.dart';
 import '../tokens/tokens.g.dart';
 import 'ilchon_spinner.dart';
@@ -105,18 +104,23 @@ final _physicalDigits = <LogicalKeyboardKey, String>{
 };
 
 final class _IlchonPinPadState extends State<IlchonPinPad> with SingleTickerProviderStateMixin {
-  static const double _zero = 0;
-  late final _shake = AnimationController(vsync: this, duration: IlchonMotion.durationShake);
+  final GlobalKey<CoconutShakeAnimationState> _shakeKey = GlobalKey();
+  late final _errorFlash = AnimationController(vsync: this, duration: IlchonMotion.durationShake);
 
   @override
   void didUpdateWidget(IlchonPinPad oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.errorEpoch > oldWidget.errorEpoch) _shake.forward(from: 0);
+    if (widget.errorEpoch > oldWidget.errorEpoch) {
+      _errorFlash.forward(from: 0);
+      if (MediaQuery.maybeDisableAnimationsOf(context) != true) {
+        _shakeKey.currentState?.shake();
+      }
+    }
   }
 
   @override
   void dispose() {
-    _shake.dispose();
+    _errorFlash.dispose();
     super.dispose();
   }
 
@@ -200,16 +204,15 @@ final class _IlchonPinPadState extends State<IlchonPinPad> with SingleTickerProv
           ),
         ],
         const SizedBox(height: IlchonSpace.space24),
-        AnimatedBuilder(
-          animation: _shake,
-          builder: (context, _) {
-            final t = _shake.value;
-            final dx = reduceMotion ? 0.0 : IlchonSpace.space8 * (1 - t) * math.sin(6 * math.pi * t);
-            return Transform.translate(
-              offset: Offset(dx, _zero),
-              child: _PinBoxes(length: widget.length, filled: filled, error: _shake.isAnimating),
-            );
-          },
+        CoconutShakeAnimation(
+          key: _shakeKey,
+          duration: IlchonMotion.durationShake.inMilliseconds,
+          shakeOffset: -IlchonSpace.space8,
+          shakeAmount: 3,
+          child: AnimatedBuilder(
+            animation: _errorFlash,
+            builder: (context, _) => _PinBoxes(length: widget.length, filled: filled, error: _errorFlash.isAnimating),
+          ),
         ),
         const SizedBox(height: IlchonSpace.space12),
         statusSlot,

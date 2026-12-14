@@ -75,7 +75,12 @@ final class IlchonTextField extends StatelessWidget {
             ? null
             : IconButton(
                 tooltip: clearLabel,
-                icon: Icon(Icons.cancel, size: IlchonSpace.space20, color: IlchonTheme.of(context).colors.textFaint),
+                constraints: const BoxConstraints(minWidth: IlchonSize.touch, minHeight: IlchonSize.touch),
+                icon: Icon(
+                  Icons.cancel_rounded,
+                  size: IlchonSpace.space20,
+                  color: IlchonTheme.of(context).colors.textFaint,
+                ),
                 onPressed: () {
                   controller.clear();
                   onChanged?.call('');

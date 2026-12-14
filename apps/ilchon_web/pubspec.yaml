@@ -1,6 +1,6 @@
 name: ilchon_web
 description: The composition root of the ilchon web app.
-version: 0.1.0
+version: 0.2.0+1
 publish_to: none
 resolution: workspace
 environment:

@@ -206,7 +206,7 @@ final class _NameEditorState extends State<_NameEditor> {
           onSubmitted: (_) => _save(),
         ),
         const SizedBox(height: IlchonSpace.space4),
-        Text(l10n.contactsNameHelper, style: theme.text.body3.copyWith(color: theme.colors.textDim)),
+        IlchonText(l10n.contactsNameHelper, style: theme.text.body3.copyWith(color: theme.colors.textDim)),
         const SizedBox(height: IlchonSpace.space12),
         IlchonButton(
           label: l10n.contactsSave,

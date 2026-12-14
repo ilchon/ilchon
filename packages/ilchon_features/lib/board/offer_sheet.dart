@@ -108,7 +108,7 @@ final class _SheetViewState extends State<_SheetView> {
                   ),
                 ),
                 const SizedBox(height: IlchonSpace.space4),
-                Text(l10n.boardSheetPrivacy, style: theme.text.body2.copyWith(color: colors.textDim)),
+                IlchonText(l10n.boardSheetPrivacy, style: theme.text.body2.copyWith(color: colors.textDim)),
                 const SizedBox(height: IlchonSpace.space12),
                 IlchonButtonGroup(
                   children: [
@@ -157,7 +157,7 @@ final class _SheetViewState extends State<_SheetView> {
                   onChanged: model.setAmount,
                 ),
                 const SizedBox(height: IlchonSpace.space4),
-                Text(l10n.boardAmountHelper, style: theme.text.caption.copyWith(color: colors.textDim)),
+                IlchonText(l10n.boardAmountHelper, style: theme.text.caption.copyWith(color: colors.textDim)),
                 const SizedBox(height: IlchonSpace.space8),
                 Wrap(
                   spacing: IlchonSpace.space8,
@@ -195,7 +195,7 @@ final class _SheetViewState extends State<_SheetView> {
                   ],
                 ),
                 const SizedBox(height: IlchonSpace.space4),
-                Text(l10n.boardFeeHelper, style: theme.text.caption.copyWith(color: colors.textDim)),
+                IlchonText(l10n.boardFeeHelper, style: theme.text.caption.copyWith(color: colors.textDim)),
                 const SizedBox(height: IlchonSpace.space16),
                 _Label(l10n.boardMethodLabel),
                 Wrap(
@@ -212,13 +212,13 @@ final class _SheetViewState extends State<_SheetView> {
                   ],
                 ),
                 const SizedBox(height: IlchonSpace.space4),
-                Text(l10n.boardMethodHint, style: theme.text.caption.copyWith(color: colors.textDim)),
+                IlchonText(l10n.boardMethodHint, style: theme.text.caption.copyWith(color: colors.textDim)),
                 if (model.editing) ...[
                   const SizedBox(height: IlchonSpace.space8),
-                  Text(l10n.boardOfferEditNotice, style: theme.text.caption.copyWith(color: colors.textDim)),
+                  IlchonText(l10n.boardOfferEditNotice, style: theme.text.caption.copyWith(color: colors.textDim)),
                 ],
                 const SizedBox(height: IlchonSpace.space12),
-                Text(l10n.boardSheetWallet, style: theme.text.caption.copyWith(color: colors.textFaint)),
+                IlchonText(l10n.boardSheetWallet, style: theme.text.caption.copyWith(color: colors.textFaint)),
               ],
             ),
           ),
@@ -245,7 +245,7 @@ final class _SheetViewState extends State<_SheetView> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(l10n.boardWithdrawTitle, style: theme.text.heading4.copyWith(color: colors.text)),
-                      Text(l10n.boardWithdrawBody, style: theme.text.body2.copyWith(color: colors.textDim)),
+                      IlchonText(l10n.boardWithdrawBody, style: theme.text.body2.copyWith(color: colors.textDim)),
                       const SizedBox(height: IlchonSpace.space12),
                       Row(
                         children: [

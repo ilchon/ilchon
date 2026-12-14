@@ -148,18 +148,25 @@ final class _HomeAppBar extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: IlchonSize.appbar),
         child: Row(
           children: [
-            IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: l10n.lockAppName, header: true),
-            if (core != null)
-              ViewStreamBuilder<int>(
-                stream: core.openRelays,
-                builder: (context, count) => count > 0
-                    ? const SizedBox.shrink()
-                    : const Padding(
-                        padding: EdgeInsets.only(left: IlchonSpace.space8),
-                        child: _RelayConnectingBadge(),
+            Expanded(
+              child: Row(
+                children: [
+                  IlchonWordmark(size: IlchonWordmarkSize.compact, semanticLabel: l10n.lockAppName, header: true),
+                  if (core != null)
+                    Flexible(
+                      child: ViewStreamBuilder<int>(
+                        stream: core.openRelays,
+                        builder: (context, count) => count > 0
+                            ? const SizedBox.shrink()
+                            : const Padding(
+                                padding: EdgeInsets.only(left: IlchonSpace.space8),
+                                child: _RelayConnectingBadge(),
+                              ),
                       ),
+                    ),
+                ],
               ),
-            const Spacer(),
+            ),
             _HomeAction(
               label: l10n.homeActionConnect,
               icon: IlchonIconKind.personAdd,
@@ -204,11 +211,14 @@ final class _RelayConnectingBadge extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: IlchonSpace.space6),
-                Text(
-                  l10n.settingsRelayStatusConnecting,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: theme.text.caption.copyWith(color: colors.warning, fontWeight: theme.typography.weightBold),
+                Flexible(
+                  child: Text(
+                    l10n.settingsRelayStatusConnecting,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.text.caption.copyWith(color: colors.warning, fontWeight: theme.typography.weightBold),
+                  ),
                 ),
               ],
             ),

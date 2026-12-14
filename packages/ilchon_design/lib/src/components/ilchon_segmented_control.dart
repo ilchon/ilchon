@@ -64,22 +64,25 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
                       label: segment.label,
                       onTap: () => onChanged(segment.value),
                       child: ExcludeSemantics(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTapDown: (_) => onChanged(segment.value),
-                          child: SizedBox(
-                            height: IlchonSize.controlMd - IlchonSpace.space4,
-                            child: Center(
-                              child: AnimatedDefaultTextStyle(
-                                duration: duration,
-                                curve: IlchonMotion.easingOut,
-                                style: theme.text.body2.copyWith(
-                                  color: segment.value == selected
-                                      ? colors.segmentedSelectedText
-                                      : colors.segmentedText,
-                                  fontWeight: theme.typography.weightBold,
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => onChanged(segment.value),
+                            child: SizedBox(
+                              height: IlchonSize.controlMd,
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: duration,
+                                  curve: IlchonMotion.easingOut,
+                                  style: theme.text.body2.copyWith(
+                                    color: segment.value == selected
+                                        ? colors.segmentedSelectedText
+                                        : colors.segmentedText,
+                                    fontWeight: theme.typography.weightBold,
+                                  ),
+                                  child: Text(segment.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                                 ),
-                                child: Text(segment.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
                             ),
                           ),
