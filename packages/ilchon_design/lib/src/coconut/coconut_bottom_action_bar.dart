@@ -40,15 +40,22 @@ class CoconutBottomActionBarSlide extends StatelessWidget {
   }
 }
 
-/// Bottom container with an upward fade gradient covering 48 logical pixels above [child].
+/// Bottom container with an upward fade gradient above [child].
 class CoconutBottomActionBar extends StatelessWidget {
-  const CoconutBottomActionBar({super.key, required this.child, this.padding, this.backgroundColor});
+  const CoconutBottomActionBar({
+    super.key,
+    required this.child,
+    this.padding,
+    this.backgroundColor,
+    this.topFadeHeight = _gradientExtensionAboveChild,
+  });
 
   static const double _gradientExtensionAboveChild = 48;
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
   final Color? backgroundColor;
+  final double topFadeHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +72,7 @@ class CoconutBottomActionBar extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.only(top: _gradientExtensionAboveChild),
+        padding: EdgeInsets.only(top: topFadeHeight),
         child: child,
       ),
     );

@@ -47,7 +47,7 @@ final class _ResetView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space24),
               child: Semantics(
                 liveRegion: true,
-                child: Text(
+                child: IlchonText(
                   l10n.settingsResetFailedTabs,
                   textAlign: TextAlign.center,
                   style: theme.text.body3.copyWith(color: theme.colors.dangerText),

@@ -197,7 +197,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(_l10n.shellStorageDamagedTitle), findsOneWidget);
-      expect(find.text(_l10n.shellStorageResetFailed), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.shellStorageResetFailed)), findsOneWidget);
       expect(await vault.status(), isNotNull);
       expect(reloads, 0);
 
@@ -208,7 +208,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(_l10n.shellStorageResetFailed), findsNothing);
+      expect(find.text(keepKoreanWords(_l10n.shellStorageResetFailed)), findsNothing);
       expect(await vault.status(), isNull);
       expect(reloads, 1);
     });
@@ -264,7 +264,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(_l10n.shellCrashTitle), findsOneWidget);
-      expect(find.text(_l10n.shellCrashBody), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.shellCrashBody)), findsOneWidget);
       expect(find.text(_l10n.uiCopyLogCopy), findsNothing);
       await tester.tap(find.text(_l10n.shellCrashReload));
       expect(reloads, 1);

@@ -61,7 +61,7 @@ is_deploy_web_build() {
 
 build_deploy_web() (
   local release js wasm js_hash wasm_hash output=build/web arg prev=""
-  local has_version=0 has_commit=0
+  local has_version=0 has_build_number=0 has_commit=0
   local build_args=("$@")
   while [ "$#" -gt 0 ]; do
     arg="$1"
@@ -69,6 +69,7 @@ build_deploy_web() (
     if [ "$prev" = "--dart-define" ]; then
       case "$arg" in
         ILCHON_VERSION=*) has_version=1 ;;
+        ILCHON_BUILD_NUMBER=*) has_build_number=1 ;;
         ILCHON_COMMIT=*) has_commit=1 ;;
       esac
       prev=""
@@ -77,6 +78,7 @@ build_deploy_web() (
     case "$arg" in
       --dart-define) prev="--dart-define" ;;
       --dart-define=ILCHON_VERSION=*) has_version=1 ;;
+      --dart-define=ILCHON_BUILD_NUMBER=*) has_build_number=1 ;;
       --dart-define=ILCHON_COMMIT=*) has_commit=1 ;;
       --output|-o|--output-dir) output="${1:-}"; [ "$#" -gt 0 ] && shift ;;
       --output=*|--output-dir=*|-o=*) output="${arg#*=}" ;;
@@ -100,11 +102,10 @@ build_deploy_web() (
       return 1
     fi
   done
-  local extra_defines=() app_version app_commit
+  local extra_defines=() app_version app_build_number="" app_commit
   if [ "$has_version" -eq 0 ] && [ -r pubspec.yaml ]; then
     app_version="$(sed -n 's/^[[:space:]]*version:[[:space:]]*//p' pubspec.yaml | head -n 1)"
     app_version="${app_version%%#*}"
-    app_version="${app_version%%+*}"
     app_version="${app_version%$'\r'}"
     app_version="${app_version#"${app_version%%[![:space:]]*}"}"
     app_version="${app_version%"${app_version##*[![:space:]]}"}"
@@ -112,7 +113,12 @@ build_deploy_web() (
     app_version="${app_version%\"}"
     app_version="${app_version#\'}"
     app_version="${app_version%\'}"
-    [ -n "$app_version" ] && extra_defines+=("--dart-define=ILCHON_VERSION=$app_version")
+    if [[ "$app_version" == *+* ]]; then
+      app_build_number="${app_version#*+}"
+      app_version="${app_version%%+*}"
+    fi
+    [ "$has_version" -eq 0 ] && [ -n "$app_version" ] && extra_defines+=("--dart-define=ILCHON_VERSION=$app_version")
+    [ "$has_build_number" -eq 0 ] && [ -n "$app_build_number" ] && extra_defines+=("--dart-define=ILCHON_BUILD_NUMBER=$app_build_number")
   fi
   if [ "$has_commit" -eq 0 ]; then
     app_commit="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || true)"

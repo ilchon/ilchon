@@ -169,7 +169,7 @@ final class _MyOffer extends StatelessWidget {
             if (offer == null) ...[
               Text(l10n.boardMyEmpty, style: theme.text.heading4.copyWith(color: colors.text)),
               const SizedBox(height: IlchonSpace.space4),
-              Text(l10n.boardEmptyBody, style: theme.text.body2.copyWith(color: colors.textDim)),
+              IlchonText(l10n.boardEmptyBody, style: theme.text.body2.copyWith(color: colors.textDim)),
               const SizedBox(height: IlchonSpace.space16),
               IlchonButton(label: l10n.boardPost, onPressed: model.openOfferSheet),
             ] else ...[
@@ -273,7 +273,7 @@ final class _Empty extends StatelessWidget {
               style: theme.text.heading4.copyWith(color: colors.text),
             ),
             const SizedBox(height: IlchonSpace.space4),
-            Text(
+            IlchonText(
               noContacts ? l10n.boardZeroContactsBody : l10n.boardWaitBody,
               textAlign: TextAlign.center,
               style: theme.text.body2.copyWith(color: colors.textDim),

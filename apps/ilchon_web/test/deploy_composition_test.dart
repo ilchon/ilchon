@@ -452,7 +452,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(StartFailedApp), findsOneWidget);
-    expect(find.text(_l10n.lockErrGeneric), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is Text && (w.semanticsLabel ?? w.data) == _l10n.lockErrGeneric),
+      findsOneWidget,
+    );
     expect(find.byType(IlchonShell), findsNothing);
   });
 

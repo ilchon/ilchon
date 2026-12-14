@@ -37,7 +37,7 @@ final class NoticeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: IlchonSpace.space12),
                   ],
-                  Text(
+                  IlchonText(
                     body,
                     textAlign: TextAlign.center,
                     style: theme.text.body1.copyWith(color: theme.colors.text),

@@ -6,15 +6,16 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/ilchon_localizations.dart';
-import '../setup/setup_view_models.dart' show NavDispatch;
+import '../setup/setup_view_models.dart' show CopyText, NavDispatch;
 import 'settings_view_models.dart';
 import 'view_stream_builder.dart';
 
 /// Shows my 12 words after the PIN, with a warning. Leaving the sheet closes the words view.
 final class WordsSheet extends StatefulWidget {
-  const WordsSheet({super.key, required this.dispatch});
+  const WordsSheet({super.key, required this.dispatch, this.copy = copyToClipboard});
 
   final NavDispatch dispatch;
+  final CopyText copy;
 
   @override
   State<WordsSheet> createState() => _WordsSheetState();
@@ -24,12 +25,14 @@ final class _WordsSheetState extends State<WordsSheet> {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (context) => WordsViewModel(core: context.read<IlchonCore>(), dispatch: widget.dispatch),
-    child: const _WordsView(),
+    child: _WordsView(copy: widget.copy),
   );
 }
 
 final class _WordsView extends StatefulWidget {
-  const _WordsView();
+  const _WordsView({required this.copy});
+
+  final CopyText copy;
 
   @override
   State<_WordsView> createState() => _WordsViewState();
@@ -38,6 +41,7 @@ final class _WordsView extends StatefulWidget {
 final class _WordsViewState extends State<_WordsView> {
   static const _pinLength = 6;
   String _pin = '';
+  int _errorEpoch = 0;
 
   @override
   void dispose() {
@@ -62,6 +66,21 @@ final class _WordsViewState extends State<_WordsView> {
     }
     setState(() => _pin = '');
     await model.submit(entered);
+    if (mounted && model.problem != null) {
+      setState(() => _errorEpoch++);
+    }
+  }
+
+  Future<void> _copyWords(BuildContext context, List<String> words) async {
+    final l10n = IlchonLocalizations.of(context)!;
+    final copied = await widget.copy(words.join(' '));
+    if (!context.mounted) return;
+    showIlchonToast(
+      context,
+      copied ? l10n.lockWordsCopied : l10n.lockWordsCopyFailed,
+      level: copied ? CoconutToastLevel.success : CoconutToastLevel.error,
+      showIcon: true,
+    );
   }
 
   @override
@@ -81,6 +100,7 @@ final class _WordsViewState extends State<_WordsView> {
                 pin: _pin,
                 length: _pinLength,
                 busy: model.busy,
+                errorEpoch: _errorEpoch,
                 errorText: _error(l10n, model),
                 deleteLabel: l10n.pinKeypadDelete,
                 clearLabel: l10n.pinKeypadClear,
@@ -125,6 +145,18 @@ final class _WordsViewState extends State<_WordsView> {
       ),
       const SizedBox(height: IlchonSpace.space16),
       CoconutSlideUpAnimation(child: _WordGrid(words: words)),
+      const SizedBox(height: IlchonSpace.space12),
+      CoconutCopyTextContainer(
+        text: l10n.lockWordsCopy,
+        copyText: words.join(' '),
+        textAlign: TextAlign.center,
+        backgroundColor: colors.homeSurface,
+        borderRadius: IlchonRadius.md,
+        padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
+        textStyle: theme.text.body2.copyWith(color: colors.text, fontWeight: theme.typography.weightBold),
+        semanticLabel: l10n.lockWordsCopy,
+        onCopy: (_) => _copyWords(context, words),
+      ),
       const SizedBox(height: IlchonSpace.space24),
       IlchonButton(label: l10n.settingsClose, onPressed: model.close),
     ];

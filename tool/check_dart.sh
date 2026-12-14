@@ -132,6 +132,7 @@ STEPS=(
   "dart format --output=none --set-exit-if-changed ${dirs[*]}"
   "dart analyze --fatal-infos ${dirs[*]}"
   "dart run tool/check_arch.dart"
+  "dart run tool/version.dart --check"
   "dart test $workers tool"
   vm_tests
   web_tests

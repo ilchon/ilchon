@@ -224,7 +224,7 @@ void main() {
     await _host(tester, _FakeCore(), BoardTab(dispatch: events.add));
     expect(find.text(_l10n.shellBanner), findsOneWidget);
     expect(find.text(_l10n.boardZeroContactsTitle), findsOneWidget);
-    expect(find.text(_l10n.boardZeroContactsBody), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.boardZeroContactsBody)), findsOneWidget);
     expect(find.text(_l10n.boardMine), findsNothing);
     expect(find.text(_l10n.boardReceivedTitle), findsNothing);
     expect(find.text(_l10n.boardFootnote), findsNothing);
@@ -464,7 +464,7 @@ void main() {
     final events = <NavEvent>[];
     await _host(tester, core, OfferSheet(dispatch: events.add));
     expect(find.text(_l10n.boardSheetEdit), findsOneWidget);
-    expect(find.text(_l10n.boardOfferEditNotice), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.boardOfferEditNotice)), findsOneWidget);
     expect(find.text(_l10n.boardChangeWarn), findsNothing);
     expect(find.text(_l10n.boardMatchesKept), findsNothing);
     expect(find.text('50,000'), findsOneWidget);

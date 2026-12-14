@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../components/ilchon_icon.dart';
 import '../components/ilchon_toast.dart';
 import '../theme/ilchon_theme.dart';
+import '../tokens/tokens.g.dart';
 
 /// Rounded surface container that copies its text to the clipboard when tapped.
 class CoconutCopyTextContainer extends StatefulWidget {
@@ -78,6 +79,7 @@ class _CoconutCopyTextContainerState extends State<CoconutCopyTextContainer> {
     final baseStyle = widget.textStyle ?? theme.text.body1Numeric;
 
     return Semantics(
+      container: true,
       button: true,
       label: widget.semanticLabel ?? widget.text,
       onTap: () => unawaited(_copy()),
@@ -103,6 +105,7 @@ class _CoconutCopyTextContainerState extends State<CoconutCopyTextContainer> {
             onTapDown: (_) => setState(() => _isPressing = true),
             onTapCancel: () => setState(() => _isPressing = false),
             child: Container(
+              constraints: const BoxConstraints(minHeight: IlchonSize.controlMd),
               width: double.infinity,
               padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               foregroundDecoration: _showFocus

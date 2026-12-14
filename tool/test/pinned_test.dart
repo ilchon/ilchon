@@ -185,15 +185,17 @@ void main() {
       ]);
       expect(res.exitCode, 0, reason: '${res.stderr}');
       expect(args, contains('--dart-define=ILCHON_VERSION=0.1.0'));
+      expect(args, contains('--dart-define=ILCHON_BUILD_NUMBER=42'));
       expect(args, contains('--dart-define=ILCHON_COMMIT=$sha'));
     });
 
-    test('preserves explicit ILCHON_VERSION and ILCHON_COMMIT without duplication', () async {
+    test('preserves explicit ILCHON_VERSION, ILCHON_BUILD_NUMBER, and ILCHON_COMMIT without duplication', () async {
       final root = setupDeployWorkspace(withGit: true);
       final (res, args) = await runDeploy(root, [
         'build',
         'web',
         '--dart-define=ILCHON_VERSION=9.9.9',
+        '--dart-define=ILCHON_BUILD_NUMBER=99',
         '--dart-define',
         'ILCHON_COMMIT=deadbee',
       ]);
@@ -201,17 +203,30 @@ void main() {
       expect(args.where((a) => a.startsWith('ILCHON_VERSION=') || a.startsWith('--dart-define=ILCHON_VERSION=')), [
         '--dart-define=ILCHON_VERSION=9.9.9',
       ]);
+      expect(
+        args.where((a) => a.startsWith('ILCHON_BUILD_NUMBER=') || a.startsWith('--dart-define=ILCHON_BUILD_NUMBER=')),
+        ['--dart-define=ILCHON_BUILD_NUMBER=99'],
+      );
       expect(args.where((a) => a.startsWith('ILCHON_COMMIT=') || a.startsWith('--dart-define=ILCHON_COMMIT=')), [
         'ILCHON_COMMIT=deadbee',
       ]);
     });
 
-    test('injects ILCHON_VERSION and omits ILCHON_COMMIT when git history is absent', () async {
+    test('injects ILCHON_VERSION and ILCHON_BUILD_NUMBER and omits ILCHON_COMMIT when git history is absent', () async {
       final root = setupDeployWorkspace(withGit: false);
       final (res, args) = await runDeploy(root, ['build', 'web', '--release']);
       expect(res.exitCode, 0, reason: '${res.stderr}');
       expect(args, contains('--dart-define=ILCHON_VERSION=0.1.0'));
+      expect(args, contains('--dart-define=ILCHON_BUILD_NUMBER=42'));
       expect(args.any((a) => a.contains('ILCHON_COMMIT')), isFalse);
+    });
+
+    test('does not inject ILCHON_BUILD_NUMBER from pubspec when caller overrides ILCHON_VERSION alone', () async {
+      final root = setupDeployWorkspace(withGit: true);
+      final (res, args) = await runDeploy(root, ['build', 'web', '--release', '--dart-define=ILCHON_VERSION=9.9.9']);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      expect(args, contains('--dart-define=ILCHON_VERSION=9.9.9'));
+      expect(args.any((a) => a.contains('ILCHON_BUILD_NUMBER')), isFalse);
     });
   });
 }

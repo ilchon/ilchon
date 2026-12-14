@@ -69,7 +69,7 @@ final class _RoomView extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (opening) ...[const IlchonSpinner(), const SizedBox(height: IlchonSpace.space12)],
-                          Text(
+                          IlchonText(
                             opening ? l10n.roomOpeningLoading : l10n.roomUnavailableBody,
                             style: theme.text.body2.copyWith(color: colors.text),
                             textAlign: TextAlign.center,
@@ -167,7 +167,7 @@ final class _Summary extends StatelessWidget {
               ),
               Text(terms(basis.offer), style: theme.text.body1Numeric.copyWith(color: colors.text)),
             ] else ...[
-              Text(l10n.roomNoBasisHint, style: theme.text.body3.copyWith(color: colors.textDim)),
+              IlchonText(l10n.roomNoBasisHint, style: theme.text.body3.copyWith(color: colors.textDim)),
               for (final (label, offer, offerId) in [
                 if (theirs != null) (l10n.roomSelectOfferTheirs, theirs, theirs.id),
                 if (mine != null) (l10n.roomSelectOfferMine, mine, null),
@@ -226,7 +226,7 @@ final class _Chat extends StatelessWidget {
                 const SizedBox(height: IlchonSpace.space16),
                 Text(l10n.roomEmptyTitle, style: theme.text.heading4.copyWith(color: colors.text)),
                 const SizedBox(height: IlchonSpace.space8),
-                Text(
+                IlchonText(
                   body,
                   textAlign: TextAlign.center,
                   style: theme.text.body2.copyWith(color: colors.textDim),
@@ -511,7 +511,7 @@ final class _FooterState extends State<_Footer> {
             const SizedBox(height: IlchonSpace.space8),
           ],
           if (_showDraftHint) ...[
-            Text(l10n.roomDraftHint, style: theme.text.caption.copyWith(color: colors.textDim)),
+            IlchonText(l10n.roomDraftHint, style: theme.text.caption.copyWith(color: colors.textDim)),
             const SizedBox(height: IlchonSpace.space4),
           ],
           Row(

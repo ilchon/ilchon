@@ -91,7 +91,7 @@ final class _ConnectView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (state is ConnectShowing || state is ConnectLinking) ...[
-                        Text(l10n.connectLead, style: theme.text.body1.copyWith(color: colors.textDim)),
+                        IlchonText(l10n.connectLead, style: theme.text.body1.copyWith(color: colors.textDim)),
                         const SizedBox(height: IlchonSpace.space16),
                         _StepsCard(
                           step1: state is ConnectShowing && !state.scanned ? _StepStatus.todo : _StepStatus.waiting,
@@ -269,7 +269,7 @@ final class _ShowingState extends State<_Showing> {
   }
 
   void _selectTab(_ConnectTab next) {
-    if (_tab == next || _leaving) return;
+    if (_tab == next || _leaving || _cameraPhase == _CameraPhase.submitted) return;
     setState(() {
       _tab = next;
       if (next == _ConnectTab.mine) {
@@ -357,7 +357,7 @@ final class _ShowingState extends State<_Showing> {
   }
 
   void _openPaste() {
-    if (_leaving) return;
+    if (_leaving || _cameraPhase == _CameraPhase.submitted) return;
     setState(() => _pasteOpen = true);
     _focusAndRevealPaste();
   }
@@ -386,7 +386,7 @@ final class _ShowingState extends State<_Showing> {
   }
 
   void _togglePaste({required bool keepOpen}) {
-    if (_leaving) return;
+    if (_leaving || _cameraPhase == _CameraPhase.submitted) return;
     if (_pasteOpen && !keepOpen) {
       setState(() => _pasteOpen = false);
       return;
@@ -419,7 +419,7 @@ final class _ShowingState extends State<_Showing> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        IlchonText(
           l10n.connectMineHint,
           textAlign: TextAlign.center,
           style: theme.text.body2.copyWith(color: colors.textDim),
@@ -442,13 +442,16 @@ final class _ShowingState extends State<_Showing> {
           ],
         ),
         const SizedBox(height: IlchonSpace.space16),
-        Center(
-          child: IlchonButton(
-            label: l10n.connectCopy,
-            variant: IlchonButtonVariant.secondary,
-            expand: false,
-            onPressed: _copy,
-          ),
+        CoconutCopyTextContainer(
+          text: l10n.connectCopy,
+          copyText: view.payload,
+          textAlign: TextAlign.center,
+          backgroundColor: colors.homeSurface,
+          borderRadius: IlchonRadius.md,
+          padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
+          textStyle: theme.text.body2.copyWith(color: colors.text, fontWeight: theme.typography.weightBold),
+          semanticLabel: l10n.connectCopy,
+          onCopy: (_) => _copy(),
         ),
       ],
     );
@@ -500,7 +503,7 @@ final class _ShowingState extends State<_Showing> {
         ],
         Semantics(
           liveRegion: true,
-          child: Text(
+          child: IlchonText(
             body,
             textAlign: TextAlign.center,
             style: theme.text.body2.copyWith(color: colors.textDim),
@@ -552,7 +555,7 @@ final class _ShowingState extends State<_Showing> {
                 children: [
                   Text(l10n.connectScanDone, style: theme.text.heading4.copyWith(color: colors.text)),
                   const SizedBox(height: IlchonSpace.space4),
-                  Text(l10n.connectScannedHint, style: theme.text.body2.copyWith(color: colors.text)),
+                  IlchonText(l10n.connectScannedHint, style: theme.text.body2.copyWith(color: colors.text)),
                 ],
               ),
             ),
@@ -580,7 +583,7 @@ final class _ShowingState extends State<_Showing> {
           child: const SizedBox(height: IlchonStroke.regular),
         ),
         const SizedBox(height: IlchonSpace.space16),
-        Text(l10n.connectNoCamera, style: theme.text.body3.copyWith(color: colors.textFaint)),
+        IlchonText(l10n.connectNoCamera, style: theme.text.body3.copyWith(color: colors.textFaint)),
         const SizedBox(height: IlchonSpace.space8),
         IlchonButton(
           label: l10n.connectJumpPaste,
@@ -602,9 +605,16 @@ final class _ShowingState extends State<_Showing> {
                   hintText: l10n.connectPastePlaceholder,
                   minLines: 3,
                   maxLines: 3,
+                  // Reserve enough bottom scroll padding for the helper text, submit button, and card margin.
+                  scrollPadding: const EdgeInsets.fromLTRB(
+                    IlchonSpace.space20,
+                    IlchonSpace.space20,
+                    IlchonSpace.space20,
+                    IlchonSize.controlLg + IlchonSpace.space40 * 3,
+                  ),
                 ),
                 const SizedBox(height: IlchonSpace.space4),
-                Text(l10n.connectPasteHelper, style: theme.text.body3.copyWith(color: colors.textDim)),
+                IlchonText(l10n.connectPasteHelper, style: theme.text.body3.copyWith(color: colors.textDim)),
                 const SizedBox(height: IlchonSpace.space12),
                 IlchonButton(label: l10n.connectPasteSubmit, onPressed: _submit),
               ],
@@ -732,7 +742,7 @@ final class _NamedDoneState extends State<_NamedDone> {
                 : null,
           ),
           const SizedBox(height: IlchonSpace.space4),
-          Text(l10n.connectNameHelper, style: theme.text.body3.copyWith(color: theme.colors.textDim)),
+          IlchonText(l10n.connectNameHelper, style: theme.text.body3.copyWith(color: theme.colors.textDim)),
           if (model.activeOffer != null) ...[
             const SizedBox(height: IlchonSpace.space16),
             _ShareOffer(contact: widget.contact, model: model),
@@ -788,7 +798,7 @@ final class _ShareOffer extends StatelessWidget {
               children: [
                 Text(l10n.connectShareOfferTitle, style: theme.text.heading4.copyWith(color: colors.text)),
                 const SizedBox(height: IlchonSpace.space4),
-                Text(l10n.connectShareOfferHelp, style: theme.text.body3.copyWith(color: colors.textDim)),
+                IlchonText(l10n.connectShareOfferHelp, style: theme.text.body3.copyWith(color: colors.textDim)),
                 const SizedBox(height: IlchonSpace.space4),
                 Text(summary, style: theme.text.body1Numeric.copyWith(color: colors.text)),
               ],
@@ -862,8 +872,7 @@ final class _StepRow extends StatelessWidget {
       ),
       _StepStatus.done => (l10n.connectStepDone, colors.success, colors.successSoft, colors.success, colors.success),
     };
-    return Semantics(
-      container: true,
+    return MergeSemantics(
       child: Row(
         children: [
           Container(
@@ -915,15 +924,21 @@ final class _CountdownRing extends StatelessWidget {
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final progress = (seconds / _periodSeconds).clamp(0.0, 1.0);
-    return SizedBox(
-      width: IlchonSpace.space40,
-      height: IlchonSpace.space40,
-      child: CustomPaint(
-        painter: _CountdownRingPainter(progress: progress, trackColor: colors.borderSubtle, activeColor: colors.accent),
-        child: Center(
-          child: Text(
-            '$seconds',
-            style: theme.text.body2Numeric.copyWith(fontWeight: theme.typography.weightBold, color: colors.text),
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: IlchonSpace.space40,
+        height: IlchonSpace.space40,
+        child: CustomPaint(
+          painter: _CountdownRingPainter(
+            progress: progress,
+            trackColor: colors.borderSubtle,
+            activeColor: colors.accent,
+          ),
+          child: Center(
+            child: Text(
+              '$seconds',
+              style: theme.text.body2Numeric.copyWith(fontWeight: theme.typography.weightBold, color: colors.text),
+            ),
           ),
         ),
       ),

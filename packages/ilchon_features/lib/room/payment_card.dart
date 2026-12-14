@@ -122,11 +122,11 @@ final class _PaymentCardState extends State<PaymentCard> {
                     ),
                   )
                 else
-                  Text(l10n.roomInvConfirmDeposit, style: theme.text.caption.copyWith(color: colors.textDim)),
+                  IlchonText(l10n.roomInvConfirmDeposit, style: theme.text.caption.copyWith(color: colors.textDim)),
                 const SizedBox(height: IlchonSpace.space4),
               ],
               if (onOpen == null && onCopy != null) const SizedBox(height: IlchonSpace.space12),
-              if (onOpen != null || onCopy != null)
+              if (onOpen != null || (onCopy != null && values != null && sats != null))
                 Wrap(
                   alignment: WrapAlignment.center,
                   spacing: IlchonSpace.space8,
@@ -139,33 +139,46 @@ final class _PaymentCardState extends State<PaymentCard> {
                         loading: _wallet == _WalletState.opening,
                         expand: !uncertain,
                       ),
-                    if (onCopy != null && values == null)
+                    if (onCopy != null && values != null && sats != null)
                       IlchonButton(
-                        label: l10n.roomCopy,
-                        onPressed: () => onCopy((request as LightningPaymentRequest).invoice.invoice),
+                        label: l10n.roomCopyLink,
+                        onPressed: () => onCopy(values.link),
                         variant: IlchonButtonVariant.text,
                         expand: !uncertain,
                       ),
-                    if (onCopy != null && values != null) ...[
-                      if (sats != null)
-                        IlchonButton(
-                          label: l10n.roomCopyLink,
-                          onPressed: () => onCopy(values.link),
-                          variant: IlchonButtonVariant.text,
-                          expand: !uncertain,
-                        ),
-                      IlchonButton(
-                        label: sats == null ? l10n.roomCopyAddress : l10n.roomCopyAddressOnly,
-                        onPressed: () => onCopy(values.address),
-                        variant: IlchonButtonVariant.text,
-                        expand: !uncertain,
-                      ),
-                    ],
                   ],
                 ),
+              if (onCopy != null && values == null) ...[
+                if (onOpen != null) const SizedBox(height: IlchonSpace.space8),
+                CoconutCopyTextContainer(
+                  text: l10n.roomCopy,
+                  suffixText: _shortCode((request as LightningPaymentRequest).invoice.invoice),
+                  copyText: request.invoice.invoice,
+                  backgroundColor: colors.surfaceMuted,
+                  borderRadius: IlchonRadius.md,
+                  padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
+                  textStyle: theme.text.body2.copyWith(color: colors.text, fontWeight: theme.typography.weightBold),
+                  semanticLabel: l10n.roomCopy,
+                  onCopy: onCopy,
+                ),
+              ],
+              if (onCopy != null && values != null) ...[
+                if (onOpen != null || sats != null) const SizedBox(height: IlchonSpace.space8),
+                CoconutCopyTextContainer(
+                  text: sats == null ? l10n.roomCopyAddress : l10n.roomCopyAddressOnly,
+                  suffixText: _shortCode(values.address),
+                  copyText: values.address,
+                  backgroundColor: colors.surfaceMuted,
+                  borderRadius: IlchonRadius.md,
+                  padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space16, vertical: IlchonSpace.space12),
+                  textStyle: theme.text.body2.copyWith(color: colors.text, fontWeight: theme.typography.weightBold),
+                  semanticLabel: sats == null ? l10n.roomCopyAddress : l10n.roomCopyAddressOnly,
+                  onCopy: onCopy,
+                ),
+              ],
               if (onOpen != null && onCopy != null && uncertain) ...[
                 const SizedBox(height: IlchonSpace.space4),
-                Text(switch ((onchain, sats)) {
+                IlchonText(switch ((onchain, sats)) {
                   (false, _) => l10n.roomInvOpenHint,
                   (true, null) => l10n.roomInvOpenHintOnchainNoAmount,
                   (true, _) => l10n.roomInvOpenHintOnchain,
@@ -208,6 +221,9 @@ final class _PaymentCardState extends State<PaymentCard> {
     }
     return issues;
   }
+
+  static String _shortCode(String value) =>
+      value.length <= 22 ? value : '${value.substring(0, 12)}...${value.substring(value.length - 8)}';
 
   String _expiryText(BuildContext context, IlchonLocalizations l10n, Invoice invoice) {
     final left = secondsLeft(invoice, widget.now);

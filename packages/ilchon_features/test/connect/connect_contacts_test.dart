@@ -276,7 +276,7 @@ void main() {
 
       await tester.tap(find.text(_l10n.connectTabScan));
       await tester.pump();
-      expect(find.text(_l10n.connectCameraRequest), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.connectCameraRequest)), findsOneWidget);
       expect(find.byKey(_cameraPreview), findsOneWidget);
       expect(find.byWidgetPredicate((w) => w is AspectRatio && w.aspectRatio == 1), findsOneWidget);
       expect(camera.attempts, isEmpty);
@@ -284,7 +284,7 @@ void main() {
       camera.attachPreview();
       camera.attempts.single.started.complete(QrCameraStart.scanning);
       await tester.pump();
-      expect(find.text(_l10n.connectScanHint), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.connectScanHint)), findsOneWidget);
       expect(find.byKey(_cameraPreview), findsOneWidget);
 
       await tester.tap(find.text(_l10n.connectCameraStop));
@@ -301,7 +301,7 @@ void main() {
       final first = await _startCamera(tester, camera);
       first.started.complete(QrCameraStart.denied);
       await tester.pump();
-      expect(find.text(_l10n.connectCameraSettings), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.connectCameraSettings)), findsOneWidget);
       expect(find.byKey(_cameraPreview), findsNothing);
 
       final retry = await _startCamera(tester, camera, label: _l10n.connectRetry);
@@ -330,7 +330,7 @@ void main() {
         final attempt = await _startCamera(tester, camera);
         attempt.started.complete(state);
         await tester.pump();
-        expect(find.text(message), findsOneWidget);
+        expect(find.text(keepKoreanWords(message)), findsOneWidget);
         expect(find.text(_l10n.connectJumpPaste), findsOneWidget);
         expect(find.text(_l10n.connectRetry), canRetry ? findsOneWidget : findsNothing);
         expect(find.byKey(_cameraPreview), findsNothing);
@@ -349,7 +349,7 @@ void main() {
       final retry = await _startCamera(tester, camera, label: _l10n.connectRetry);
       retry.started.complete(QrCameraStart.scanning);
       await tester.pump();
-      expect(find.text(_l10n.connectScanHint), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.connectScanHint)), findsOneWidget);
 
       retry.scan('ilchon:theirs');
       expect(core.calls, ['start', 'scan:ilchon:theirs:camera']);
@@ -484,7 +484,7 @@ void main() {
       first.scan('ilchon:late');
       second.started.complete(QrCameraStart.scanning);
       await tester.pump();
-      expect(find.text(_l10n.connectScanHint), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.connectScanHint)), findsOneWidget);
       expect(core.calls, ['start']);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -685,10 +685,10 @@ void main() {
       );
       await tester.pump();
       expect(find.text(_l10n.connectScanDone), findsOneWidget);
-      expect(find.text(_l10n.connectScannedHint), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.connectScannedHint)), findsOneWidget);
       expect(find.byType(QrView), findsOneWidget);
       expect(find.text(_l10n.connectCopy), findsOneWidget);
-      expect(find.text(_l10n.connectLead), findsOneWidget);
+      expect(find.text(keepKoreanWords(_l10n.connectLead)), findsOneWidget);
       await _unmount(tester);
     });
 
@@ -737,10 +737,10 @@ void main() {
       );
       core.connectStream.push(ConnectDone(_contact(_bo, 'Bo')));
       await tester.pump();
-      expect(find.text(_l10n.connectLead), findsNothing);
+      expect(find.text(keepKoreanWords(_l10n.connectLead)), findsNothing);
       core.connectStream.push(ConnectFailed(ConnectFailure.expired));
       await tester.pump();
-      expect(find.text(_l10n.connectLead), findsNothing);
+      expect(find.text(keepKoreanWords(_l10n.connectLead)), findsNothing);
       await _unmount(tester);
     });
 

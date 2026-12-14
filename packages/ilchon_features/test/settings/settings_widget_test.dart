@@ -208,27 +208,49 @@ Future<void> _typePin(WidgetTester tester, String pin) async {
 }
 
 void main() {
-  testWidgets('a wrong PIN shows its message and no words', (tester) async {
+  testWidgets('a wrong PIN shows its message, shakes boxes, and shows no words', (tester) async {
     final core = _FakeCore();
     await _host(tester, core, WordsSheet(dispatch: (_) {}));
     expect(find.byType(EditableText), findsNothing);
+    final box = find.byKey(const ValueKey('ilchon-pin-box-0'));
+    final before = tester.getTopLeft(box);
     await _typePin(tester, '111111');
     expect(find.text(_l10n.lockErrWrongPin), findsOneWidget);
+    expect(tester.widget<IlchonPinPad>(find.byType(IlchonPinPad)).errorEpoch, 1);
+    expect(tester.getTopLeft(box), before);
     expect(find.text('word1'), findsNothing);
 
     core.openFailure = IlchonFailure.pinWait;
     await _typePin(tester, '111111');
     expect(find.text(_l10n.settingsWordsPinWait), findsOneWidget);
+    expect(tester.widget<IlchonPinPad>(find.byType(IlchonPinPad)).errorEpoch, 2);
   });
 
-  testWidgets('the right PIN shows 12 numbered words and leaving closes the view', (tester) async {
+  testWidgets('the right PIN shows 12 numbered words with copy container and leaving closes the view', (tester) async {
     final core = _FakeCore()..openFailure = null;
-    await _host(tester, core, WordsSheet(dispatch: (_) {}));
+    final copied = <String>[];
+    await _host(
+      tester,
+      core,
+      WordsSheet(
+        dispatch: (_) {},
+        copy: (text) async {
+          copied.add(text);
+          return true;
+        },
+      ),
+    );
     await _typePin(tester, '482915');
     expect(find.text('word12'), findsOneWidget);
     expect(find.byType(IlchonPinPad), findsNothing);
     expect(find.text('12'), findsOneWidget);
     expect(find.text(_l10n.settingsWordsSheetWarn), findsOneWidget);
+    expect(find.byType(CoconutCopyTextContainer), findsOneWidget);
+    await tester.ensureVisible(find.text(_l10n.lockWordsCopy));
+    await tester.tap(find.text(_l10n.lockWordsCopy));
+    await tester.pumpAndSettle();
+    expect(copied.single, List.generate(12, (i) => 'word${i + 1}').join(' '));
+    expect(find.text(_l10n.lockWordsCopied), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     expect(core.closeCalls, 1);
@@ -256,7 +278,7 @@ void main() {
     await _host(tester, core, ResetDialog(dispatch: events.add));
     await tester.tap(find.text(_l10n.settingsResetConfirm));
     await tester.pumpAndSettle();
-    expect(find.text(_l10n.settingsResetFailedTabs), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.settingsResetFailedTabs)), findsOneWidget);
     expect(events, isEmpty);
   });
 
@@ -294,6 +316,27 @@ void main() {
     expect(find.text(npub), findsNothing);
   });
 
+  testWidgets('key group semantics stay a non-button group separate from copy and reveal buttons', (tester) async {
+    final handle = tester.ensureSemantics();
+    try {
+      const npub = 'npub1abcdefghijklmnopqrstuvwxyz0123456789';
+      final core = _FakeCore()..meStream.set(const MeView(pubkey: PeerId('aa'), npub: npub));
+      await _host(tester, core, SettingsTab(dispatch: (_) {}, copy: (_) async => true));
+      await tester.scrollUntilVisible(find.text(_l10n.settingsNpub), 200);
+      await tester.pumpAndSettle();
+
+      final keyGroup = find.ancestor(of: find.text(_l10n.settingsNpub), matching: find.byType(IlchonButtonGroup));
+      final groupSemantics = tester.getSemantics(keyGroup);
+      expect(groupSemantics.flagsCollection.isButton, isFalse);
+      expect(groupSemantics.label, contains(_l10n.settingsNpub));
+      expect(groupSemantics.label, contains(_l10n.settingsRelayStatusConnected));
+      expect(groupSemantics.label, isNot(contains(_l10n.settingsRevealKey)));
+      expect(tester.getSemantics(find.bySemanticsLabel(_l10n.settingsRevealKey)).flagsCollection.isButton, isTrue);
+    } finally {
+      handle.dispose();
+    }
+  });
+
   testWidgets('a build without a version shows only the app name', (tester) async {
     final core = _FakeCore();
     await _host(tester, core, SettingsTab(dispatch: (_) {}, copy: (_) async => true));
@@ -304,26 +347,35 @@ void main() {
     expect(find.textContaining('dev'), findsNothing);
   });
 
-  test('formatAppVersion handles version, commit, unknown, and duplicate commits', () {
+  test('formatAppVersion handles version, buildNumber, commit, unknown, and duplicate commits', () {
     expect(formatAppVersion(version: '0.1.0', commit: 'ba32e4d'), '0.1.0 (ba32e4d)');
+    expect(formatAppVersion(version: '0.2.0', buildNumber: '1', commit: 'ba32e4d'), '0.2.0+1 (ba32e4d)');
+    expect(formatAppVersion(version: '0.2.0+1', buildNumber: '9', commit: 'ba32e4d'), '0.2.0+1 (ba32e4d)');
+    expect(formatAppVersion(version: '0.2.0', buildNumber: '1'), '0.2.0+1');
     expect(formatAppVersion(version: '0.1.0'), '0.1.0');
     expect(formatAppVersion(version: '0.1.0', commit: 'unknown'), '0.1.0');
     expect(formatAppVersion(version: 'dev', commit: 'ba32e4d'), 'ba32e4d');
-    expect(formatAppVersion(version: 'dev', commit: ''), isNull);
+    expect(formatAppVersion(version: 'dev', buildNumber: '1', commit: ''), isNull);
     expect(formatAppVersion(version: ' ', commit: 'unknown'), isNull);
     expect(formatAppVersion(version: ' 0.1.0 (ba32e4d) ', commit: 'ba32e4d'), '0.1.0 (ba32e4d)');
   });
 
-  testWidgets('a build with a version and commit shows both in the about card', (tester) async {
+  testWidgets('a build with a version, build number, and commit shows all in the about card', (tester) async {
     await _host(
       tester,
       _FakeCore(),
-      SettingsTab(dispatch: (_) {}, copy: (_) async => true, appVersion: '0.1.0', appCommit: 'ba32e4d'),
+      SettingsTab(
+        dispatch: (_) {},
+        copy: (_) async => true,
+        appVersion: '0.2.0',
+        appBuildNumber: '1',
+        appCommit: 'ba32e4d',
+      ),
     );
     await tester.scrollUntilVisible(find.text(_l10n.settingsReset), 300);
     await tester.pumpAndSettle();
 
-    expect(find.text('${_l10n.lockAppName} · ${_l10n.settingsSupportVersion('0.1.0 (ba32e4d)')}'), findsOneWidget);
+    expect(find.text('${_l10n.lockAppName} · ${_l10n.settingsSupportVersion('0.2.0+1 (ba32e4d)')}'), findsOneWidget);
   });
 
   testWidgets('a build without a known commit shows only the version', (tester) async {
@@ -470,7 +522,7 @@ void main() {
 
     expect(find.text(_l10n.settingsBackupTitle), findsOneWidget);
     expect(find.text(_l10n.settingsBackupVerifiedTitle), findsOneWidget);
-    expect(find.text(_l10n.settingsBackupRelayCount(4, 3)), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.settingsBackupRelayCount(4, 3))), findsOneWidget);
 
     core.verifyOutcome = const Ok(
       BackupStatusView(
@@ -485,7 +537,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(core.verifyCalls, 1);
     expect(find.text(_l10n.settingsBackupPartialTitle), findsOneWidget);
-    expect(find.text(_l10n.settingsBackupRelayCount(4, 1)), findsWidgets);
+    expect(find.text(keepKoreanWords(_l10n.settingsBackupRelayCount(4, 1))), findsOneWidget);
+    expect(find.text(_l10n.settingsBackupRelayCount(4, 1)), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text(_l10n.settingsBackupExportFile), 300);
     await tester.tap(find.text(_l10n.settingsBackupExportFile));

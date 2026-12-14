@@ -25,6 +25,7 @@ export 'src/components/ilchon_segmented_control.dart';
 export 'src/components/ilchon_shrink_button.dart';
 export 'src/components/ilchon_spinner.dart';
 export 'src/components/ilchon_tab_bar.dart';
+export 'src/components/ilchon_text.dart';
 export 'src/components/ilchon_text_field.dart';
 export 'src/components/ilchon_toast.dart';
 export 'src/components/ilchon_toggle.dart';

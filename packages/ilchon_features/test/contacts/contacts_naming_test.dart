@@ -199,7 +199,7 @@ void main() {
 
     expect(find.text(_l10n.contactsIntro), findsNothing);
     expect(find.text('일촌 추가'), findsOneWidget);
-    expect(find.text(_l10n.contactsEmptyBody), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.contactsEmptyBody)), findsOneWidget);
     expect(find.text(_l10n.contactsEmptyTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _unmount(tester);
@@ -292,7 +292,7 @@ void main() {
       screen: (d) => ContactSheet(dispatch: d),
     );
     final toggle = find.byType(IlchonToggle);
-    expect(find.text(_l10n.contactsNameHelper), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.contactsNameHelper)), findsOneWidget);
     expect(tester.widget<IlchonToggle>(toggle).value, isFalse);
     await tester.tap(toggle);
     await tester.pumpAndSettle();

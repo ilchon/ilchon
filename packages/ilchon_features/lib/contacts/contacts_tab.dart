@@ -247,7 +247,7 @@ final class _Empty extends StatelessWidget {
               style: theme.text.heading3.copyWith(color: colors.text),
             ),
             const SizedBox(height: IlchonSpace.space8),
-            Text(
+            IlchonText(
               l10n.contactsEmptyBody,
               textAlign: TextAlign.center,
               style: theme.text.body1.copyWith(color: colors.textDim),

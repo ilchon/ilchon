@@ -20,19 +20,27 @@ import 'view_stream_builder.dart';
 /// The app version shown under about; set with `--dart-define=ILCHON_VERSION=...`.
 const String _appVersion = String.fromEnvironment('ILCHON_VERSION', defaultValue: 'dev');
 
+/// The numeric build number shown after [_appVersion]; set with `--dart-define=ILCHON_BUILD_NUMBER=...`.
+const String _appBuildNumber = String.fromEnvironment('ILCHON_BUILD_NUMBER');
+
 /// The short commit hash shown next to [_appVersion]; set with `--dart-define=ILCHON_COMMIT=...`.
 const String _appCommit = String.fromEnvironment('ILCHON_COMMIT');
 
-/// Formats [version] and [commit] as shown under about, or returns null when neither is a release label.
-String? formatAppVersion({required String version, String commit = ''}) {
+/// Formats [version], [buildNumber], and [commit] as shown under about, or returns null when no release label exists.
+String? formatAppVersion({required String version, String buildNumber = '', String commit = ''}) {
   final trimmedVersion = version.trim();
+  final trimmedBuild = buildNumber.trim();
   final trimmedCommit = commit.trim();
   final hasVersion = trimmedVersion.isNotEmpty && trimmedVersion != 'dev';
+  final hasBuild = trimmedBuild.isNotEmpty;
   final hasCommit = trimmedCommit.isNotEmpty && trimmedCommit != 'unknown';
+  final baseVersion = hasVersion
+      ? (hasBuild && !trimmedVersion.contains('+') ? '$trimmedVersion+$trimmedBuild' : trimmedVersion)
+      : '';
   if (hasVersion && hasCommit) {
-    return trimmedVersion.contains('($trimmedCommit)') ? trimmedVersion : '$trimmedVersion ($trimmedCommit)';
+    return baseVersion.contains('($trimmedCommit)') ? baseVersion : '$baseVersion ($trimmedCommit)';
   }
-  if (hasVersion) return trimmedVersion;
+  if (hasVersion) return baseVersion;
   if (hasCommit) return trimmedCommit;
   return null;
 }
@@ -45,6 +53,7 @@ final class SettingsTab extends StatelessWidget {
     this.copy = copyToClipboard,
     this.onBack,
     this.appVersion = _appVersion,
+    this.appBuildNumber = _appBuildNumber,
     this.appCommit = _appCommit,
   });
 
@@ -57,6 +66,9 @@ final class SettingsTab extends StatelessWidget {
   /// The app version label shown under about, defaulting to `ILCHON_VERSION`.
   final String appVersion;
 
+  /// The build number appended after [appVersion], defaulting to `ILCHON_BUILD_NUMBER`.
+  final String appBuildNumber;
+
   /// The short commit hash shown under about, defaulting to `ILCHON_COMMIT`.
   final String appCommit;
 
@@ -67,7 +79,7 @@ final class SettingsTab extends StatelessWidget {
       child: _SettingsView(
         dispatch: dispatch,
         onBack: onBack,
-        versionLabel: formatAppVersion(version: appVersion, commit: appCommit),
+        versionLabel: formatAppVersion(version: appVersion, buildNumber: appBuildNumber, commit: appCommit),
       ),
     );
   }
@@ -261,7 +273,10 @@ final class _SettingsView extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: IlchonSpace.space8),
-                            Text(l10n.settingsRelockHelp, style: theme.text.body2.copyWith(color: colors.textDim)),
+                            IlchonText(
+                              l10n.settingsRelockHelp,
+                              style: theme.text.body2.copyWith(color: colors.textDim),
+                            ),
                           ],
                         ),
                       ),
@@ -305,7 +320,10 @@ final class _SettingsView extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(l10n.settingsSupportBody, style: theme.text.body2.copyWith(color: colors.textDim)),
+                            IlchonText(
+                              l10n.settingsSupportBody,
+                              style: theme.text.body2.copyWith(color: colors.textDim),
+                            ),
                             const SizedBox(height: IlchonSpace.space12),
                             IlchonButton(
                               label: l10n.settingsSupportCopy,
@@ -457,7 +475,7 @@ final class _BackupStatusCard extends StatelessWidget {
     final colors = theme.colors;
     final (iconKind, iconColor, title, body) = switch (status.health) {
       BackupHealth.verified => (
-        IlchonIconKind.check,
+        IlchonIconKind.shieldCheck,
         colors.success,
         l10n.settingsBackupVerifiedTitle,
         l10n.settingsBackupRelayCount(status.totalRelays, status.verifiedRelays),
@@ -527,7 +545,7 @@ final class _BackupStatusCard extends StatelessWidget {
           const SizedBox(height: IlchonSpace.space8),
           Text(title, style: theme.text.body1.copyWith(color: colors.text)),
           const SizedBox(height: IlchonSpace.space4),
-          Text(body, style: theme.text.body2.copyWith(color: colors.textDim)),
+          IlchonText(body, style: theme.text.body2.copyWith(color: colors.textDim)),
           if (checkedLabel != null) ...[
             const SizedBox(height: IlchonSpace.space4),
             Text(checkedLabel, style: theme.text.body3.copyWith(color: colors.textDim)),
