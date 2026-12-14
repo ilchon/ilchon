@@ -6,6 +6,7 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/room/done_sheet.dart';
+import 'package:ilchon_features/room/payment_card.dart';
 import 'package:ilchon_features/room/receive_sheet.dart';
 import 'package:ilchon_features/room/room_screen.dart';
 import 'package:ilchon_features/room/room_view_models.dart' show DoneStage, doneProgressOf, roomChatMax;
@@ -626,6 +627,24 @@ void main() {
     expect(launched, hasLength(1));
     expect(launched.single, isA<OnchainPaymentRequest>());
     expect(walletLinkOf(launched.single), link);
+  });
+
+  testWidgets('PaymentCard keeps container group semantics separate from nested copy container button', (tester) async {
+    final handle = tester.ensureSemantics();
+    const link = 'bitcoin:$_address?amount=0.001';
+    final core = _FakeCore(
+      [_chat('1', link)],
+      basis: (offer: _offer(), mySide: Side.sell, paymentAvailable: true),
+      paymentCard: (lineId: '1', part: 0),
+    );
+    await _host(tester, core, RoomScreen(dispatch: (_) {}, openLink: (_) async => true, copy: (_) async => true));
+
+    final cardSemantics = tester.getSemantics(find.byType(PaymentCard));
+    expect(cardSemantics.flagsCollection.isButton, isFalse);
+    expect(cardSemantics.label, startsWith(_l10n.roomOnchainLabel));
+    final copySemantics = tester.getSemantics(find.bySemanticsLabel(_l10n.roomCopyAddressOnly));
+    expect(copySemantics.flagsCollection.isButton, isTrue);
+    handle.dispose();
   });
 
   testWidgets('only the active received card can open a wallet and uses the selected offer for its warning', (

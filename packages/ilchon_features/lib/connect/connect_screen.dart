@@ -605,6 +605,12 @@ final class _ShowingState extends State<_Showing> {
                   hintText: l10n.connectPastePlaceholder,
                   minLines: 3,
                   maxLines: 3,
+                  scrollPadding: const EdgeInsets.fromLTRB(
+                    IlchonSpace.space20,
+                    IlchonSpace.space20,
+                    IlchonSpace.space20,
+                    IlchonSize.controlLg + IlchonSpace.space40 * 3,
+                  ),
                 ),
                 const SizedBox(height: IlchonSpace.space4),
                 IlchonText(l10n.connectPasteHelper, style: theme.text.body3.copyWith(color: colors.textDim)),

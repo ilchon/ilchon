@@ -79,6 +79,7 @@ class _CoconutCopyTextContainerState extends State<CoconutCopyTextContainer> {
     final baseStyle = widget.textStyle ?? theme.text.body1Numeric;
 
     return Semantics(
+      container: true,
       button: true,
       label: widget.semanticLabel ?? widget.text,
       onTap: () => unawaited(_copy()),

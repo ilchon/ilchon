@@ -282,6 +282,36 @@ void main() {
       expect(clipboardText, 'lnbc100n1...');
       expect(find.text('복사했어요'), findsOneWidget);
     });
+
+    testWidgets('CoconutCopyTextContainer keeps its button semantics separate from enclosing group containers', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      const groupKey = ValueKey('card-group');
+      await tester.pumpWidget(
+        _themed(
+          Center(
+            child: Semantics(
+              key: groupKey,
+              container: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('헤더'),
+                  CoconutCopyTextContainer(text: '복사', onCopy: (_) {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final groupNode = tester.getSemantics(find.byKey(groupKey));
+      expect(groupNode.flagsCollection.isButton, isFalse);
+      final copyNode = tester.getSemantics(find.bySemanticsLabel('복사'));
+      expect(copyNode.flagsCollection.isButton, isTrue);
+      handle.dispose();
+    });
   });
 
   group('Coconut overlays and banners', () {

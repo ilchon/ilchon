@@ -41,6 +41,7 @@ final class IlchonTextField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.textInputAction,
+    this.scrollPadding = const EdgeInsets.all(IlchonSpace.space20),
     this.clearLabel = '지우기',
   });
 
@@ -58,6 +59,7 @@ final class IlchonTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextInputAction? textInputAction;
+  final EdgeInsets scrollPadding;
 
   /// Accessible name of the clear button shown in text and number fields that have a [controller] and content.
   final String clearLabel;
@@ -122,6 +124,7 @@ final class IlchonTextField extends StatelessWidget {
         _ => TextInputType.text,
       },
       textInputAction: textInputAction ?? (isMultiline ? TextInputAction.newline : TextInputAction.done),
+      scrollPadding: scrollPadding,
       inputFormatters: [
         if (isPin) FilteringTextInputFormatter.digitsOnly,
         if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),

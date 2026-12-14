@@ -115,6 +115,7 @@ final class _UxFakeCore implements IlchonCore, ContactBackupControl {
   );
 
   int startConnectCalls = 0;
+  final List<(String, ScanVia)> submittedScans = [];
 
   @override
   ViewStream<int> get openRelays => openRelaysStream;
@@ -183,7 +184,10 @@ final class _UxFakeCore implements IlchonCore, ContactBackupControl {
   Future<Result<void, CoreFailure>> openTrade(PeerId peer, {String? offerId}) async => const Ok(null);
 
   @override
-  Future<Result<void, IlchonFailure>> submitScan(String text, {ScanVia via = ScanVia.camera}) async => const Ok(null);
+  Future<Result<void, IlchonFailure>> submitScan(String text, {ScanVia via = ScanVia.camera}) async {
+    submittedScans.add((text, via));
+    return const Ok(null);
+  }
 
   @override
   Future<Result<void, IlchonFailure>> openSecretView({required String pin}) async {
@@ -553,6 +557,37 @@ void main() {
       await tester.tap(find.text(_l10n.connectTabMine));
       await tester.pump();
       expect(find.text(keepKoreanWords(_l10n.connectPreparing)), findsOneWidget);
+    });
+
+    testWidgets('ConnectScreen keeps paste submit button inside viewport after entering code at 390x844 and 320x568', (
+      tester,
+    ) async {
+      for (final viewport in [const Size(390, 844), const Size(320, 568)]) {
+        final core = _UxFakeCore();
+        final sampleCode = 'ilchon:${'a' * 250}';
+        await _pumpApp(
+          tester,
+          size: viewport,
+          textScaler: const TextScaler.linear(1.0),
+          brightness: Brightness.light,
+          core: core,
+          child: ConnectScreen(dispatch: (_) {}),
+        );
+        await tester.tap(find.text(_l10n.connectJumpPaste));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(EditableText), sampleCode);
+        await tester.pumpAndSettle();
+
+        final submit = find.widgetWithText(IlchonButton, _l10n.connectPasteSubmit);
+        expect(submit, findsOneWidget);
+        expect(tester.getBottomRight(submit).dy, lessThanOrEqualTo(viewport.height));
+
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(core.submittedScans, [(sampleCode, ScanVia.paste)]);
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets('UnlockScreen and WordsSheet shake boxes horizontally on wrong PIN', (tester) async {
