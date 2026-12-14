@@ -949,6 +949,12 @@ const _cssPrefixes = {
 };
 
 const _known = {
+  'color/danger': ('#db3937', '#da415c'),
+  'color/danger-text': ('#b42b29', '#bf285f'),
+  'color/danger-soft': ('#db393721', '#da415c26'),
+  'color/danger-pressed': ('#db393780', '#da415c80'),
+  'color/pressed-overlay': ('#1413180f', '#1413181f'),
+  'color/segmented/selected': ('#1c1c1c', '#303030'),
   'color/avatar/0': ('#a364d9', '#8753b4'),
   'color/avatar/1': ('#fa9c5a', '#9b6138'),
   'color/avatar/2': ('#fecc2f', '#896e19'),

@@ -113,6 +113,41 @@ dependencies:
       });
       expect(violations.where((v) => v.rule == 'rule h'), isEmpty);
     });
+
+    test('exempts vendored coconut files from rule h while still enforcing forbidden-lib and nav rules', () async {
+      final violations = await violationsAfter({
+        '$design/coconut/sample.dart': '''
+import 'package:material_ui/material_ui.dart';
+
+final color = const Color(0xff123456);
+final pad = const EdgeInsets.all(8);
+final radius = BorderRadius.circular(12);
+final duration = const Duration(milliseconds: 100);
+final curve = Curves.easeInOut;
+''',
+        '$design/coconut/bad_io.dart': "import 'dart:io';\nFile? f;\n",
+        '$design/coconut/bad_nav.dart': '''
+import 'package:flutter/material.dart' as flutter;
+
+void run(flutter.BuildContext context, flutter.Widget child) {
+  flutter.Navigator.of(context).pop();
+  flutter.showDialog<void>(context: context, builder: (_) => child);
+  flutter.PopScope(canPop: false, child: child);
+}
+''',
+      }, resolve: true);
+
+      expect(violations.where((v) => v.rule == 'rule h' && v.path.startsWith('$design/coconut/')), isEmpty);
+      expect(violations.where((v) => v.path == '$design/coconut/bad_io.dart' && v.rule == 'forbidden-lib'), isNotEmpty);
+      expect(
+        violations.where((v) => v.path == '$design/coconut/bad_nav.dart' && v.rule == 'arch:nav-imperative'),
+        hasLength(2),
+      );
+      expect(
+        violations.where((v) => v.path == '$design/coconut/bad_nav.dart' && v.rule == 'arch:nav-popscope'),
+        hasLength(1),
+      );
+    });
   });
 
   group('banned names', () {

@@ -1,5 +1,15 @@
 library;
 
+export 'src/coconut/animation/coconut_animations.dart';
+export 'src/coconut/bubble_clipper.dart';
+export 'src/coconut/coconut_bottom_action_bar.dart';
+export 'src/coconut/coconut_copy_text_container.dart';
+export 'src/coconut/coconut_popup.dart';
+export 'src/coconut/coconut_shrink_animation_button.dart';
+export 'src/coconut/coconut_toast_banner.dart';
+export 'src/coconut/coconut_tooltip.dart';
+export 'src/coconut/coconut_underlined_button.dart';
+export 'src/coconut/korean_line_break.dart';
 export 'src/components/ilchon_app_bar.dart';
 export 'src/components/ilchon_button.dart';
 export 'src/components/ilchon_button_group.dart';

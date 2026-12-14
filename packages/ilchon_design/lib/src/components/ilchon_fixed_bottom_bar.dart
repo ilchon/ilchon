@@ -14,6 +14,7 @@ final class IlchonFixedBottomBar extends StatelessWidget {
     this.backgroundColor,
     this.showGradient = true,
     this.padding,
+    this.isVisibleAboveKeyboard = false,
   });
 
   final Widget child;
@@ -21,31 +22,40 @@ final class IlchonFixedBottomBar extends StatelessWidget {
   final Color? backgroundColor;
   final bool showGradient;
   final EdgeInsetsGeometry? padding;
+  final bool isVisibleAboveKeyboard;
+
+  static const double _zero = 0;
 
   @override
   Widget build(BuildContext context) {
     final background = backgroundColor ?? IlchonTheme.of(context).colors.bg;
+    final keyboardInset = isVisibleAboveKeyboard ? MediaQuery.viewInsetsOf(context).bottom : _zero;
     return DecoratedBox(
       decoration: showGradient
           ? BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [background.withValues(alpha: 0), background],
+                stops: const [0.0, 0.45, 1.0],
+                colors: [background.withValues(alpha: 0), background.withValues(alpha: 0.92), background],
               ),
             )
           : BoxDecoration(color: background),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: padding ?? const EdgeInsets.symmetric(horizontal: IlchonSpace.page, vertical: IlchonSpace.space16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (subWidget case final subWidget?) ...[subWidget, const SizedBox(height: IlchonSpace.space12)],
-              child,
-            ],
+      child: Padding(
+        padding: EdgeInsets.only(bottom: keyboardInset),
+        child: SafeArea(
+          top: false,
+          bottom: keyboardInset <= _zero,
+          child: Padding(
+            padding: padding ?? const EdgeInsets.symmetric(horizontal: IlchonSpace.page, vertical: IlchonSpace.space16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (subWidget case final subWidget?) ...[subWidget, const SizedBox(height: IlchonSpace.space12)],
+                child,
+              ],
+            ),
           ),
         ),
       ),

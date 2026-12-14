@@ -6,7 +6,14 @@ void main() {
   group('generated design tokens', () {
     test('representative color, space, motion, and typography values', () {
       expect(IlchonColors.text, const Color(0xFF141318));
+      expect(IlchonColors.primary, const Color(0xFFDEFF58));
       expect(IlchonColors.primaryPressed, const Color(0x80DEFF58));
+      expect(IlchonColors.danger, const Color(0xFFDA415C));
+      expect(IlchonColors.dangerText, const Color(0xFFBF285F));
+      expect(IlchonColors.segmentedSelected, const Color(0xFF303030));
+      expect(IlchonColors.darkDangerPressed, const Color(0x80DA415C));
+      expect(IlchonColors.darkDivider, const Color(0xFF303030));
+      expect(IlchonSize.keypadRow, 62);
       expect(IlchonSpace.space16, 16);
       expect(IlchonMotion.durationBase, const Duration(milliseconds: 200));
       expect(IlchonMotion.easingOut, const Cubic(0.215, 0.61, 0.355, 1));

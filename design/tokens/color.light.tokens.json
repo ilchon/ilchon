@@ -66,15 +66,15 @@
     },
     "danger": {
       "$type": "color",
-      "$value": "{palette.danger.base}"
+      "$value": "{palette.hot-pink}"
     },
     "danger-text": {
       "$type": "color",
-      "$value": "{palette.danger-text.base}"
+      "$value": "{palette.danger-light-text}"
     },
     "danger-soft": {
       "$type": "color",
-      "$value": "{palette.danger-soft.base}"
+      "$value": "{palette.hot-pink-soft}"
     },
     "on-danger": {
       "$type": "color",
@@ -82,7 +82,7 @@
     },
     "danger-pressed": {
       "$type": "color",
-      "$value": "{palette.danger-pressed.base}"
+      "$value": "{palette.hot-pink-pressed}"
     },
     "success": {
       "$type": "color",
@@ -118,7 +118,7 @@
     },
     "pressed-overlay": {
       "$type": "color",
-      "$value": "{palette.pressed-overlay.base}"
+      "$value": "{palette.pressed-overlay-light}"
     },
     "backdrop": {
       "$type": "color",
@@ -135,7 +135,7 @@
       },
       "selected": {
         "$type": "color",
-        "$value": "{palette.gray.900}"
+        "$value": "{palette.gray.800}"
       },
       "selected-text": {
         "$type": "color",
@@ -280,11 +280,11 @@
     },
     "divider": {
       "$type": "color",
-      "$value": "{palette.divider-light}"
+      "$value": "{palette.gray.200}"
     },
     "sheet-handle": {
       "$type": "color",
-      "$value": "{palette.gray.350}"
+      "$value": "{palette.gray.600}"
     },
     "primary-solid-pressed": {
       "$type": "color",
@@ -329,7 +329,7 @@
       },
       "border": {
         "$type": "color",
-        "$value": "{palette.gray.800}"
+        "$value": "{palette.gray.700}"
       },
       "border-subtle": {
         "$type": "color",
@@ -341,7 +341,7 @@
       },
       "divider": {
         "$type": "color",
-        "$value": "{palette.divider-dark}"
+        "$value": "{palette.gray.800}"
       },
       "sheet-handle": {
         "$type": "color",
@@ -409,7 +409,7 @@
       },
       "danger-pressed": {
         "$type": "color",
-        "$value": "{palette.danger-pressed.base}"
+        "$value": "{palette.hot-pink-pressed}"
       },
       "success": {
         "$type": "color",

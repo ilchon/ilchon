@@ -32,7 +32,7 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(color: colors.segmentedBg, borderRadius: BorderRadius.circular(IlchonRadius.md)),
       child: Padding(
-        padding: const EdgeInsets.all(IlchonSpace.space4),
+        padding: const EdgeInsets.all(IlchonSpace.space2),
         child: Stack(
           children: [
             if (count > 0 && selectedIndex >= 0)
@@ -47,7 +47,7 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: colors.segmentedSelected,
-                        borderRadius: BorderRadius.circular(IlchonRadius.sm),
+                        borderRadius: BorderRadius.circular(IlchonRadius.badge),
                       ),
                     ),
                   ),
@@ -59,6 +59,7 @@ final class IlchonSegmentedControl<T> extends StatelessWidget {
                   Expanded(
                     child: Semantics(
                       button: true,
+                      inMutuallyExclusiveGroup: true,
                       selected: segment.value == selected,
                       label: segment.label,
                       onTap: () => onChanged(segment.value),

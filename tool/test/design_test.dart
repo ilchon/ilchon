@@ -38,11 +38,17 @@ void main() {
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     final lines = (result.stdout as String).trim().split('\n');
     expect(lines.last, 'compared 141');
-    expect(lines.where((line) => line.startsWith('PASS  ')), hasLength(127));
+    expect(lines.where((line) => line.startsWith('PASS  ')), hasLength(121));
     expect(lines.where((line) => line.startsWith('FAIL') || line.startsWith('MISSING')), isEmpty);
     expect(
       lines.where((line) => line.startsWith('KNOWN  ')),
       unorderedEquals([
+        'KNOWN  color/danger  css=#db3937  figma=#da415c',
+        'KNOWN  color/danger-text  css=#b42b29  figma=#bf285f',
+        'KNOWN  color/danger-soft  css=rgba(219, 57, 55, 0.13)  figma=#da415c26',
+        'KNOWN  color/danger-pressed  css=rgba(219, 57, 55, 0.5)  figma=#da415c80',
+        'KNOWN  color/pressed-overlay  css=rgba(20, 19, 24, 0.06)  figma=#1413181f',
+        'KNOWN  color/segmented/selected  css=#1c1c1c  figma=#303030',
         'KNOWN  color/avatar/0  css=#a364d9  figma=#8753b4',
         'KNOWN  color/avatar/1  css=#fa9c5a  figma=#9b6138',
         'KNOWN  color/avatar/2  css=#fecc2f  figma=#896e19',

@@ -2,6 +2,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../coconut/korean_line_break.dart';
 import '../theme/ilchon_theme.dart';
 import '../tokens/tokens.g.dart';
 import 'ilchon_button.dart';
@@ -15,6 +16,7 @@ final class IlchonConfirmDialog extends StatelessWidget {
     required this.cancelLabel,
     this.message,
     this.destructive = false,
+    this.keepKoreanWordBreak = false,
   });
 
   final String title;
@@ -22,11 +24,14 @@ final class IlchonConfirmDialog extends StatelessWidget {
   final String confirmLabel;
   final String cancelLabel;
   final bool destructive;
+  final bool keepKoreanWordBreak;
 
   @override
   Widget build(BuildContext context) {
     final theme = IlchonTheme.of(context);
     final message = this.message;
+    final displayTitle = keepKoreanWordBreak ? keepKoreanWords(title) : title;
+    final displayMessage = message != null && keepKoreanWordBreak ? keepKoreanWords(message) : message;
     return Dialog(
       backgroundColor: theme.colors.sheet,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(IlchonRadius.dialog)),
@@ -41,7 +46,8 @@ final class IlchonConfirmDialog extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  title,
+                  displayTitle,
+                  semanticsLabel: title,
                   textAlign: TextAlign.center,
                   style: theme.text.heading4.copyWith(
                     color: theme.colors.text,
@@ -49,10 +55,11 @@ final class IlchonConfirmDialog extends StatelessWidget {
                   ),
                 ),
               ),
-              if (message != null) ...[
+              if (displayMessage != null && message != null) ...[
                 const SizedBox(height: IlchonSpace.space8),
                 Text(
-                  message,
+                  displayMessage,
+                  semanticsLabel: message,
                   textAlign: TextAlign.center,
                   style: theme.text.body2.copyWith(color: theme.colors.textDim),
                 ),
@@ -93,6 +100,7 @@ Future<bool> showIlchonConfirmDialog(
   required String cancelLabel,
   String? message,
   bool destructive = false,
+  bool keepKoreanWordBreak = false,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -103,6 +111,7 @@ Future<bool> showIlchonConfirmDialog(
       confirmLabel: confirmLabel,
       cancelLabel: cancelLabel,
       destructive: destructive,
+      keepKoreanWordBreak: keepKoreanWordBreak,
     ),
   );
   return confirmed ?? false;

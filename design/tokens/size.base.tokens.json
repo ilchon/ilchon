@@ -115,7 +115,7 @@
     "keypad-row": {
       "$type": "dimension",
       "$value": {
-        "value": 58,
+        "value": 62,
         "unit": "px"
       }
     },
