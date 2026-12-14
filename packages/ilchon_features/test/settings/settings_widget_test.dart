@@ -316,6 +316,24 @@ void main() {
     expect(find.text(npub), findsNothing);
   });
 
+  testWidgets('key group semantics stay a non-button group separate from copy and reveal buttons', (tester) async {
+    final handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
+    const npub = 'npub1abcdefghijklmnopqrstuvwxyz0123456789';
+    final core = _FakeCore()..meStream.set(const MeView(pubkey: PeerId('aa'), npub: npub));
+    await _host(tester, core, SettingsTab(dispatch: (_) {}, copy: (_) async => true));
+    await tester.scrollUntilVisible(find.text(_l10n.settingsNpub), 200);
+    await tester.pumpAndSettle();
+
+    final keyGroup = find.ancestor(of: find.text(_l10n.settingsNpub), matching: find.byType(IlchonButtonGroup));
+    final groupSemantics = tester.getSemantics(keyGroup);
+    expect(groupSemantics.flagsCollection.isButton, isFalse);
+    expect(groupSemantics.label, contains(_l10n.settingsNpub));
+    expect(groupSemantics.label, contains(_l10n.settingsRelayStatusConnected));
+    expect(groupSemantics.label, isNot(contains(_l10n.settingsRevealKey)));
+    expect(tester.getSemantics(find.bySemanticsLabel(_l10n.settingsRevealKey)).flagsCollection.isButton, isTrue);
+  });
+
   testWidgets('a build without a version shows only the app name', (tester) async {
     final core = _FakeCore();
     await _host(tester, core, SettingsTab(dispatch: (_) {}, copy: (_) async => true));

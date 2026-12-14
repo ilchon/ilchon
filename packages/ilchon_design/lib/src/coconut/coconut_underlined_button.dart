@@ -65,6 +65,7 @@ class _CoconutUnderlinedButtonState extends State<CoconutUnderlinedButton> {
     )..layout();
 
     return Semantics(
+      container: true,
       button: true,
       enabled: widget.isActive,
       label: widget.text,
