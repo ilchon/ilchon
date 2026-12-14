@@ -2811,10 +2811,10 @@
   "@settingsBackupRelayCount": {
     "description": "실측 백업 저장 릴레이 수 안내",
     "placeholders": {
-      "verified": {
+      "total": {
         "type": "int"
       },
-      "total": {
+      "verified": {
         "type": "int"
       }
     }

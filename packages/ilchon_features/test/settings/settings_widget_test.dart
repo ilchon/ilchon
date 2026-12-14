@@ -470,7 +470,7 @@ void main() {
 
     expect(find.text(_l10n.settingsBackupTitle), findsOneWidget);
     expect(find.text(_l10n.settingsBackupVerifiedTitle), findsOneWidget);
-    expect(find.text(_l10n.settingsBackupRelayCount(3, 4)), findsOneWidget);
+    expect(find.text(_l10n.settingsBackupRelayCount(4, 3)), findsOneWidget);
 
     core.verifyOutcome = const Ok(
       BackupStatusView(
@@ -485,7 +485,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(core.verifyCalls, 1);
     expect(find.text(_l10n.settingsBackupPartialTitle), findsOneWidget);
-    expect(find.text(_l10n.settingsBackupRelayCount(1, 4)), findsWidgets);
+    expect(find.text(_l10n.settingsBackupRelayCount(4, 1)), findsWidgets);
 
     await tester.scrollUntilVisible(find.text(_l10n.settingsBackupExportFile), 300);
     await tester.tap(find.text(_l10n.settingsBackupExportFile));

@@ -1938,7 +1938,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get settingsBackupPartialTitle => '일촌 목록 백업이 일부만 저장됐어요';
 
   @override
-  String settingsBackupRelayCount(int verified, int total) {
+  String settingsBackupRelayCount(int total, int verified) {
     return '중계 서버 $total곳 중 $verified곳에 저장되어 있어요.';
   }
 

@@ -1991,7 +1991,7 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get settingsBackupPartialTitle => 'Contact list backup is incomplete';
 
   @override
-  String settingsBackupRelayCount(int verified, int total) {
+  String settingsBackupRelayCount(int total, int verified) {
     return 'Stored on $verified of $total backup relays.';
   }
 

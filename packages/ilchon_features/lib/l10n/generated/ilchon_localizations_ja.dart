@@ -1940,7 +1940,7 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get settingsBackupPartialTitle => '一部のサーバーにのみバックアップされています';
 
   @override
-  String settingsBackupRelayCount(int verified, int total) {
+  String settingsBackupRelayCount(int total, int verified) {
     return '$total件中$verified件のリレーサーバーに保存されています。';
   }
 

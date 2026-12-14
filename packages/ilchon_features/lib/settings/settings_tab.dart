@@ -106,7 +106,7 @@ final class _SettingsView extends StatelessWidget {
       case Ok(value: final status):
         final message = switch (status.health) {
           BackupHealth.verified ||
-          BackupHealth.partial => l10n.settingsBackupRelayCount(status.verifiedRelays, status.totalRelays),
+          BackupHealth.partial => l10n.settingsBackupRelayCount(status.totalRelays, status.verifiedRelays),
           BackupHealth.empty => l10n.settingsBackupEmptyTitle,
           BackupHealth.newerVersion => l10n.settingsBackupNewerTitle,
           BackupHealth.unavailable || BackupHealth.idle || BackupHealth.checking => l10n.settingsBackupUnavailableTitle,
@@ -460,13 +460,13 @@ final class _BackupStatusCard extends StatelessWidget {
         IlchonIconKind.check,
         colors.success,
         l10n.settingsBackupVerifiedTitle,
-        l10n.settingsBackupRelayCount(status.verifiedRelays, status.totalRelays),
+        l10n.settingsBackupRelayCount(status.totalRelays, status.verifiedRelays),
       ),
       BackupHealth.partial => (
         IlchonIconKind.warning,
         colors.warning,
         l10n.settingsBackupPartialTitle,
-        l10n.settingsBackupRelayCount(status.verifiedRelays, status.totalRelays),
+        l10n.settingsBackupRelayCount(status.totalRelays, status.verifiedRelays),
       ),
       BackupHealth.unavailable => (
         IlchonIconKind.warning,

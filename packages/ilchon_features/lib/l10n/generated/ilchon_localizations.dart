@@ -3626,7 +3626,7 @@ abstract class IlchonLocalizations {
   ///
   /// In ko, this message translates to:
   /// **'중계 서버 {total}곳 중 {verified}곳에 저장되어 있어요.'**
-  String settingsBackupRelayCount(int verified, int total);
+  String settingsBackupRelayCount(int total, int verified);
 
   /// 설정 내 일촌 목록 백업 카드 라벨
   ///
