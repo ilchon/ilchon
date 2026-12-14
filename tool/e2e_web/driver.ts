@@ -463,8 +463,10 @@ export class Profile {
     await this.button('앱 설정').click();
     const count = connected ? '[1-9]\\d*' : '0';
     const status = connected ? '연결됨' : '연결 중';
-    // Flutter merges the two settings rows into a single accessible button.
-    const row = this.button(new RegExp(`^내 공개키 \\(npub\\), .*\\s${status}\\s+연결된 중계 서버\\s+${count}$`));
+    // Flutter merges the key heading and non-interactive relay status row into the card group.
+    const row = this.page.getByRole('group', {
+      name: new RegExp(`^내 공개키 \\(npub\\)\\s+${status}\\s+연결된 중계 서버\\s+${count}$`),
+    });
     await expect(row).toBeVisible({ timeout: 60_000 });
   }
   async openContacts() {
