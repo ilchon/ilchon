@@ -243,6 +243,52 @@ void main() {
     expect(find.textContaining('dev'), findsNothing);
   });
 
+  test('formatAppVersion handles version, commit, unknown, and duplicate commits', () {
+    expect(formatAppVersion(version: '0.1.0', commit: 'ba32e4d'), '0.1.0 (ba32e4d)');
+    expect(formatAppVersion(version: '0.1.0'), '0.1.0');
+    expect(formatAppVersion(version: '0.1.0', commit: 'unknown'), '0.1.0');
+    expect(formatAppVersion(version: 'dev', commit: 'ba32e4d'), 'ba32e4d');
+    expect(formatAppVersion(version: 'dev', commit: ''), isNull);
+    expect(formatAppVersion(version: ' ', commit: 'unknown'), isNull);
+    expect(formatAppVersion(version: ' 0.1.0 (ba32e4d) ', commit: 'ba32e4d'), '0.1.0 (ba32e4d)');
+  });
+
+  testWidgets('a build with a version and commit shows both in the about card', (tester) async {
+    await _host(
+      tester,
+      _FakeCore(),
+      SettingsTab(dispatch: (_) {}, copy: (_) async => true, appVersion: '0.1.0', appCommit: 'ba32e4d'),
+    );
+    await tester.scrollUntilVisible(find.text(_l10n.settingsReset), 300);
+    await tester.pumpAndSettle();
+
+    expect(find.text('${_l10n.lockAppName} · ${_l10n.settingsSupportVersion('0.1.0 (ba32e4d)')}'), findsOneWidget);
+  });
+
+  testWidgets('a build without a known commit shows only the version', (tester) async {
+    await _host(
+      tester,
+      _FakeCore(),
+      SettingsTab(dispatch: (_) {}, copy: (_) async => true, appVersion: '0.1.0', appCommit: 'unknown'),
+    );
+    await tester.scrollUntilVisible(find.text(_l10n.settingsReset), 300);
+    await tester.pumpAndSettle();
+
+    expect(find.text('${_l10n.lockAppName} · ${_l10n.settingsSupportVersion('0.1.0')}'), findsOneWidget);
+  });
+
+  testWidgets('a build with only a commit shows that commit under about', (tester) async {
+    await _host(
+      tester,
+      _FakeCore(),
+      SettingsTab(dispatch: (_) {}, copy: (_) async => true, appVersion: 'dev', appCommit: 'ba32e4d'),
+    );
+    await tester.scrollUntilVisible(find.text(_l10n.settingsReset), 300);
+    await tester.pumpAndSettle();
+
+    expect(find.text('${_l10n.lockAppName} · ${_l10n.settingsSupportVersion('ba32e4d')}'), findsOneWidget);
+  });
+
   testWidgets('app settings has a back button and opens the theme picker', (tester) async {
     final core = _FakeCore();
     final events = <NavEvent>[];

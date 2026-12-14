@@ -102,4 +102,116 @@ void main() {
     expect(r.exitCode, 127);
     expect(r.stderr, contains('no Chrome'));
   });
+
+  group('deploy web version defines', () {
+    /// Creates an isolated workspace copy with stub flutter, dart, font and MDK assets.
+    Directory setupDeployWorkspace({required bool withGit}) {
+      final raw = Directory.systemTemp.createTempSync('pinned_deploy_test');
+      final root = Directory(raw.resolveSymbolicLinksSync());
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      Directory(p.join(root.path, 'tool')).createSync(recursive: true);
+      File('tool/pinned.sh').copySync(p.join(root.path, 'tool/pinned.sh'));
+      final fontsScript = File(p.join(root.path, 'tool/stage_fallback_fonts.sh'))
+        ..writeAsStringSync('#!/bin/sh\nmkdir -p "\$1"\n');
+      Process.runSync('chmod', ['+x', fontsScript.path]);
+
+      final webDir = Directory(p.join(root.path, 'apps/ilchon_web/web'))..createSync(recursive: true);
+      File(p.join(root.path, 'apps/ilchon_web/pubspec.yaml'))
+          .writeAsStringSync('name: ilchon_web\nversion: 0.1.0+42 # release\n');
+      File(p.join(webDir.path, 'core_js.js')).writeAsStringSync('console.log("core");\n');
+
+      final mdkRelease = Directory(p.join(root.path, 'mdk-dist/release'))..createSync(recursive: true);
+      File(p.join(mdkRelease.path, 'ilchon_mdk_wasm.js')).writeAsStringSync('js');
+      File(p.join(mdkRelease.path, 'ilchon_mdk_wasm_bg.wasm')).writeAsStringSync('wasm');
+
+      final sdk = Directory(p.join(root.path, 'sdk'))..createSync(recursive: true);
+      final flutter = File(p.join(sdk.path, 'bin/flutter'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('#!/bin/sh\nprintf "%s\\n" "\$@" > "\$PINNED_ARGS_FILE"\n');
+      final dart = File(p.join(sdk.path, 'bin/dart'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('#!/bin/sh\nexit 0\n');
+      Process.runSync('chmod', ['+x', flutter.path, dart.path]);
+
+      if (withGit) {
+        final init = Process.runSync('git', ['init'], workingDirectory: root.path);
+        if (init.exitCode != 0) throw StateError('git init failed: ${init.stderr}');
+        final commit = Process.runSync('git', [
+          '-c',
+          'user.name=test',
+          '-c',
+          'user.email=test@example.com',
+          'commit',
+          '--allow-empty',
+          '-m',
+          'init',
+        ], workingDirectory: root.path);
+        if (commit.exitCode != 0) throw StateError('git commit failed: ${commit.stderr}');
+      }
+      return root;
+    }
+
+    Future<(ProcessResult, List<String>)> runDeploy(Directory root, List<String> flutterArgs) async {
+      final argsFile = File(p.join(root.path, 'flutter_args.txt'));
+      final res = await Process.run(
+        '/bin/bash',
+        [p.join(root.path, 'tool/pinned.sh'), 'flutter', ...flutterArgs],
+        workingDirectory: p.join(root.path, 'apps/ilchon_web'),
+        environment: {
+          'HOME': '/nonexistent',
+          'PATH': '/usr/bin:/bin',
+          'ILCHON_FLUTTER_ROOT': p.join(root.path, 'sdk'),
+          'ILCHON_DART': p.join(root.path, 'sdk/bin/dart'),
+          'MDK_FACADE_DIST': p.join(root.path, 'mdk-dist'),
+          'PINNED_ARGS_FILE': argsFile.path,
+        },
+        includeParentEnvironment: false,
+      );
+      final lines = argsFile.existsSync() ? argsFile.readAsLinesSync() : const <String>[];
+      return (res, lines);
+    }
+
+    test('injects ILCHON_VERSION from pubspec.yaml and ILCHON_COMMIT from git', () async {
+      final root = setupDeployWorkspace(withGit: true);
+      final sha = (Process.runSync('git', ['-C', root.path, 'rev-parse', '--short', 'HEAD']).stdout as String).trim();
+
+      final (res, args) = await runDeploy(root, [
+        'build',
+        'web',
+        '--release',
+        '--wasm',
+        '--dart-define=ILCHON_BUILD=deploy',
+      ]);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      expect(args, contains('--dart-define=ILCHON_VERSION=0.1.0'));
+      expect(args, contains('--dart-define=ILCHON_COMMIT=$sha'));
+    });
+
+    test('preserves explicit ILCHON_VERSION and ILCHON_COMMIT without duplication', () async {
+      final root = setupDeployWorkspace(withGit: true);
+      final (res, args) = await runDeploy(root, [
+        'build',
+        'web',
+        '--dart-define=ILCHON_VERSION=9.9.9',
+        '--dart-define',
+        'ILCHON_COMMIT=deadbee',
+      ]);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      expect(args.where((a) => a.startsWith('ILCHON_VERSION=') || a.startsWith('--dart-define=ILCHON_VERSION=')), [
+        '--dart-define=ILCHON_VERSION=9.9.9',
+      ]);
+      expect(args.where((a) => a.startsWith('ILCHON_COMMIT=') || a.startsWith('--dart-define=ILCHON_COMMIT=')), [
+        'ILCHON_COMMIT=deadbee',
+      ]);
+    });
+
+    test('injects ILCHON_VERSION and omits ILCHON_COMMIT when git history is absent', () async {
+      final root = setupDeployWorkspace(withGit: false);
+      final (res, args) = await runDeploy(root, ['build', 'web', '--release']);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      expect(args, contains('--dart-define=ILCHON_VERSION=0.1.0'));
+      expect(args.any((a) => a.contains('ILCHON_COMMIT')), isFalse);
+    });
+  });
 }
