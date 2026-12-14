@@ -5,6 +5,10 @@
 # the sdk range in pubspec.yaml.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+. "$PWD/tool/worker_count.sh"
+
+TEST_WORKERS="$(parse_workers ILCHON_TEST_WORKERS "${ILCHON_TEST_WORKERS:-2}")" || exit $?
+WEB_TEST_WORKERS="$(parse_workers ILCHON_WEB_TEST_WORKERS "${ILCHON_WEB_TEST_WORKERS:-$TEST_WORKERS}")" || exit $?
 
 # An array, not a string: a repository path with spaces must stay one word.
 pinned=(bash "$PWD/tool/pinned.sh")
@@ -20,8 +24,9 @@ export CHROME_EXECUTABLE
 
 # Where the Dart code lives. Not `.`: the checkout also holds node_modules, build output and worktrees.
 dirs=(packages tool)
-# At most two test workers, as for every heavy local job.
-workers=--concurrency=2
+# Configurable test workers; default 2 preserves safe local laptop concurrency.
+workers="--concurrency=$TEST_WORKERS"
+web_workers="--concurrency=$WEB_TEST_WORKERS"
 
 # Packages without Flutter: their tests run on the Dart VM and, tagged `web`, compiled to JS and Wasm in Chrome.
 pure_packages=()
@@ -45,7 +50,7 @@ packages_with_web_tests=(packages/ilchon_core)
 web_tests() {
   local rc must
   for d in "${pure_packages[@]}"; do
-    (cd "$d" && [ ! -d test ] || dart test "$workers" -p chrome -c dart2js,dart2wasm -t web)
+    (cd "$d" && [ ! -d test ] || dart test "$web_workers" -p chrome -c dart2js,dart2wasm -t web)
     rc=$?
     must=0; [[ " ${packages_with_web_tests[*]} " == *" $d "* ]] && must=1
     if [ "$rc" -eq 79 ] && [ "$must" -eq 0 ]; then continue; fi

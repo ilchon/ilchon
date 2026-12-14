@@ -6,11 +6,14 @@
 # Resolve dependencies before passing a standalone member.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit
+. "$PWD/tool/worker_count.sh"
+
+TEST_WORKERS="$(parse_workers ILCHON_TEST_WORKERS "${ILCHON_TEST_WORKERS:-2}")" || exit $?
 
 pinned=(bash "$PWD/tool/pinned.sh")
 roots=(packages/ilchon_design packages/ilchon_features apps/ilchon_web)
-# At most two test workers, as for every heavy local job.
-workers=-j2
+# Configurable test workers; default 2 preserves safe local laptop concurrency.
+workers="-j$TEST_WORKERS"
 # Members whose tests tagged `web` must run in the browser: the core_js boundary contract.
 members_with_web_tests=(apps/ilchon_web)
 if [ -n "${ILCHON_CHECK_FLUTTER_ROOTS:-}" ]; then
@@ -44,7 +47,7 @@ test_member() {
   trap 'interrupt_flutter_test TERM' TERM
   # Give Flutter its own process group so cancellation reaches its test workers.
   set -m
-  (cd -- "$root" && exec "${pinned[@]}" flutter test --no-pub "$workers" "$@") </dev/null &
+  (cd -- "$root" && exec "${pinned[@]}" flutter test --no-pub "$@") </dev/null &
   test_pid=$!
   set +m
   if [ -n "$test_signal" ]; then interrupt_flutter_test "$test_signal"; fi
@@ -79,7 +82,7 @@ flutter_tests() {
       printf 'Skipping %s (no test/ directory)\n' "$root"
       continue
     fi
-    test_member "$root" || return "$?"
+    test_member "$root" "$workers" || return "$?"
   done
 }
 
