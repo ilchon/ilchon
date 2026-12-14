@@ -389,6 +389,30 @@ void main() {
     expect(find.text(_l10n.boardPostFailed), findsNothing);
   });
 
+  testWidgets('posting releases the amount field before closing over the board', (tester) async {
+    late final FocusNode amountFocus;
+    bool? focusedAtClose;
+    await _host(
+      tester,
+      _FakeCore(),
+      OfferSheet(
+        dispatch: (event) {
+          if (event is Close) focusedAtClose = amountFocus.hasFocus;
+        },
+      ),
+    );
+    tester.view.physicalSize = const Size(412, 784);
+    amountFocus = tester.widget<EditableText>(find.byType(EditableText).first).focusNode;
+    await tester.enterText(find.byType(EditableText).first, '100000');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 312);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.semantics.tap(find.semantics.byLabel(_l10n.boardSubmitNew).last);
+    await tester.pumpAndSettle();
+    expect(focusedAtClose, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
   testWidgets('posting sends the typed offer and closes the sheet', (tester) async {
     final core = _FakeCore();
     final events = <NavEvent>[];
