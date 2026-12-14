@@ -138,6 +138,8 @@ WebAssembly release files; see [`apps/ilchon_web/README.md`](apps/ilchon_web/REA
 
 ## Checks
 
+For a focused test, the CI sequence, and what to include in a pull request, see [Testing ilchon](TESTING.md).
+
 ```sh
 pnpm check:dart
 pnpm check:flutter
