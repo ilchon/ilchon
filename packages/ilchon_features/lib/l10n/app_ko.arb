@@ -1583,6 +1583,10 @@
   "@pinKeypadShuffle": {
     "description": "잠금, 키 만들기, 12단어"
   },
+  "pinSetupSaving": "안전하게 저장하고 있어요",
+  "@pinSetupSaving": {
+    "description": "잠금, 키 만들기, 12단어"
+  },
   "pinSetupStep1Title": "PIN 6자리를 입력해 주세요",
   "@pinSetupStep1Title": {
     "description": "잠금, 키 만들기, 12단어"
@@ -1599,6 +1603,10 @@
         "type": "int"
       }
     }
+  },
+  "pinUnlockChecking": "확인하고 있어요",
+  "@pinUnlockChecking": {
+    "description": "잠금, 키 만들기, 12단어"
   },
   "pinUnlockPrompt": "PIN 6자리를 입력해 주세요",
   "@pinUnlockPrompt": {

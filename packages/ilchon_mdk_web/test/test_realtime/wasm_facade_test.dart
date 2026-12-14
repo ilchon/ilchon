@@ -36,6 +36,7 @@ void main() {
 
   test('Chrome loads the local release facade and creates independent engines', () async {
     await factory.prepare();
+    expect(factory.usesWorker, isTrue);
     final a = await factory.create();
     final b = await factory.create();
     addTearDown(() => b.call('close', '{}'));
@@ -44,7 +45,18 @@ void main() {
     expect(info.value, containsPair('facade_api', '1.1'));
     expect(info.value, containsPair('features', isEmpty));
     expect(FacadeBoundary.parseOutput('close', await a.call('close', '{}')).ok, isTrue);
+    final closed = FacadeBoundary.parseOutput('info', await a.call('info', '{}'));
+    expect((closed.ok, closed.code, closed.retry), (false, 'closed', false));
     expect(FacadeBoundary.parseOutput('info', await b.call('info', '{}')).value, info.value);
+  });
+
+  test('missing assets fail prepare instead of falling back to the page thread', () async {
+    // The page-thread path compiles only the wasm in prepare, so a missing module would pass there.
+    final missingModule = WebFacadeFactory(module: factory.module.resolve('missing.js'), wasm: factory.wasm);
+    await expectLater(missingModule.prepare(), throwsA(isA<StateError>()));
+    final missingWasm = WebFacadeFactory(module: factory.module, wasm: factory.wasm.resolve('missing.wasm'));
+    await expectLater(missingWasm.prepare(), throwsA(isA<StateError>()));
+    await expectLater(missingWasm.create(), throwsA(isA<StateError>()));
   });
 
   test('Chrome facade engine returns the real structured bad-input error', () async {

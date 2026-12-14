@@ -42,11 +42,8 @@ final class WebDeployNetwork implements FacadeFactory {
   Future<void>? _ready;
   _ProfileLifecycle? _lifecycle;
 
-  /// Downloads both assets and compiles the wasm. Instantiation waits for the first network start.
-  Future<void> prepare() => _ready ??= Future.wait<void>([
-    _facade.prepare(),
-    importModule(_facade.module.toString().toJS).toDart.then<void>((_) {}),
-  ], eagerError: true);
+  /// Downloads both assets and prepares the wasm facade before the first network start.
+  Future<void> prepare() => _ready ??= _facade.prepare();
 
   @override
   Future<FacadeEngine> create() async {

@@ -28,6 +28,89 @@ void main() {
     r.pool.emit(RelayReceived(sub.$1, sub.$2, NostrEvent.fromJson(event(id, time: time))));
   }
 
+  test('revision zero needs an initial snapshot and an unchanged restart only commits host data', () async {
+    r.factory.initial['rooms'] = <JsonMap>[];
+    await r.start();
+    expect(r.factory.calls.map((c) => c.$1).takeWhile((m) => m != 'key_package_sweep'), contains('export_state'));
+    expect(r.kv.writeLog.first, containsAll(['mdk/state', 'mdk/meta', wtokenKey]));
+    await r.network.stop();
+    final snapshot = await r.kv.get('mdk/state');
+    final revision = (await r.json('mdk/meta'))['revision'];
+    r.factory.calls.clear();
+    final writes = r.kv.writeLog.length;
+    await r.start();
+    expect(r.factory.calls.map((c) => c.$1), contains('state_revision'));
+    expect(r.factory.calls.map((c) => c.$1), isNot(contains('export_state')));
+    expect(r.kv.writeLog.skip(writes).single, unorderedEquals(['mdk/meta', wtokenKey]));
+    expect(await r.kv.get('mdk/state'), snapshot);
+    expect((await r.json('mdk/meta'))['revision'], revision);
+
+    await r.network.stop();
+    r.factory.commit = '1' * 40;
+    await r.start();
+    expect(r.factory.calls.where((c) => c.$1 == 'export_state'), hasLength(1));
+    expect(r.kv.writeLog.last, containsAll(['mdk/state.prev', 'mdk/state', 'mdk/meta', wtokenKey]));
+    expect(await r.kv.get('mdk/state.prev'), snapshot);
+  });
+
+  test('changed revision exports once and host-only deletion still commits with the write token', () async {
+    await r.start();
+    r.factory.calls.clear();
+    expect(await send(r), isA<Ok<SendReceipt, NetFailure>>());
+    expect(r.factory.calls.where((c) => c.$1 == 'export_state'), hasLength(1));
+    final receipt = hexId(1010);
+    expect(r.kv.writeLog.last, containsAll(['mdk/state', 'mdk/own/$receipt', 'mdk/meta', wtokenKey]));
+    final token = await r.kv.get(wtokenKey);
+    r.factory.calls.clear();
+    await r.network.dropResend(SendReceipt(receipt));
+    expect(r.factory.calls.map((c) => c.$1), isNot(contains('export_state')));
+    expect(r.kv.writeLog.last, unorderedEquals(['mdk/own/$receipt', 'mdk/meta', wtokenKey]));
+    expect(await r.kv.get(wtokenKey), isNot(token));
+    expect(await r.kv.get('mdk/own/$receipt'), isNull);
+  });
+
+  test('restore schedules metadata and row reads in parallel, preserving storage failures', () async {
+    final keys = [for (var i = 0; i < 19; i++) 'mdk/seen/${hexId(i)}'];
+    for (final key in keys) {
+      await r.put(key, {'code': 'processed', 'created_at': 1000});
+    }
+    final store = CrashKv(r.kv);
+    r.hostStore = store;
+    final bursts = <int>[];
+    var reads = 0;
+    store.beforeGet = (_) {
+      if (reads++ == 0) {
+        scheduleMicrotask(() {
+          bursts.add(reads);
+          reads = 0;
+        });
+      }
+    };
+    await r.start();
+    expect(bursts.take(3), [3, 16, 3]);
+    expect(store.getCalls, containsAll(keys));
+    await r.network.stop();
+    r.kv.damage(keys.last);
+    expect(await r.fresh().start(lockHeld: true), const Err<void, NetFailure>(NetFailure.storageCorrupt));
+  });
+
+  test('failed facade call forces snapshot export on next commit even when revision stays unchanged', () async {
+    await r.start();
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    r.factory.calls.clear();
+    r.factory.errors['ingest'] = ['bad_input'];
+    final sub = groupSubscription(relay);
+    // Simulate an engine call that mutates MLS state (epoch 1 -> 9) before returning Err without bumping revision.
+    r.factory.engines.last.rooms.first['epoch'] = 9;
+    groupEvent(sub, 777, 1000);
+    await r.settle();
+    expect(r.factory.calls.where((c) => c.$1 == 'export_state'), hasLength(1));
+    await r.network.stop();
+    await r.fresh().start(lockHeld: true);
+    expect(r.factory.engines.last.rooms.first['epoch'], 9);
+  });
+
   test('storage upgrade preserves the pre-migration compressed snapshot as state.prev', () async {
     await r.start();
     await send(r);
@@ -323,5 +406,176 @@ void main() {
     r.pool.emit(RelayOk(relay, hexId(5), true, ''));
     await r.settle();
     expect(((await r.json('mdk/meta'))['epoch_since']! as JsonMap)['ab'], 100);
+  });
+
+  group('queued relay signals', () {
+    const relay3 = 'wss://three.example';
+    Iterable<String> methods(String name) => r.factory.calls.map((c) => c.$1).where((m) => m == name);
+
+    Future<void> startWithThreeRelays() async {
+      r.fresh(writeRelays: [relay, relay2, relay3]);
+      await r.network.start(lockHeld: true);
+    }
+
+    Future<void> publishToThreeRelays() async {
+      r.factory.initial['obligations'] = [
+        obligation(5, kind: 'relay_list', roomId: null, relays: [relay, relay2, relay3]),
+      ];
+      await startWithThreeRelays();
+      r.pool.emit(const RelayOpened(relay));
+      r.pool.emit(const RelayOpened(relay2));
+      r.pool.emit(const RelayOpened(relay3));
+      await r.settle();
+      expect(r.pool.published.map((p) => p.$1), unorderedEquals([relay, relay2, relay3]));
+      r.factory.calls.clear();
+    }
+
+    test('a burst of opened relays restores connectivity and exports once', () async {
+      await startWithThreeRelays();
+      r.factory.calls.clear();
+      r.pool.emit(const RelayOpened(relay));
+      r.pool.emit(const RelayOpened(relay2));
+      r.pool.emit(const RelayOpened(relay3));
+      await r.settle();
+      expect(methods('connectivity_restored'), hasLength(1));
+      expect(methods('export_state'), hasLength(1));
+      expect(r.pool.subscriptions.map((s) => s.$1).toSet(), {relay, relay2, relay3});
+    });
+
+    test('a burst of OKs for one event reports every target in one exported step', () async {
+      await publishToThreeRelays();
+      r.pool.emit(RelayOk(relay, hexId(5), true, ''));
+      r.pool.emit(RelayOk(relay2, hexId(5), true, ''));
+      r.pool.emit(RelayOk(relay3, hexId(5), true, ''));
+      await r.settle();
+      expect(methods('export_state'), hasLength(1));
+      final reports = r.factory.calls.where((c) => c.$1 == 'attempt_report');
+      expect(reports.map((c) => c.$2['target_index']), [0, 1, 2]);
+      expect(r.factory.engines.last.obligations, isEmpty);
+    });
+
+    test('a disconnect between opens is handled in arrival order', () async {
+      await r.start();
+      r.factory.calls.clear();
+      r.pool.emit(const RelayOpened(relay));
+      r.pool.emit(const RelayDisconnected(relay));
+      r.pool.emit(const RelayOpened(relay));
+      await r.settle();
+      expect(methods('connectivity_restored'), hasLength(2));
+      final groups = r.pool.subscriptions.where((s) => s.$1 == relay && (s.$3['kinds']! as List).contains(445));
+      expect(groups, hasLength(2));
+      expect(r.pool.unsubscriptions, isNot(contains((relay, groups.last.$2))));
+    });
+
+    test('a facade error inside batched OKs reopens the saved state instead of keeping unexported changes', () async {
+      await publishToThreeRelays();
+      final saved = await r.kv.get('mdk/state');
+      final engines = r.factory.engines.length;
+      r.factory.errors['attempt_report'] = ['bad_input'];
+      r.pool.emit(RelayOk(relay, hexId(5), true, ''));
+      r.pool.emit(RelayOk(relay2, hexId(5), true, ''));
+      r.pool.emit(RelayOk(relay3, hexId(5), true, ''));
+      await r.settle();
+      expect(methods('attempt_report'), hasLength(1));
+      expect(r.factory.engines, hasLength(engines + 1));
+      expect(await r.kv.get('mdk/state'), saved);
+      final live = r.factory.engines.last.obligations.single;
+      expect((live['targets']! as List).cast<JsonMap>().map((t) => t['status']), everyElement('not_attempted'));
+
+      r.factory.calls.clear();
+      r.pool.emit(const RelayDisconnected(relay));
+      r.pool.emit(const RelayOpened(relay));
+      await r.settle();
+      expect(methods('export_state'), isNotEmpty);
+      await r.network.stop();
+      await r.fresh(writeRelays: [relay, relay2, relay3]).start(lockHeld: true);
+      expect(r.factory.engines.last.obligations.single['targets'], live['targets']);
+    });
+  });
+
+  group('row-only step export and delivery batching', () {
+    Iterable<String> methods(String name) => r.factory.calls.map((c) => c.$1).where((m) => m == name);
+
+    test('delivering multiple effects removes them in one non-exporting step without facade calls', () async {
+      await r.start();
+      r.factory.injected['ingest'] = [delivered(70), delivered(71), delivered(72)];
+      r.pool.emit(RelayReceived(relay, 'group:ab', NostrEvent.fromJson(event(70))));
+      await r.settle();
+      expect(await r.kv.keys(prefix: 'mdk/fx/'), hasLength(3));
+
+      final engineState = r.factory.engines.last.state;
+      engineState['revision'] = (engineState['revision']! as int) + 1;
+      r.factory.calls.clear();
+      final writesBefore = r.kv.opLog.length;
+
+      final received = <String>[];
+      r.network.attachInbox((m) async => received.add(m.messageId));
+      await r.settle();
+
+      expect(received, [hexId(70), hexId(71), hexId(72)]);
+      expect(await r.kv.keys(prefix: 'mdk/fx/'), isEmpty);
+      expect(methods('export_state'), isEmpty);
+      expect(methods('state_revision'), isEmpty);
+      expect(methods('rooms'), isEmpty);
+      expect(methods('obligations'), isEmpty);
+
+      final fxDeletes = r.kv.opLog
+          .skip(writesBefore)
+          .where((ops) => ops.whereType<Del>().any((d) => d.key.startsWith('mdk/fx/')))
+          .toList();
+      expect(fxDeletes, hasLength(1));
+      expect(fxDeletes.single.whereType<Del>().where((d) => d.key.startsWith('mdk/fx/')), hasLength(3));
+    });
+
+    test('partial consumer failure deletes earlier acknowledged effects and keeps unacknowledged ones', () async {
+      await r.start();
+      r.factory.injected['ingest'] = [delivered(73), delivered(74)];
+      r.pool.emit(RelayReceived(relay, 'group:ab', NostrEvent.fromJson(event(73))));
+      await r.settle();
+      r.factory.calls.clear();
+
+      final seen = <String>[];
+      r.network.attachInbox((m) async {
+        if (m.messageId == hexId(74)) throw StateError('consumer_failure');
+        seen.add(m.messageId);
+      });
+      await r.settle();
+
+      expect(seen, [hexId(73)]);
+      final remaining = await r.kv.keys(prefix: 'mdk/fx/');
+      expect(remaining, hasLength(1));
+      expect((await r.json(remaining.single))['app_event_id'], hexId(74));
+      expect(methods('export_state'), isEmpty);
+
+      await r.network.stop();
+      r.fresh();
+      final replayed = <String>[];
+      r.network.attachInbox((m) async => replayed.add(m.messageId));
+      await r.network.start(lockHeld: true);
+      await r.settle();
+      expect(replayed, [hexId(74)]);
+      expect(await r.kv.keys(prefix: 'mdk/fx/'), isEmpty);
+    });
+
+    test('EOSE catchup commit skips export_state when revision advanced and next engine step still exports', () async {
+      await r.start();
+      r.pool.emit(const RelayOpened(relay));
+      r.pool.emit(const RelayOpened(relay2));
+      await r.settle();
+      final sub1 = groupSubscription(relay).$2;
+
+      final engineState = r.factory.engines.last.state;
+      engineState['revision'] = (engineState['revision']! as int) + 1;
+      r.factory.calls.clear();
+
+      r.pool.emit(RelayEose(relay, sub1));
+      await r.settle();
+      expect(methods('export_state'), isEmpty);
+
+      r.pool.emit(const RelayDisconnected(relay));
+      r.pool.emit(const RelayOpened(relay));
+      await r.settle();
+      expect(methods('export_state'), isNotEmpty);
+    });
   });
 }

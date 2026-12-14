@@ -1,10 +1,8 @@
 import '../board/audience_sheet.dart';
-import '../board/board_tab.dart';
 import '../board/offer_sheet.dart';
 import '../connect/connect_screen.dart';
 import '../connect/qr_camera.dart';
 import '../contacts/contact_sheet.dart';
-import '../contacts/contacts_tab.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../navigation/screen_table.dart';
@@ -26,11 +24,7 @@ ScreenTable appScreens(NavDispatch dispatch, {OpenLink? openLink, QrCamera? qrCa
   root: (context, tab) => RootTabs(
     tab: tab,
     dispatch: dispatch,
-    child: switch (tab) {
-      NavTab.board => BoardTab(dispatch: dispatch),
-      NavTab.contacts => ContactsTab(dispatch: dispatch),
-      NavTab.settings => SettingsTab(dispatch: dispatch),
-    },
+    child: tab == NavTab.settings ? SettingsTab(dispatch: dispatch) : null,
   ),
   ownAppBarLayers: const {
     LayerKind.setupWords,

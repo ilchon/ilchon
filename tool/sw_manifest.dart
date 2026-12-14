@@ -28,7 +28,7 @@
 /// - `version` depends only on the address and content hash of the listed files, so the same build always
 ///   gets the same name. The worker names its cache `ilchon-<version>`.
 /// - Only the app's own public files are listed: files at the top of the build folder that have an extension,
-///   files under `assets/`, `canvaskit/` and `icons/`, and the MDK files. The worker script itself, addresses
+///   files under `assets/`, `canvaskit/` and `icons/`, the boot logo and the MDK files. The worker script itself, addresses
 ///   of other origins, addresses with a query or fragment and every other path are left out, one
 ///   `sw-manifest skipped` line each.
 /// - User data lives only in browser storage, never in the build folder, so every build output file in these places is treated as public; there is no filtering by name.
@@ -76,6 +76,7 @@ bool _isMdk(String path) {
 }
 
 bool _isAppFile(String path) {
+  if (path == 'brand/ilchon-mark.svg') return true;
   // A scheme, a backslash (browsers read it as a slash), a query, a fragment or a control character
   // (browsers drop some) makes the address something other than a file of this build.
   // Pages interprets a literal asterisk as a wildcard in the generated headers.

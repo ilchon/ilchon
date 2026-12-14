@@ -50,9 +50,7 @@ final class _RoomView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
-    final model = context.watch<RoomViewModel>();
-    final view = model.view;
-    final opening = model.opening;
+    final (view, opening, reopening) = context.select((RoomViewModel m) => (m.view, m.opening, m.reopening));
     void back() => dispatch(const Close(LayerKind.room));
     return ColoredBox(
       color: colors.homeBg,
@@ -87,7 +85,7 @@ final class _RoomView extends StatelessWidget {
                         height: IlchonSize.appbar,
                         child: IlchonAppBar(
                           title: view.peer.name.isEmpty ? l10n.roomUnnamed : view.peer.name,
-                          subLabel: model.reopening ? l10n.contactsChannelReopening : l10n.contactsChannelOpen,
+                          subLabel: reopening ? l10n.contactsChannelReopening : l10n.contactsChannelOpen,
                           backgroundColor: colors.homeBg,
                           onBack: back,
                           backLabel: l10n.lockBack,
@@ -233,13 +231,12 @@ final class _Chat extends StatelessWidget {
         ),
       );
     }
-    final newestFirst = entries.reversed.toList();
     return ListView.separated(
       reverse: true,
       padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.space20, vertical: IlchonSpace.space12),
-      itemCount: newestFirst.length,
+      itemCount: entries.length,
       separatorBuilder: (context, index) => const SizedBox(height: IlchonSpace.space8),
-      itemBuilder: (context, index) => switch (newestFirst[index]) {
+      itemBuilder: (context, index) => switch (entries[entries.length - 1 - index]) {
         final ChatLine line => _ChatEntry(line: line),
         final DoneLine line => _DoneEntry(line: line),
       },
@@ -278,7 +275,7 @@ final class _ChatEntry extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
-    final model = context.watch<RoomViewModel>();
+    late final model = context.watch<RoomViewModel>();
     final mine = line.mine;
     final children = <Widget>[];
     final pending = StringBuffer();
@@ -321,7 +318,7 @@ final class _ChatEntry extends StatelessWidget {
       Delivery.sending => Text(l10n.roomStatusSending, style: theme.text.caption.copyWith(color: colors.textDim)),
       Delivery.failed => GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => model.retry(line.id),
+        onTap: () => context.read<RoomViewModel>().retry(line.id),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: IlchonSize.touch),
           child: Align(

@@ -1158,6 +1158,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinKeypadShuffle => 'Shuffle keypad';
 
   @override
+  String get pinSetupSaving => 'Saving securely…';
+
+  @override
   String get pinSetupStep1Title => 'Enter a 6-digit PIN';
 
   @override
@@ -1167,6 +1170,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String pinStepProgress(int step) {
     return '$step / 2';
   }
+
+  @override
+  String get pinUnlockChecking => 'Checking…';
 
   @override
   String get pinUnlockPrompt => 'Enter your 6-digit PIN';

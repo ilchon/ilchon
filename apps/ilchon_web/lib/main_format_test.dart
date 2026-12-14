@@ -43,6 +43,7 @@ void main() {
       ),
     ),
     reload: reloadPage,
+    onFirstFrame: dismissBootSplash,
     logErrors: false,
   );
 }

@@ -14,6 +14,7 @@ void main() {
         ? runIlchon(buildKind, showApp: showApp, themeController: theme)
         : runDeployIlchon(showApp: showApp, themeController: theme),
     reload: reloadPage,
+    onFirstFrame: dismissBootSplash,
     logErrors: buildKind == BuildKind.dev,
     themeController: theme,
   );

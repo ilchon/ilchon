@@ -74,7 +74,7 @@ final class _IlchonButtonState extends State<IlchonButton> {
       textStyle: WidgetStatePropertyAll(labelStyle),
       shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(IlchonRadius.md))),
       backgroundColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled)
+        (states) => !widget.loading && states.contains(WidgetState.disabled)
             ? (isText ? null : colors.disabledBg)
             : states.contains(WidgetState.pressed)
             ? pressedFill ?? fill
@@ -84,12 +84,12 @@ final class _IlchonButtonState extends State<IlchonButton> {
         (states) => states.contains(WidgetState.pressed) ? pressedOverlay : null,
       ),
       foregroundColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled) ? colors.disabledText : onFill,
+        (states) => !widget.loading && states.contains(WidgetState.disabled) ? colors.disabledText : onFill,
       ),
       side: widget.variant == IlchonButtonVariant.secondary
           ? WidgetStateProperty.resolveWith(
               (states) => BorderSide(
-                color: states.contains(WidgetState.disabled) ? colors.border : colors.borderSubtle,
+                color: !widget.loading && states.contains(WidgetState.disabled) ? colors.border : colors.borderSubtle,
                 width: IlchonStroke.regular,
               ),
             )
@@ -101,8 +101,8 @@ final class _IlchonButtonState extends State<IlchonButton> {
         ? Stack(
             alignment: Alignment.center,
             children: [
-              Text(label, maxLines: 1, style: TextStyle(color: colors.disabledText.withValues(alpha: 0))),
-              IlchonSpinner(size: IlchonSpace.space20, color: colors.disabledText),
+              Text(label, maxLines: 1, style: TextStyle(color: onFill.withValues(alpha: 0))),
+              IlchonSpinner(size: IlchonSpace.space20, color: onFill),
             ],
           )
         : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
@@ -128,7 +128,7 @@ final class _IlchonButtonState extends State<IlchonButton> {
           scale: _pressedPointer != null && !reduceMotion ? 0.97 : 1.0,
           duration: IlchonMotion.durationPress,
           curve: IlchonMotion.easingInOut,
-          child: button,
+          child: Opacity(opacity: widget.loading ? 0.8 : 1, child: button),
         ),
       ),
     );

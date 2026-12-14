@@ -1,10 +1,14 @@
 library;
 
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/ilchon_theme.dart';
 import '../tokens/tokens.g.dart';
+import 'ilchon_spinner.dart';
 
 /// On-screen PIN entry: a row of boxes showing how many digits are in, an error slot and a numeric keypad.
 ///
@@ -24,6 +28,9 @@ final class IlchonPinPad extends StatefulWidget {
     this.length = 6,
     this.enabled = true,
     this.busy = false,
+    this.filledCount,
+    this.busyLabel,
+    this.errorEpoch = 0,
     this.digits,
     this.deleteLabel = '지우기',
     this.clearLabel = '전체 지우기',
@@ -48,6 +55,13 @@ final class IlchonPinPad extends StatefulWidget {
 
   /// Blocks input while the caller checks the PIN.
   final bool busy;
+
+  /// Keeps the dots visible after the caller has cleared the submitted PIN.
+  final int? filledCount;
+  final String? busyLabel;
+
+  /// Increment for each failed attempt, even when the message is unchanged.
+  final int errorEpoch;
 
   /// Key order: indices 0–8 fill rows one to three, index 9 is bottom center. Defaults to 1–9 then 0.
   final List<String>? digits;
@@ -90,7 +104,22 @@ final _physicalDigits = <LogicalKeyboardKey, String>{
   LogicalKeyboardKey.numpad9: '9',
 };
 
-final class _IlchonPinPadState extends State<IlchonPinPad> {
+final class _IlchonPinPadState extends State<IlchonPinPad> with SingleTickerProviderStateMixin {
+  static const double _zero = 0;
+  late final _shake = AnimationController(vsync: this, duration: IlchonMotion.durationShake);
+
+  @override
+  void didUpdateWidget(IlchonPinPad oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.errorEpoch > oldWidget.errorEpoch) _shake.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
   bool get _interactive => widget.enabled && !widget.busy;
 
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
@@ -115,15 +144,46 @@ final class _IlchonPinPadState extends State<IlchonPinPad> {
     final colors = theme.colors;
     final subtitle = widget.subtitle;
     final errorText = widget.errorText;
-    final hasError = errorText != null && errorText.isNotEmpty;
+    final busyLabel = widget.busy ? widget.busyLabel : null;
+    final statusText = busyLabel ?? errorText;
+    final hasStatus = statusText != null && statusText.isNotEmpty;
+    final filled = widget.filledCount ?? widget.pin.length;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final headerExtra = widget.headerExtra;
     final footer = widget.footer;
+
+    final statusSlot = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: IlchonSpace.space20),
+      child: hasStatus
+          ? Semantics(
+              container: true,
+              liveRegion: true,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (busyLabel != null) ...[
+                    const IlchonSpinner(size: IlchonSpace.space16),
+                    const SizedBox(width: IlchonSpace.space8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      statusText,
+                      textAlign: TextAlign.center,
+                      style: theme.text.body3.copyWith(color: busyLabel == null ? colors.dangerText : colors.textDim),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : const SizedBox.shrink(),
+    );
 
     final header = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
+          container: true,
           header: true,
           child: Text(
             widget.title,
@@ -140,22 +200,19 @@ final class _IlchonPinPadState extends State<IlchonPinPad> {
           ),
         ],
         const SizedBox(height: IlchonSpace.space24),
-        _PinBoxes(length: widget.length, filled: widget.pin.length),
-        const SizedBox(height: IlchonSpace.space12),
-        Visibility(
-          visible: hasError,
-          maintainSize: true,
-          maintainAnimation: true,
-          maintainState: true,
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              errorText ?? '',
-              textAlign: TextAlign.center,
-              style: theme.text.body3.copyWith(color: colors.dangerText),
-            ),
-          ),
+        AnimatedBuilder(
+          animation: _shake,
+          builder: (context, _) {
+            final t = _shake.value;
+            final dx = reduceMotion ? 0.0 : IlchonSpace.space8 * (1 - t) * math.sin(6 * math.pi * t);
+            return Transform.translate(
+              offset: Offset(dx, _zero),
+              child: _PinBoxes(length: widget.length, filled: filled, error: _shake.isAnimating),
+            );
+          },
         ),
+        const SizedBox(height: IlchonSpace.space12),
+        statusSlot,
         if (headerExtra != null) ...[const SizedBox(height: IlchonSpace.space8), Center(child: headerExtra)],
       ],
     );
@@ -163,15 +220,25 @@ final class _IlchonPinPadState extends State<IlchonPinPad> {
     final keypad = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: IlchonSize.form),
-        child: _Keypad(
-          digits: widget.digits ?? _defaultDigits,
-          interactive: _interactive,
-          canDelete: _interactive && widget.pin.isNotEmpty,
-          onDigit: widget.onDigit,
-          onDelete: widget.onDelete,
-          onClear: widget.onClear,
-          deleteLabel: widget.deleteLabel,
-          clearLabel: widget.clearLabel,
+        child: RepaintBoundary(
+          child: IgnorePointer(
+            ignoring: widget.busy,
+            child: AnimatedOpacity(
+              opacity: widget.busy ? 0.4 : 1,
+              duration: reduceMotion ? Duration.zero : IlchonMotion.durationBase,
+              child: _Keypad(
+                digits: widget.digits ?? _defaultDigits,
+                enabled: widget.enabled,
+                interactive: _interactive,
+                canDelete: widget.enabled && filled > 0,
+                onDigit: widget.onDigit,
+                onDelete: widget.onDelete,
+                onClear: widget.onClear,
+                deleteLabel: widget.deleteLabel,
+                clearLabel: widget.clearLabel,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -194,32 +261,39 @@ final class _IlchonPinPadState extends State<IlchonPinPad> {
       onKeyEvent: _onKeyEvent,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (!constraints.hasBoundedHeight) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                header,
-                const SizedBox(height: IlchonSpace.space24),
-                bottom,
-              ],
-            );
-          }
-          // Fills a tall viewport with the keypad pinned to the bottom; scrolls instead of overflowing a short one.
+          // Budget for wrapped headings, instructions and errors without an intrinsic layout pass.
+          final scaler = MediaQuery.textScalerOf(context);
+          final textHeight =
+              theme.typography.lineBody *
+              (2 * scaler.scale(IlchonTypeSize.typeSize21) +
+                  (subtitle == null ? 0 : 4 * scaler.scale(IlchonTypeSize.typeSize14)) +
+                  2 * scaler.scale(IlchonTypeSize.typeSize12));
+          final minHeight =
+              4 * (IlchonSize.keypadRow + 2 * IlchonSpace.space2) +
+              IlchonSize.pinBox +
+              2 * IlchonSpace.space24 +
+              IlchonSpace.space12 +
+              textHeight +
+              (subtitle == null ? 0 : IlchonSpace.space8) +
+              (headerExtra == null ? 0 : IlchonSpace.space40) +
+              (footer == null ? 0 : IlchonSize.touch + IlchonSpace.space24);
+          final content = Column(
+            mainAxisSize: constraints.hasBoundedHeight ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: IlchonSpace.space24),
+                child: header,
+              ),
+              bottom,
+            ],
+          );
+          if (constraints.maxHeight >= minHeight) return content;
           return SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    header,
-                    const SizedBox(height: IlchonSpace.space24),
-                    const Spacer(),
-                    bottom,
-                  ],
-                ),
-              ),
+              child: content,
             ),
           );
         },
@@ -229,15 +303,18 @@ final class _IlchonPinPadState extends State<IlchonPinPad> {
 }
 
 final class _PinBoxes extends StatelessWidget {
-  const _PinBoxes({required this.length, required this.filled});
+  const _PinBoxes({required this.length, required this.filled, required this.error});
 
   final int length;
   final int filled;
+  final bool error;
 
   @override
   Widget build(BuildContext context) {
     final colors = IlchonTheme.of(context).colors;
-    return ExcludeSemantics(
+    return Semantics(
+      container: true,
+      value: '$filled / $length',
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
@@ -251,7 +328,11 @@ final class _PinBoxes extends StatelessWidget {
                   color: colors.surfaceMuted,
                   borderRadius: BorderRadius.circular(IlchonRadius.pinBox),
                   border: Border.all(
-                    color: index == filled ? colors.borderStrong : Colors.transparent,
+                    color: error
+                        ? colors.danger
+                        : index == filled
+                        ? colors.borderStrong
+                        : Colors.transparent,
                     width: IlchonStroke.regular,
                   ),
                 ),
@@ -278,6 +359,7 @@ final class _PinBoxes extends StatelessWidget {
 final class _Keypad extends StatelessWidget {
   const _Keypad({
     required this.digits,
+    required this.enabled,
     required this.interactive,
     required this.canDelete,
     required this.onDigit,
@@ -288,6 +370,7 @@ final class _Keypad extends StatelessWidget {
   });
 
   final List<String> digits;
+  final bool enabled;
   final bool interactive;
   final bool canDelete;
   final ValueChanged<String> onDigit;
@@ -308,7 +391,7 @@ final class _Keypad extends StatelessWidget {
       onTap: () => onDigit(digit),
       child: Text(
         digit,
-        style: theme.text.heading3Numeric.copyWith(color: interactive ? colors.text : colors.disabledText),
+        style: theme.text.heading3Numeric.copyWith(color: enabled ? colors.text : colors.disabledText),
       ),
     );
 
@@ -322,13 +405,13 @@ final class _Keypad extends StatelessWidget {
               clearLabel,
               textAlign: TextAlign.center,
               maxLines: 2,
-              style: theme.text.body3.copyWith(color: interactive ? colors.textDim : colors.disabledText),
+              style: theme.text.body3.copyWith(color: enabled ? colors.textDim : colors.disabledText),
             ),
           );
 
     final deleteKey = _KeyButton(
       label: deleteLabel,
-      enabled: canDelete,
+      enabled: interactive && canDelete,
       onTap: onDelete,
       child: Icon(
         Icons.backspace_outlined,
@@ -362,48 +445,62 @@ final class _KeyButton extends StatefulWidget {
 }
 
 final class _KeyButtonState extends State<_KeyButton> {
-  bool _isPressed = false;
+  int? _pressedPointer;
 
-  void _setPressed(bool value) {
-    if (_isPressed != value) setState(() => _isPressed = value);
+  void _release(PointerEvent event) {
+    if (_pressedPointer == event.pointer) setState(() => _pressedPointer = null);
   }
 
   @override
   void didUpdateWidget(_KeyButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.enabled) _isPressed = false;
+    if (!widget.enabled) _pressedPointer = null;
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = IlchonTheme.of(context).colors;
-    final enabled = widget.enabled;
+    final onPressed = widget.enabled ? widget.onTap : null;
+    final pressed = _pressedPointer != null;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = pressed || reduceMotion ? Duration.zero : IlchonMotion.durationPress;
+    final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical) != null;
+    final key = AnimatedScale(
+      scale: pressed && !reduceMotion ? 0.97 : 1,
+      duration: duration,
+      curve: IlchonMotion.easingOut,
+      child: Padding(
+        padding: const EdgeInsets.all(IlchonSpace.space2),
+        child: AnimatedContainer(
+          duration: duration,
+          curve: IlchonMotion.easingOut,
+          constraints: const BoxConstraints(minHeight: IlchonSize.keypadRow),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: pressed ? colors.surfaceMuted : Colors.transparent,
+            borderRadius: BorderRadius.circular(IlchonRadius.pinBox),
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
     return Semantics(
       button: true,
-      enabled: enabled,
+      enabled: widget.enabled,
       label: widget.label,
-      onTap: enabled ? widget.onTap : null,
+      onTap: onPressed,
       child: ExcludeSemantics(
-        child: GestureDetector(
+        child: Listener(
           behavior: HitTestBehavior.opaque,
-          onTap: enabled ? widget.onTap : null,
-          onTapDown: enabled ? (_) => _setPressed(true) : null,
-          onTapUp: enabled ? (_) => _setPressed(false) : null,
-          onTapCancel: enabled ? () => _setPressed(false) : null,
-          child: Padding(
-            padding: const EdgeInsets.all(IlchonSpace.space2),
-            child: AnimatedContainer(
-              duration: IlchonMotion.durationPress,
-              curve: IlchonMotion.easingOut,
-              constraints: const BoxConstraints(minHeight: IlchonSize.keypadRow),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _isPressed ? colors.surfaceMuted : Colors.transparent,
-                borderRadius: BorderRadius.circular(IlchonRadius.pinBox),
-              ),
-              child: widget.child,
-            ),
-          ),
+          onPointerDown: (event) {
+            if (onPressed == null || event.buttons != kPrimaryButton || _pressedPointer != null) return;
+            setState(() => _pressedPointer = event.pointer);
+            // Only scrollable layouts need to wait for a tap to rule out a drag.
+            if (!scrollable) onPressed();
+          },
+          onPointerUp: _release,
+          onPointerCancel: _release,
+          child: scrollable ? GestureDetector(behavior: HitTestBehavior.opaque, onTap: onPressed, child: key) : key,
         ),
       ),
     );

@@ -31,12 +31,14 @@ final class ScreenPage<T> extends Page<T> {
 
   @override
   Route<T> createRoute(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    CurvedAnimation? opacity;
     // The route outlives this page object, so content is read from the current page of the route.
     late final PageRouteBuilder<T> route;
     route = PageRouteBuilder<T>(
       settings: this,
-      transitionDuration: IlchonMotion.durationBase,
-      reverseTransitionDuration: IlchonMotion.durationBase,
+      transitionDuration: reducedMotion ? Duration.zero : IlchonMotion.durationBase,
+      reverseTransitionDuration: reducedMotion ? Duration.zero : IlchonMotion.durationBase * 0.8,
       pageBuilder: (context, animation, secondaryAnimation) {
         final page = route.settings as ScreenPage<T>;
         return Material(
@@ -51,8 +53,14 @@ final class ScreenPage<T> extends Page<T> {
           ),
         );
       },
-      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-          FadeTransition(opacity: animation, child: child),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) => FadeTransition(
+        opacity: opacity ??= CurvedAnimation(
+          parent: animation,
+          curve: IlchonMotion.easingOut,
+          reverseCurve: IlchonMotion.easingIn,
+        ),
+        child: child,
+      ),
     );
     return route;
   }

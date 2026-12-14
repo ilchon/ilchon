@@ -1131,6 +1131,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pinKeypadShuffle => 'キーを並べ替え';
 
   @override
+  String get pinSetupSaving => '安全に保存しています…';
+
+  @override
   String get pinSetupStep1Title => '6桁のPINを入力してください';
 
   @override
@@ -1140,6 +1143,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String pinStepProgress(int step) {
     return '$step / 2';
   }
+
+  @override
+  String get pinUnlockChecking => '確認しています…';
 
   @override
   String get pinUnlockPrompt => '6桁のPINを入力してください';
