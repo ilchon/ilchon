@@ -476,6 +476,8 @@ void main() {
     );
     Map<Currency, double> shellPrices() =>
         tester.widget<IlchonShell>(find.byType(IlchonShell)).ratesListenable!.value.perBitcoin;
+    RateSnapshot shellKrwSnapshot() =>
+        tester.widget<IlchonShell>(find.byType(IlchonShell)).ratesListenable!.value.snapshotOf(Currency.krw);
 
     await tester.pumpWidget(await app());
     await platform.clock.advance(const Duration(minutes: 1));
@@ -488,6 +490,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(http.hosts, [_upbit, _binance]);
     expect(shellPrices(), {Currency.krw: 100000000, Currency.usd: 80000});
+    expect(shellKrwSnapshot().freshness, RateFreshness.fresh);
 
     var shellBuilds = 0;
     final previous = debugOnRebuildDirtyWidget;
@@ -516,6 +519,7 @@ void main() {
     await platform.clock.advance(const Duration(milliseconds: 1));
     await tester.pumpAndSettle();
     expect(shellPrices(), isEmpty);
+    expect(shellKrwSnapshot().freshness, RateFreshness.stale);
     expect(shellBuilds, 0);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -554,6 +558,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final shell = tester.widget<IlchonShell>(find.byType(IlchonShell));
+    expect(shell.locale, const Locale('ko'));
     (shell.history as _History).onPopState = shell.controller.onPopState;
     expect(shell.core, isA<RealCore>());
     expect(shell.core, isNot(isA<DemoCore>()));

@@ -12,6 +12,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   IlchonLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get audienceExcludedCurrentNote => 'Not sent on current offer.\nFuture offers share by default.';
+
+  @override
   String get audienceFailed => 'Couldn\'t change it.\nTry again in a moment.';
 
   @override
@@ -57,6 +60,18 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get boardAddKRW3 => '+1M';
 
   @override
+  String get boardAddSats0 => '+10k sats';
+
+  @override
+  String get boardAddSats1 => '+50k sats';
+
+  @override
+  String get boardAddSats2 => '+100k sats';
+
+  @override
+  String get boardAddSats3 => '+1M sats';
+
+  @override
   String get boardAddUSD0 => '+10';
 
   @override
@@ -70,6 +85,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
 
   @override
   String get boardAmountHelper => 'How much bitcoin you want to trade, in fiat';
+
+  @override
+  String get boardAmountHelperSats => 'Enter the bitcoin amount in satoshis (sats)';
 
   @override
   String get boardAmountLabel => 'Amount';
@@ -121,6 +139,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get boardCurKRW => 'KRW';
 
   @override
+  String get boardCurSats => 'sats';
+
+  @override
   String get boardCurUSD => 'USD';
 
   @override
@@ -148,6 +169,19 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   @override
   String get boardErrRange =>
       'The amount or the premium is out of range.\nLower the amount and keep the premium between −50% and +50%.';
+
+  @override
+  String boardExpiresDays(int days) {
+    return 'Expires in ${days}d';
+  }
+
+  @override
+  String boardExpiresHours(int hours) {
+    return 'Expires in ${hours}h';
+  }
+
+  @override
+  String get boardExpiresSoon => 'Expiring soon';
 
   @override
   String get boardFeeHelper => 'Plus is above the market price, minus is below';
@@ -230,6 +264,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get boardOptOnchain => 'On-chain';
 
   @override
+  String get boardOptSats => 'Satoshis (sats)';
+
+  @override
   String get boardOptUSD => 'USD \$';
 
   @override
@@ -240,6 +277,19 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
 
   @override
   String get boardPosted => 'Offer posted';
+
+  @override
+  String boardPostedDaysAgo(int days) {
+    return 'Posted ${days}d ago';
+  }
+
+  @override
+  String boardPostedHoursAgo(int hours) {
+    return 'Posted ${hours}h ago';
+  }
+
+  @override
+  String get boardPostedJustNow => 'Posted just now';
 
   @override
   String boardPreviewBuy(String amount, String fee) {
@@ -291,6 +341,14 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get boardProgressStarting => 'Quietly asking your contacts';
 
   @override
+  String boardRateLabel(String amount) {
+    return 'Reference · 1 BTC ≈ $amount';
+  }
+
+  @override
+  String get boardRateRetry => 'Retry rate';
+
+  @override
   String boardRates(String list) {
     return '1 BTC ≈ $list';
   }
@@ -302,8 +360,32 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get boardReceivedTitle => 'Offers from your contacts';
 
   @override
+  String boardRefKrw(String amount) {
+    return 'About $amount at current rate';
+  }
+
+  @override
+  String get boardRefLoading => 'Fetching live rate...';
+
+  @override
+  String boardRefSats(String sats) {
+    return 'About $sats sats at current rate';
+  }
+
+  @override
+  String get boardRefStale => 'Based on an older rate. Check the latest rate before trading.';
+
+  @override
+  String get boardRefUnavailable => 'Live rate unavailable. Only your entered amount is shown.';
+
+  @override
   String boardSats(String sats) {
     return '≈ $sats sats';
+  }
+
+  @override
+  String boardSatsUnit(String sats) {
+    return '$sats sats';
   }
 
   @override
@@ -344,12 +426,18 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   }
 
   @override
+  String get boardSideBuySats => 'Receive bitcoin and send fiat';
+
+  @override
   String get boardSideLabel => 'Side';
 
   @override
   String boardSideSell(String currency) {
     return 'Send bitcoin, receive $currency';
   }
+
+  @override
+  String get boardSideSellSats => 'Send bitcoin and receive fiat';
 
   @override
   String get boardSortAmount => 'Closest amount';
@@ -394,6 +482,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get boardTradable => 'Tradable';
 
   @override
+  String get boardUnitLabel => 'Unit';
+
+  @override
   String get boardUpdated => 'Offer updated';
 
   @override
@@ -434,6 +525,20 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
 
   @override
   String get boardZeroContactsTitle => 'No contacts added yet';
+
+  @override
+  String chatsDonePreview(String amount) {
+    return 'Marked $amount done';
+  }
+
+  @override
+  String get chatsEmptyBody => 'Start a chat from Offers or Contacts.';
+
+  @override
+  String get chatsEmptyPreview => 'No messages yet';
+
+  @override
+  String get chatsEmptyTitle => 'No chats yet';
 
   @override
   String get connectAlreadyBody => 'Show your QR code if your contact has not scanned it yet.';
@@ -778,6 +883,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   String get contactsOpenRoom => 'Open chat';
 
   @override
+  String get contactsReceivesCurrentExcluded => 'Off for current · On for next';
+
+  @override
   String get contactsReceivesLabel => 'Receives my offers';
 
   @override
@@ -823,6 +931,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
 
   @override
   String get homeActionSettings => 'App Settings';
+
+  @override
+  String get homeTabChats => 'Chats';
 
   @override
   String get homeTabContacts => 'Contacts';
@@ -1602,6 +1713,12 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
   }
 
   @override
+  String get roomRateWarningStale => 'Calculated using an older rate. Verify the current rate before sending.';
+
+  @override
+  String get roomRateWarningUnavailable => 'Live rate unavailable. Agree on the amount directly in chat.';
+
+  @override
   String get roomReceiveEmbeddedAmount => 'The payment request will be shared with its embedded amount.';
 
   @override
@@ -1619,6 +1736,9 @@ class IlchonLocalizationsEn extends IlchonLocalizations {
 
   @override
   String get roomReceivePromptOnchain => 'Paste an on-chain receiving address from your wallet.';
+
+  @override
+  String get roomRefLabel => 'Reference conversion';
 
   @override
   String roomReopenAt(String time) {

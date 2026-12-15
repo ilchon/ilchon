@@ -7,13 +7,14 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
+import '../board/board_parts.dart'
+    show RateStatusBanner, formatOfferAmount, readRateRefreshAction, referenceConversionText, watchReferenceRates;
 import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/nav_reducer.dart' show Close;
 import '../navigation/route_table.dart' show LayerKind;
 import '../settings/settings_view_models.dart' show copyToClipboard;
 import '../setup/setup_view_models.dart' show CopyText, NavDispatch;
 import 'payment_card.dart';
-import 'reference_rates.dart';
 import 'room_drafts.dart';
 import 'room_view_models.dart';
 
@@ -140,11 +141,25 @@ final class _Summary extends StatelessWidget {
     }
 
     String terms(OfferNotice offer) => [
-      formatMoney(offer.amount.minor, offer.currency),
+      formatOfferAmount(offer.amount, offer.currency, offer.unit),
       l10n.roomFee(formatPremium(offer.feePct)),
       if (offer.methods.contains(PayMethod.lightning)) l10n.boardOptLightning,
       if (offer.methods.contains(PayMethod.onchain)) l10n.boardOptOnchain,
     ].join(l10n.roomSep);
+
+    final rates = watchReferenceRates(context);
+    final refreshAction = readRateRefreshAction(context);
+    final rateSnapshot = basis == null ? null : rates?.snapshotOf(basis.offer.currency);
+    final referenceText = basis == null || rateSnapshot == null
+        ? null
+        : referenceConversionText(
+            l10n,
+            amount: basis.offer.amount,
+            currency: basis.offer.currency,
+            unit: basis.offer.unit,
+            feePct: basis.offer.feePct,
+            rate: rateSnapshot.price,
+          );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -166,6 +181,15 @@ final class _Summary extends StatelessWidget {
                 style: theme.text.body2.copyWith(color: colors.text),
               ),
               Text(terms(basis.offer), style: theme.text.body1Numeric.copyWith(color: colors.text)),
+              if (rateSnapshot != null && (referenceText != null || rateSnapshot.freshness != RateFreshness.fresh)) ...[
+                const SizedBox(height: IlchonSpace.space8),
+                RateStatusBanner(
+                  snapshot: rateSnapshot,
+                  currency: basis.offer.currency,
+                  conversionText: referenceText != null ? '${l10n.roomRefLabel}: $referenceText' : null,
+                  onRetry: refreshAction?.refresh,
+                ),
+              ],
             ] else ...[
               IlchonText(l10n.roomNoBasisHint, style: theme.text.body3.copyWith(color: colors.textDim)),
               for (final (label, offer, offerId) in [
@@ -259,7 +283,7 @@ final class _DoneEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
-    final amount = formatMoney(line.amount.minor, line.currency);
+    final amount = formatOfferAmount(line.amount, line.currency, line.unit);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: IlchonSpace.space8),
       child: Text(
@@ -311,7 +335,7 @@ final class _ChatEntry extends StatelessWidget {
             request: request,
             now: model.now,
             offer: offer,
-            rate: offer == null ? null : context.watch<ReferenceRates>().of(offer.currency),
+            rate: offer == null ? null : watchReferenceRates(context)?.of(offer.currency),
             onOpen: payable ? () => model.openInWallet(line.id, index, request) : null,
             onCopy: payable || currentCard && mine ? (text) => _copy(context, model, text) : null,
           ),
@@ -453,7 +477,7 @@ final class _FooterState extends State<_Footer> {
     final basis = model.view?.basis;
     final completed = progress.stage == DoneStage.completed;
     final mismatch = progress.stage == DoneStage.mismatch;
-    String amount(DoneLine line) => formatMoney(line.amount.minor, line.currency);
+    String amount(DoneLine line) => formatOfferAmount(line.amount, line.currency, line.unit);
     final banner = switch (progress.stage) {
       DoneStage.completed => l10n.roomDoneCompleted,
       DoneStage.waitingForThem => l10n.roomDoneWaitingStatus(amount(progress.mine!)),

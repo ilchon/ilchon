@@ -4,6 +4,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../board/board_tab.dart';
+import '../chats/chats_tab.dart';
 import '../contacts/contacts_tab.dart';
 import '../contacts/contacts_view_models.dart';
 import '../l10n/generated/ilchon_localizations.dart';
@@ -37,13 +38,13 @@ final class RootTabs extends StatelessWidget {
   }
 
   Widget _content(BuildContext context, Widget body) {
-    final unread = context.select<ContactsViewModel?, bool>((model) => model?.hasUnreadRooms ?? false);
+    final unreadCount = context.select<ContactsViewModel?, int>((model) => model?.unreadRoomCount ?? 0);
     final l10n = IlchonLocalizations.of(context)!;
     final colors = IlchonTheme.of(context).colors;
     return ColoredBox(
       color: colors.homeBg,
       child: SafeArea(
-        bottom: false,
+        bottom: tab != NavTab.settings,
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -52,29 +53,36 @@ final class RootTabs extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _HomeAppBar(dispatch: dispatch),
-                if (tab != NavTab.settings)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      IlchonSpace.page,
-                      IlchonSpace.space4,
-                      IlchonSpace.page,
-                      IlchonSpace.space8,
-                    ),
-                    child: IlchonSegmentedControl<NavTab>(
-                      segments: [
-                        IlchonSegment(value: NavTab.board, label: l10n.homeTabOffers),
-                        IlchonSegment(
-                          value: NavTab.contacts,
-                          label: unread
-                              ? '${l10n.homeTabContacts} · ${l10n.contactsUnreadBadge}'
-                              : l10n.homeTabContacts,
-                        ),
-                      ],
-                      selected: tab,
-                      onChanged: (next) => dispatch(TabSelect(next)),
-                    ),
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    removeBottom: tab != NavTab.settings,
+                    child: body,
                   ),
-                Expanded(child: body),
+                ),
+                if (tab != NavTab.settings)
+                  IlchonTabBar(
+                    items: [
+                      IlchonTabItem(icon: IlchonIconKind.person, label: l10n.homeTabContacts),
+                      IlchonTabItem(icon: IlchonIconKind.swap, label: l10n.homeTabOffers),
+                      IlchonTabItem(icon: IlchonIconKind.chat, label: l10n.homeTabChats, badgeCount: unreadCount),
+                    ],
+                    selectedIndex: switch (tab) {
+                      NavTab.contacts => 0,
+                      NavTab.board => 1,
+                      NavTab.chats => 2,
+                      NavTab.settings => 1,
+                    },
+                    onSelected: (index) {
+                      final next = switch (index) {
+                        0 => NavTab.contacts,
+                        1 => NavTab.board,
+                        _ => NavTab.chats,
+                      };
+                      dispatch(TabSelect(next));
+                    },
+                  ),
               ],
             ),
           ),
@@ -84,7 +92,7 @@ final class RootTabs extends StatelessWidget {
   }
 }
 
-/// The offers and contacts panels. Contacts is mounted on its first visit and then kept alive.
+/// The offers, contacts, and chats panels. Contacts and chats mount on first visit and stay alive.
 final class _TabStack extends StatefulWidget {
   const _TabStack({required this.tab, required this.dispatch});
 
@@ -97,21 +105,29 @@ final class _TabStack extends StatefulWidget {
 
 final class _TabStackState extends State<_TabStack> {
   late bool _contactsMounted = widget.tab == NavTab.contacts;
+  late bool _chatsMounted = widget.tab == NavTab.chats;
 
   @override
   void didUpdateWidget(_TabStack oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.tab == NavTab.contacts) _contactsMounted = true;
+    if (widget.tab == NavTab.chats) _chatsMounted = true;
   }
 
   @override
   Widget build(BuildContext context) {
     return IndexedStack(
       sizing: StackFit.expand,
-      index: widget.tab == NavTab.board ? 0 : 1,
+      index: switch (widget.tab) {
+        NavTab.board => 0,
+        NavTab.contacts => 1,
+        NavTab.chats => 2,
+        NavTab.settings => 0,
+      },
       children: [
         _panel(NavTab.board, BoardTab(dispatch: widget.dispatch)),
         _panel(NavTab.contacts, _contactsMounted ? ContactsTab(dispatch: widget.dispatch) : const SizedBox.shrink()),
+        _panel(NavTab.chats, _chatsMounted ? ChatsTab(dispatch: widget.dispatch) : const SizedBox.shrink()),
       ],
     );
   }

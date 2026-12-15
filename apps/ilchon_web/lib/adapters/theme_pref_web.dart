@@ -3,15 +3,12 @@ import 'package:web/web.dart' as web;
 
 const _themeKey = 'ilchon.theme';
 
-/// Uses the system appearance on startup until the person chooses a theme.
+/// Uses the light theme on startup until the person chooses a theme.
 IlchonAppearance loadWebAppearance() {
   try {
     final saved = web.window.localStorage.getItem(_themeKey);
-    if (saved == IlchonAppearance.light.name) return IlchonAppearance.light;
     if (saved == IlchonAppearance.dark.name) return IlchonAppearance.dark;
-    return web.window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? IlchonAppearance.dark
-        : IlchonAppearance.light;
+    return IlchonAppearance.light;
   } catch (_) {
     return IlchonAppearance.light;
   }

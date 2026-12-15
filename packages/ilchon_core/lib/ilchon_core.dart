@@ -248,6 +248,7 @@ export 'src/domain/matching/matching.dart'
         evaluateCounterpartyCompatibility,
         maxOfferFeePct,
         minOfferFeePct,
+        offerTtlMs,
         planOfferDelivery;
 export 'src/domain/offer/offer.dart'
     show

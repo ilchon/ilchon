@@ -51,6 +51,7 @@ final class IlchonShell extends StatefulWidget {
     this.online,
     this.rates = const ReferenceRates.none(),
     this.ratesListenable,
+    this.onRefreshRates,
     this.themeController,
     this.locale,
     this.backupFileTransfer,
@@ -80,6 +81,9 @@ final class IlchonShell extends StatefulWidget {
 
   /// When available, live prices take precedence over [rates].
   final ValueListenable<ReferenceRates>? ratesListenable;
+
+  /// Optional trigger to retry or refresh live exchange rates.
+  final VoidCallback? onRefreshRates;
 
   /// The appearance the app draws in, which the settings screen changes. Null starts a light one owned by the shell.
   final IlchonThemeController? themeController;
@@ -120,6 +124,7 @@ final class _IlchonShellState extends State<IlchonShell> {
     clock: widget.clock,
     rates: widget.rates,
     ratesListenable: widget.ratesListenable,
+    onRefreshRates: widget.onRefreshRates,
     focus: _focus,
     themeController: _themeController,
     core: widget.core,

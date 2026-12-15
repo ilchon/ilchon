@@ -33,6 +33,7 @@ final class IlchonShellProviders extends StatelessWidget {
     required this.themeController,
     required this.child,
     this.ratesListenable,
+    this.onRefreshRates,
     this.core,
     this.qrEncode,
     this.backupFileTransfer,
@@ -43,6 +44,7 @@ final class IlchonShellProviders extends StatelessWidget {
   final Clock clock;
   final ReferenceRates rates;
   final ValueListenable<ReferenceRates>? ratesListenable;
+  final VoidCallback? onRefreshRates;
   final PeerFocus focus;
   final IlchonThemeController themeController;
   final IlchonCore? core;
@@ -60,6 +62,7 @@ final class IlchonShellProviders extends StatelessWidget {
         ValueListenableProvider<ReferenceRates>.value(value: liveRates)
       else
         Provider<ReferenceRates>.value(value: rates),
+      if (onRefreshRates case final refresh?) Provider<RateRefreshAction>.value(value: RateRefreshAction(refresh)),
       Provider<RoomDrafts>(create: (_) => RoomDrafts()),
       ChangeNotifierProvider<PeerFocus>.value(value: focus),
       ChangeNotifierProvider<IlchonThemeController>.value(value: themeController),

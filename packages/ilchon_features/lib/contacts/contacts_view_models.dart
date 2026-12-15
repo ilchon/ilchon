@@ -31,7 +31,7 @@ final class ContactsViewModel extends ChangeNotifier {
   List<ContactView> _contacts;
   String _query = '';
   final _roomSubs = <PeerId, StreamSubscription<TradeView?>>{};
-  final _activity = <PeerId, ({Instant at, String? incoming})>{};
+  final _activity = <PeerId, ({Instant at, String? incoming, RoomLine? lastLine})>{};
 
   void _syncRooms() {
     final peers = _contacts.map((contact) => contact.peer).toSet();
@@ -56,16 +56,27 @@ final class ContactsViewModel extends ChangeNotifier {
       _activity.remove(peer);
       return;
     }
-    _activity[peer] = (at: entries.last.at, incoming: entries.reversed.where((entry) => !entry.mine).firstOrNull?.id);
+    _activity[peer] = (
+      at: entries.last.at,
+      incoming: entries.reversed.where((entry) => !entry.mine).firstOrNull?.id,
+      lastLine: entries.last,
+    );
   }
 
   List<ContactView> get activeRooms =>
       visible.where((contact) => _activity.containsKey(contact.peer)).toList()
         ..sort((a, b) => lastActivity(b.peer).epochMs.compareTo(lastActivity(a.peer).epochMs));
 
+  /// All active 1:1 trade rooms regardless of the contacts search query, newest first.
+  List<ContactView> get allActiveRooms =>
+      _contacts.where((contact) => _activity.containsKey(contact.peer)).toList()
+        ..sort((a, b) => lastActivity(b.peer).epochMs.compareTo(lastActivity(a.peer).epochMs));
+
   Instant lastActivity(PeerId peer) => _activity[peer]!.at;
+  RoomLine? lastLine(PeerId peer) => _activity[peer]?.lastLine;
   bool hasUnread(PeerId peer) => _focus.hasUnread(peer, _activity[peer]?.incoming);
-  bool get hasUnreadRooms => _activity.keys.any(hasUnread);
+  int get unreadRoomCount => _activity.keys.where(hasUnread).length;
+  bool get hasUnreadRooms => unreadRoomCount > 0;
 
   /// Newest first, as the core gives them.
   List<ContactView> get contacts => _contacts;
@@ -115,7 +126,9 @@ final class ContactsViewModel extends ChangeNotifier {
 final class ContactSheetViewModel extends ChangeNotifier {
   ContactSheetViewModel({required this._core, required this._focus, required this._dispatch})
     : _contacts = _core.contacts.current,
-      _audience = _core.audience.current {
+      _audience = _core.audience.current,
+      _defaultAudience = _core.defaultAudience.current,
+      _myOffer = _core.myOffer.current {
     _subs = [
       _core.contacts.changes.listen((list) {
         _contacts = list;
@@ -123,6 +136,14 @@ final class ContactSheetViewModel extends ChangeNotifier {
       }),
       _core.audience.changes.listen((map) {
         _audience = map;
+        notifyListeners();
+      }),
+      _core.defaultAudience.changes.listen((map) {
+        _defaultAudience = map;
+        notifyListeners();
+      }),
+      _core.myOffer.changes.listen((offer) {
+        _myOffer = offer;
         notifyListeners();
       }),
     ];
@@ -135,6 +156,8 @@ final class ContactSheetViewModel extends ChangeNotifier {
   late final List<StreamSubscription<Object?>> _subs;
   List<ContactView> _contacts;
   Map<PeerId, bool> _audience;
+  Map<PeerId, bool> _defaultAudience;
+  MyOfferView? _myOffer;
 
   /// The chosen contact, or null when none is chosen or it is gone from the list.
   ContactView? get contact {
@@ -146,10 +169,19 @@ final class ContactSheetViewModel extends ChangeNotifier {
     return null;
   }
 
-  /// Whether the contact receives my offers.
+  /// Whether there is an active posted offer whose recipient list may differ from defaults.
+  bool get hasActiveOffer => _myOffer != null;
+
+  /// Whether the contact receives my offers now.
   bool get receivesOffers {
     final selected = contact;
     return selected != null && (_audience[selected.peer] ?? !selected.restored);
+  }
+
+  /// Whether new future offers will share with this contact by default.
+  bool get receivesNextOffers {
+    final selected = contact;
+    return selected != null && (_defaultAudience[selected.peer] ?? !selected.restored);
   }
 
   bool _disposed = false;
@@ -185,6 +217,11 @@ final class ContactSheetViewModel extends ChangeNotifier {
       _deleting = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  void askDelete() {
+    if (contact == null) return;
+    _dispatch(const TapOpen(LayerKind.deleteContactDialog));
   }
 
   void close() => _dispatch(const Close(LayerKind.contactSheet));

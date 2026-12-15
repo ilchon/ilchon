@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
 import '../l10n/generated/ilchon_localizations.dart';
+import '../navigation/nav_controller.dart';
+import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'contact_parts.dart';
 import 'contacts_view_models.dart';
@@ -25,40 +27,46 @@ final class ContactSheet extends StatelessWidget {
   );
 }
 
-final class _SheetView extends StatelessWidget {
+final class _SheetView extends StatefulWidget {
   const _SheetView();
 
-  Future<void> _delete(BuildContext context, ContactSheetViewModel model, PeerId peer) async {
-    final l10n = IlchonLocalizations.of(context)!;
-    final confirmed = await showIlchonConfirmDialog(
-      context,
-      title: l10n.contactsDeleteTitle,
-      message: l10n.contactsDeleteBody,
-      confirmLabel: l10n.contactsDeleteConfirm,
-      cancelLabel: l10n.uiCancel,
-      destructive: true,
-    );
-    if (!confirmed || !context.mounted || model.contact?.peer != peer) return;
-    final deleted = await model.deleteContact();
-    if (!context.mounted) return;
-    showIlchonToast(
-      context,
-      deleted ? l10n.contactsDeleteSuccess : l10n.contactsDeleteFailed,
-      level: deleted ? CoconutToastLevel.success : CoconutToastLevel.error,
-      showIcon: true,
-    );
-    if (deleted) model.close();
-  }
+  @override
+  State<_SheetView> createState() => _SheetViewState();
+}
+
+final class _SheetViewState extends State<_SheetView> {
+  bool _closingMissing = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<ContactSheetViewModel>();
+    NavController? nav;
+    try {
+      nav = context.watch<NavController>();
+    } on ProviderNotFoundException {
+      nav = null;
+    }
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
     final contact = model.contact;
-    if (contact == null) return const SizedBox(height: IlchonSpace.space64);
+    if (contact == null) {
+      final readyToClose =
+          nav == null || (nav.state.layers.lastOrNull == LayerKind.contactSheet && !nav.state.awaitingPop);
+      if (readyToClose && !_closingMissing) {
+        _closingMissing = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) model.close();
+        });
+      }
+      return const SizedBox(height: IlchonSpace.space64);
+    }
+    _closingMissing = false;
     final reopening = contact.channel == ChannelView.reopening;
+    final receivesSubtitle =
+        model.hasActiveOffer && !model.receivesOffers && model.receivesNextOffers && !contact.restored
+        ? l10n.contactsReceivesCurrentExcluded
+        : l10n.audienceImmediateNote;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,7 +124,7 @@ final class _SheetView extends StatelessWidget {
                     ),
                     IlchonGroupRow(
                       title: l10n.contactsReceivesLabel,
-                      subtitle: l10n.audienceImmediateNote,
+                      subtitle: receivesSubtitle,
                       trailing: IlchonToggle(
                         value: model.receivesOffers,
                         label: l10n.contactsReceivesLabel,
@@ -148,7 +156,7 @@ final class _SheetView extends StatelessWidget {
                     variant: IlchonButtonVariant.text,
                     destructive: true,
                     loading: model.deleting,
-                    onPressed: model.busy ? null : () => _delete(context, model, contact.peer),
+                    onPressed: model.busy ? null : model.askDelete,
                   ),
                 ],
               ],

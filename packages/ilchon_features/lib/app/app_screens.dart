@@ -1,8 +1,10 @@
 import '../board/audience_sheet.dart';
 import '../board/offer_sheet.dart';
+import '../board/withdraw_dialog.dart';
 import '../connect/connect_screen.dart';
 import '../connect/qr_camera.dart';
 import '../contacts/contact_sheet.dart';
+import '../contacts/delete_contact_dialog.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../navigation/screen_table.dart';
@@ -51,6 +53,8 @@ ScreenTable appScreens(
     LayerKind.contactSheet: (context) => ContactSheet(dispatch: dispatch),
     LayerKind.receiveSheet: (context) => ReceiveSheet(dispatch: dispatch),
     LayerKind.doneSheet: (context) => DoneSheet(dispatch: dispatch),
+    LayerKind.withdrawDialog: (context) => WithdrawDialog(dispatch: dispatch),
+    LayerKind.deleteContactDialog: (context) => DeleteContactDialog(dispatch: dispatch),
     LayerKind.wordsSheet: (context) => WordsSheet(dispatch: dispatch),
     LayerKind.confirmDialog: (context) => ResetDialog(dispatch: dispatch),
     LayerKind.settings: (context) =>

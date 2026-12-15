@@ -3,7 +3,6 @@ library;
 import 'package:flutter/widgets.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
@@ -60,8 +59,6 @@ final class _ContactsViewState extends State<_ContactsView> {
     final colors = theme.colors;
     final contacts = model.contacts;
     final visible = model.visible;
-    final rooms = model.activeRooms;
-    late final dateFormat = DateFormat.yMd(l10n.localeName).add_Hm();
     return ColoredBox(
       color: colors.homeBg,
       child: SafeArea(
@@ -105,26 +102,6 @@ final class _ContactsViewState extends State<_ContactsView> {
                       : ListView(
                           padding: const EdgeInsets.symmetric(horizontal: IlchonSpace.page),
                           children: [
-                            if (rooms.isNotEmpty) ...[
-                              _Heading(title: l10n.contactsActiveTradesTitle),
-                              CoconutFadeInAnimation(
-                                child: IlchonButtonGroup(
-                                  backgroundColor: colors.homeSurface,
-                                  children: [
-                                    for (final contact in rooms)
-                                      _RoomRow(
-                                        contact: contact,
-                                        time: dateFormat.format(
-                                          DateTime.fromMillisecondsSinceEpoch(model.lastActivity(contact.peer).epochMs),
-                                        ),
-                                        unread: model.hasUnread(contact.peer),
-                                        onTap: () => model.openRoom(contact),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: IlchonSpace.space16),
-                            ],
                             _Heading(title: l10n.contactsTitle, count: l10n.contactsCount(contacts.length)),
                             CoconutFadeInAnimation(
                               child: IlchonButtonGroup(
@@ -174,30 +151,6 @@ final class _Heading extends StatelessWidget {
           if (count case final count?) ContactBadge(label: count),
         ],
       ),
-    );
-  }
-}
-
-final class _RoomRow extends StatelessWidget {
-  const _RoomRow({required this.contact, required this.time, required this.unread, required this.onTap});
-
-  final ContactView contact;
-  final String time;
-  final bool unread;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = IlchonLocalizations.of(context)!;
-    final name = contactDisplayName(l10n, contact);
-    return IlchonGroupRow(
-      title: name,
-      subtitle: time,
-      semanticLabel: [name, time, if (unread) l10n.contactsUnreadBadge, l10n.contactsOpenRoom].join(', '),
-      leading: ContactAvatar(name: contact.name, peer: contact.peer),
-      trailing: unread ? ContactBadge(label: l10n.contactsUnreadBadge) : null,
-      showChevron: true,
-      onTap: onTap,
     );
   }
 }

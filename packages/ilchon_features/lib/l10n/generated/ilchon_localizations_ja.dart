@@ -12,6 +12,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   IlchonLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get audienceExcludedCurrentNote => '現在の条件には含まれていません。\n次の条件から初期設定で共有されます。';
+
+  @override
   String get audienceFailed => '変更できませんでした。\nしばらくしてからもう一度お試しください。';
 
   @override
@@ -57,6 +60,18 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get boardAddKRW3 => '+100万';
 
   @override
+  String get boardAddSats0 => '+1万 sats';
+
+  @override
+  String get boardAddSats1 => '+5万 sats';
+
+  @override
+  String get boardAddSats2 => '+10万 sats';
+
+  @override
+  String get boardAddSats3 => '+100万 sats';
+
+  @override
   String get boardAddUSD0 => '+10';
 
   @override
@@ -70,6 +85,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
 
   @override
   String get boardAmountHelper => 'ビットコインをいくら分取引するか入力します';
+
+  @override
+  String get boardAmountHelperSats => '取引するビットコイン数量をサトシ(sats)で入力します';
 
   @override
   String get boardAmountLabel => '金額';
@@ -117,6 +135,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get boardCurKRW => '韓国ウォン';
 
   @override
+  String get boardCurSats => 'sats';
+
+  @override
   String get boardCurUSD => '米ドル';
 
   @override
@@ -142,6 +163,19 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
 
   @override
   String get boardErrRange => '金額またはプレミアムが範囲外です。\n金額を減らし、プレミアムは−50%〜+50%の間で入力してください。';
+
+  @override
+  String boardExpiresDays(int days) {
+    return 'あと$days日で自動終了';
+  }
+
+  @override
+  String boardExpiresHours(int hours) {
+    return 'あと$hours時間で自動終了';
+  }
+
+  @override
+  String get boardExpiresSoon => 'まもなく自動終了';
 
   @override
   String get boardFeeHelper => '相場より高くするなら+、安くするなら−で入力します';
@@ -224,6 +258,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get boardOptOnchain => 'オンチェーン';
 
   @override
+  String get boardOptSats => 'サトシ (sats)';
+
+  @override
   String get boardOptUSD => 'ドル \$';
 
   @override
@@ -234,6 +271,19 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
 
   @override
   String get boardPosted => '条件を登録しました';
+
+  @override
+  String boardPostedDaysAgo(int days) {
+    return '$days日前に登録';
+  }
+
+  @override
+  String boardPostedHoursAgo(int hours) {
+    return '$hours時間前に登録';
+  }
+
+  @override
+  String get boardPostedJustNow => 'たった今登録';
 
   @override
   String boardPreviewBuy(String amount, String fee) {
@@ -285,6 +335,14 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get boardProgressStarting => 'つながりに静かに問い合わせています';
 
   @override
+  String boardRateLabel(String amount) {
+    return '参考相場 · 1 BTC ≈ $amount';
+  }
+
+  @override
+  String get boardRateRetry => '相場を再取得';
+
+  @override
   String boardRates(String list) {
     return '1 BTC ≈ $list';
   }
@@ -296,8 +354,32 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get boardReceivedTitle => 'つながりが登録した条件';
 
   @override
+  String boardRefKrw(String amount) {
+    return '現在レートで約 $amount';
+  }
+
+  @override
+  String get boardRefLoading => '相場を読み込んでいます。';
+
+  @override
+  String boardRefSats(String sats) {
+    return '現在レートで約 $sats sats';
+  }
+
+  @override
+  String get boardRefStale => '過去の相場に基づく目安です。取引前に最新相場を確認してください。';
+
+  @override
+  String get boardRefUnavailable => '相場を取得できませんでした。入力金額のみ表示します。';
+
+  @override
   String boardSats(String sats) {
     return '≈ $sats sats';
+  }
+
+  @override
+  String boardSatsUnit(String sats) {
+    return '$sats sats';
   }
 
   @override
@@ -335,12 +417,18 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   }
 
   @override
+  String get boardSideBuySats => 'ビットコインを受け取り通貨を送ります';
+
+  @override
   String get boardSideLabel => '方向';
 
   @override
   String boardSideSell(String currency) {
     return 'ビットコインを送って$currencyを受け取ります';
   }
+
+  @override
+  String get boardSideSellSats => 'ビットコインを送り通貨を受け取ります';
 
   @override
   String get boardSortAmount => '金額が近い順';
@@ -385,6 +473,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get boardTradable => '取引可能';
 
   @override
+  String get boardUnitLabel => '取引単位';
+
+  @override
   String get boardUpdated => '条件を変更しました';
 
   @override
@@ -424,6 +515,20 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
 
   @override
   String get boardZeroContactsTitle => 'まだつながりを追加していません';
+
+  @override
+  String chatsDonePreview(String amount) {
+    return '$amount 取引完了';
+  }
+
+  @override
+  String get chatsEmptyBody => '取引条件やつながりからチャットを始められます。';
+
+  @override
+  String get chatsEmptyPreview => 'まだメッセージはありません';
+
+  @override
+  String get chatsEmptyTitle => '進行中のチャットはありません';
 
   @override
   String get connectAlreadyBody => '相手がまだ読み取っていない場合は、自分のQRコードを見せてください。';
@@ -761,6 +866,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   String get contactsOpenRoom => 'チャットを開く';
 
   @override
+  String get contactsReceivesCurrentExcluded => '今回は除外・次回は受取';
+
+  @override
   String get contactsReceivesLabel => '私の条件を受け取る';
 
   @override
@@ -806,6 +914,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
 
   @override
   String get homeActionSettings => 'アプリ設定';
+
+  @override
+  String get homeTabChats => 'チャット';
 
   @override
   String get homeTabContacts => 'つながり';
@@ -1558,6 +1669,12 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
   }
 
   @override
+  String get roomRateWarningStale => '古い相場に基づく計算です。送金前に最新レートを確認してください。';
+
+  @override
+  String get roomRateWarningUnavailable => '相場を取得できず換算を表示できません。チャットで合意してください。';
+
+  @override
   String get roomReceiveEmbeddedAmount => '貼り付けた支払いリクエストに含まれる金額で、リクエストを送ります。';
 
   @override
@@ -1574,6 +1691,9 @@ class IlchonLocalizationsJa extends IlchonLocalizations {
 
   @override
   String get roomReceivePromptOnchain => 'ウォレットで作成した受け取り用のオンチェーンアドレスを貼り付けてください。';
+
+  @override
+  String get roomRefLabel => '参考レート換算';
 
   @override
   String roomReopenAt(String time) {

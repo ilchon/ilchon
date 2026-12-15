@@ -1,7 +1,7 @@
-/// The three root tabs. A tab never reaches the browser history: it lives in memory only.
+/// The root tabs. A tab never reaches the browser history: it lives in memory only.
 ///
 /// Named `NavTab` so that a screen can import this library next to the Material `Tab` widget.
-enum NavTab { board, contacts, settings }
+enum NavTab { board, contacts, chats, settings }
 
 enum Presentation { screen, sheet, dialog }
 
@@ -19,6 +19,8 @@ enum LayerKind {
   contactSheet,
   receiveSheet,
   doneSheet,
+  withdrawDialog,
+  deleteContactDialog,
   wordsSheet,
   lockChangeSheet,
   lnAddressSheet,
@@ -96,7 +98,12 @@ final class LayerSpec {
   final LayerKind? replaces;
 }
 
-const List<Parent> _allTabs = [TabParent(NavTab.board), TabParent(NavTab.contacts), TabParent(NavTab.settings)];
+const List<Parent> _allTabs = [
+  TabParent(NavTab.board),
+  TabParent(NavTab.contacts),
+  TabParent(NavTab.chats),
+  TabParent(NavTab.settings),
+];
 
 /// Settings rows open on the settings screen layer, or on the settings tab that older roots still show.
 const List<Parent> _settingsParents = [LayerParent(LayerKind.settings), TabParent(NavTab.settings)];
@@ -115,7 +122,7 @@ const List<LayerSpec> routeTable = [
     kind: LayerKind.connect,
     token: 'connect',
     presentation: Presentation.screen,
-    parents: [TabParent(NavTab.board), TabParent(NavTab.contacts)],
+    parents: [TabParent(NavTab.board), TabParent(NavTab.contacts), TabParent(NavTab.chats)],
     restoreFrom: RestoreSource.none,
     fallbackParent: FallbackParent.memoTabOrBoard,
   ),
@@ -158,6 +165,22 @@ const List<LayerSpec> routeTable = [
     parents: [LayerParent(LayerKind.room)],
     restoreFrom: RestoreSource.none,
     fallbackParent: FallbackParent.room,
+  ),
+  LayerSpec(
+    kind: LayerKind.withdrawDialog,
+    token: 'withdraw',
+    presentation: Presentation.dialog,
+    parents: [TabParent(NavTab.board), LayerParent(LayerKind.offerSheet)],
+    restoreFrom: RestoreSource.none,
+    fallbackParent: FallbackParent.board,
+  ),
+  LayerSpec(
+    kind: LayerKind.deleteContactDialog,
+    token: 'delete-contact',
+    presentation: Presentation.dialog,
+    parents: [LayerParent(LayerKind.contactSheet), TabParent(NavTab.contacts)],
+    restoreFrom: RestoreSource.none,
+    fallbackParent: FallbackParent.contacts,
   ),
   LayerSpec(
     kind: LayerKind.wordsSheet,
@@ -203,6 +226,8 @@ const List<LayerSpec> routeTable = [
       LayerParent(LayerKind.contactSheet),
       LayerParent(LayerKind.receiveSheet),
       LayerParent(LayerKind.doneSheet),
+      LayerParent(LayerKind.withdrawDialog),
+      LayerParent(LayerKind.deleteContactDialog),
       LayerParent(LayerKind.wordsSheet),
       LayerParent(LayerKind.lockChangeSheet),
       LayerParent(LayerKind.lnAddressSheet),
@@ -233,7 +258,7 @@ const List<LayerSpec> routeTable = [
     kind: LayerKind.settings,
     token: 'settings',
     presentation: Presentation.screen,
-    parents: [TabParent(NavTab.board), TabParent(NavTab.contacts)],
+    parents: [TabParent(NavTab.board), TabParent(NavTab.contacts), TabParent(NavTab.chats)],
     restoreFrom: RestoreSource.none,
     fallbackParent: FallbackParent.memoTabOrBoard,
   ),

@@ -148,23 +148,27 @@ final class _StartFailedScreen extends StatefulWidget {
 }
 
 final class _StartFailedScreenState extends State<_StartFailedScreen> {
+  bool _confirmingReset = false;
   bool _resetting = false;
   bool _resetFailed = false;
 
-  Future<void> _reset(Future<void> Function() reset) async {
+  void _askReset() {
     if (_resetting) return;
-    final l10n = IlchonLocalizations.of(context)!;
-    setState(() => _resetting = true);
+    setState(() => _confirmingReset = true);
+  }
+
+  void _cancelReset() {
+    if (_resetting) return;
+    setState(() => _confirmingReset = false);
+  }
+
+  Future<void> _confirmReset(Future<void> Function() reset) async {
+    if (_resetting) return;
+    setState(() {
+      _confirmingReset = false;
+      _resetting = true;
+    });
     try {
-      final confirmed = await showIlchonConfirmDialog(
-        context,
-        title: l10n.lockResetTitle,
-        message: l10n.lockResetBody,
-        confirmLabel: l10n.lockResetConfirm,
-        cancelLabel: l10n.uiCancel,
-        destructive: true,
-      );
-      if (!mounted || !confirmed) return;
       await reset();
       _resetFailed = false;
     } on VaultException {
@@ -194,19 +198,36 @@ final class _StartFailedScreenState extends State<_StartFailedScreen> {
     };
     final onReload = widget.onReload;
     final onReset = widget.onReset;
-    return NoticeScreen(
-      title: title,
-      body: body,
-      actions: [
-        if (onReload != null) IlchonButton(label: l10n.shellReload, onPressed: _resetting ? null : onReload),
-        if ((failure == StartFailure.storageDamaged || failure == StartFailure.replaced) && onReset != null)
-          IlchonButton(
-            label: _resetFailed ? l10n.shellResetRetry : l10n.shellStorageReset,
-            destructive: true,
-            variant: IlchonButtonVariant.secondary,
-            onPressed: _resetting ? null : () => _reset(onReset),
+    return Stack(
+      children: [
+        NoticeScreen(
+          title: title,
+          body: body,
+          actions: [
+            if (onReload != null) IlchonButton(label: l10n.shellReload, onPressed: _resetting ? null : onReload),
+            if ((failure == StartFailure.storageDamaged || failure == StartFailure.replaced) && onReset != null)
+              IlchonButton(
+                label: _resetFailed ? l10n.shellResetRetry : l10n.shellStorageReset,
+                destructive: true,
+                variant: IlchonButtonVariant.secondary,
+                onPressed: _resetting ? null : _askReset,
+              ),
+            CopyLogButton(log: widget.log, copy: widget.copy),
+          ],
+        ),
+        if (_confirmingReset && onReset != null)
+          IlchonConfirmOverlay(
+            onDismiss: _cancelReset,
+            dialog: IlchonConfirmDialog(
+              title: l10n.lockResetTitle,
+              message: l10n.lockResetBody,
+              confirmLabel: l10n.lockResetConfirm,
+              cancelLabel: l10n.uiCancel,
+              destructive: true,
+              onCancel: _cancelReset,
+              onConfirm: () => _confirmReset(onReset),
+            ),
           ),
-        CopyLogButton(log: widget.log, copy: widget.copy),
       ],
     );
   }

@@ -1,22 +1,26 @@
 {
   "@@locale": "ko",
+  "audienceExcludedCurrentNote": "현재 매물에는 포함되지 않았어요.\n다음 매물은 기본으로 공유해요.",
+  "@audienceExcludedCurrentNote": {
+    "description": "새 일촌 기존 매물 미공유 상태 설명"
+  },
   "audienceFailed": "바꾸지 못했어요.\n잠시 뒤에 다시 시도해 주세요.",
   "@audienceFailed": {
     "description": "조건 목록, 조건 올리기"
   },
-  "audienceImmediateNote": "스위치를 바꾸면 현재 올린 조건과 다음 조건에 바로 적용돼요.",
+  "audienceImmediateNote": "스위치를 바꾸면 현재 올린 매물과 다음 매물에 바로 적용돼요.",
   "@audienceImmediateNote": {
     "description": "받는 일촌을 변경하는 시점 안내"
   },
-  "audienceIntro": "켜 둔 일촌에게만 내 조건 알림이 가요",
+  "audienceIntro": "켜 둔 일촌에게만 내 매물 알림이 가요",
   "@audienceIntro": {
     "description": "조건 목록, 조건 올리기"
   },
-  "audienceRestoredNote": "백업에서 돌아온 일촌이라 꺼져 있어요.\n켜면 내 조건이 가요.",
+  "audienceRestoredNote": "백업에서 돌아온 일촌이라 꺼져 있어요.\n켜면 내 매물이 가요.",
   "@audienceRestoredNote": {
     "description": "조건 목록, 조건 올리기"
   },
-  "audienceTitle": "내 조건을 받을 일촌",
+  "audienceTitle": "내 매물을 받을 일촌",
   "@audienceTitle": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -60,6 +64,22 @@
   "@boardAddKRW3": {
     "description": "조건 목록, 조건 올리기"
   },
+  "boardAddSats0": "+1만 sats",
+  "@boardAddSats0": {
+    "description": "사토시 빠른 입력 버튼 1"
+  },
+  "boardAddSats1": "+5만 sats",
+  "@boardAddSats1": {
+    "description": "사토시 빠른 입력 버튼 2"
+  },
+  "boardAddSats2": "+10만 sats",
+  "@boardAddSats2": {
+    "description": "사토시 빠른 입력 버튼 3"
+  },
+  "boardAddSats3": "+100만 sats",
+  "@boardAddSats3": {
+    "description": "사토시 빠른 입력 버튼 4"
+  },
   "boardAddUSD0": "+10",
   "@boardAddUSD0": {
     "description": "조건 목록, 조건 올리기"
@@ -79,6 +99,10 @@
   "boardAmountHelper": "비트코인을 얼마어치 거래할지 적어요",
   "@boardAmountHelper": {
     "description": "조건 목록, 조건 올리기"
+  },
+  "boardAmountHelperSats": "거래할 비트코인 수량을 사토시(sats)로 적어요",
+  "@boardAmountHelperSats": {
+    "description": "사토시 수량 입력 도움말"
   },
   "boardAmountLabel": "금액",
   "@boardAmountLabel": {
@@ -100,7 +124,7 @@
   "@boardBuyerHintOnchain": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardChangeWarn": "방향, 통화, 거래 방식을 바꾸면 바뀐 조건이 고른 일촌에게 다시 전달돼요.",
+  "boardChangeWarn": "방향, 단위, 거래 방식을 바꾸면 바뀐 매물이 고른 일촌에게 다시 전달돼요.",
   "@boardChangeWarn": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -140,6 +164,10 @@
   "@boardCurKRW": {
     "description": "조건 목록, 조건 올리기"
   },
+  "boardCurSats": "사토시",
+  "@boardCurSats": {
+    "description": "사토시 단위 이름"
+  },
   "boardCurUSD": "달러",
   "@boardCurUSD": {
     "description": "조건 목록, 조건 올리기"
@@ -156,11 +184,11 @@
   "@boardEmptyBody": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardEmptyNoContacts": "직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n조건을 올리면 고른 일촌에게 전달돼요.",
+  "boardEmptyNoContacts": "직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n매물을 올리면 고른 일촌에게 전달돼요.",
   "@boardEmptyNoContacts": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardEmptyTitle": "조건을 올리기 전에는 아무것도 보이지 않아요",
+  "boardEmptyTitle": "매물을 올리기 전에는 아무것도 보이지 않아요",
   "@boardEmptyTitle": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -176,6 +204,28 @@
   "@boardErrRange": {
     "description": "조건 목록, 조건 올리기"
   },
+  "boardExpiresDays": "{days}일 뒤 자동 만료",
+  "@boardExpiresDays": {
+    "description": "매물 만료 일수 표시",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "boardExpiresHours": "{hours}시간 뒤 자동 만료",
+  "@boardExpiresHours": {
+    "description": "매물 만료 시간 표시",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "boardExpiresSoon": "곧 자동 만료돼요",
+  "@boardExpiresSoon": {
+    "description": "1시간 미만 만료 표시"
+  },
   "boardFeeHelper": "시세보다 비싸게는 +, 싸게는 −로 적어요",
   "@boardFeeHelper": {
     "description": "조건 목록, 조건 올리기"
@@ -188,7 +238,7 @@
   "@boardFlipSign": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardFootnote": "내 조건은 내가 고른 일촌에게만 보내며, 일촌이 아닌 사람은 볼 수 없어요",
+  "boardFootnote": "내 매물은 내가 고른 일촌에게만 보내며, 일촌이 아닌 사람은 볼 수 없어요",
   "@boardFootnote": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -196,7 +246,7 @@
   "@boardMarket": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardMatchesKept": "금액·프리미엄만 바꿔도 바뀐 조건이 고른 일촌에게 바로 반영돼요",
+  "boardMatchesKept": "금액·프리미엄만 바꿔도 바뀐 매물이 고른 일촌에게 바로 반영돼요",
   "@boardMatchesKept": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -208,15 +258,15 @@
   "@boardMethodLabel": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardMine": "내 조건",
+  "boardMine": "내 매물",
   "@boardMine": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardMyEmpty": "올려 둔 조건이 없어요",
+  "boardMyEmpty": "올려 둔 매물이 없어요",
   "@boardMyEmpty": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardNoContacts": "아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 조건을 보낼 수 있어요.",
+  "boardNoContacts": "아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 매물을 보낼 수 있어요.",
   "@boardNoContacts": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -224,7 +274,7 @@
   "@boardNoContactsTitle": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardOfferEditNotice": "바뀐 조건은 내가 고른 일촌에게 다시 전달돼요.",
+  "boardOfferEditNotice": "바뀐 매물은 내가 고른 일촌에게 다시 전달돼요.",
   "@boardOfferEditNotice": {
     "description": "조건 수정 시 다시 전달되는 범위 안내"
   },
@@ -301,21 +351,47 @@
   "@boardOptOnchain": {
     "description": "조건 목록, 조건 올리기"
   },
+  "boardOptSats": "사토시 (sats)",
+  "@boardOptSats": {
+    "description": "사토시 선택지"
+  },
   "boardOptUSD": "달러 $",
   "@boardOptUSD": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardPost": "조건 올리기",
+  "boardPost": "매물 올리기",
   "@boardPost": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardPostFailed": "조건을 올리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.",
+  "boardPostFailed": "매물을 올리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.",
   "@boardPostFailed": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardPosted": "조건을 올렸어요",
+  "boardPosted": "매물을 올렸어요",
   "@boardPosted": {
     "description": "조건 목록, 조건 올리기"
+  },
+  "boardPostedDaysAgo": "{days}일 전 등록",
+  "@boardPostedDaysAgo": {
+    "description": "받은 매물 등록 경과 일수",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "boardPostedHoursAgo": "{hours}시간 전 등록",
+  "@boardPostedHoursAgo": {
+    "description": "받은 매물 등록 경과 시간",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "boardPostedJustNow": "방금 등록",
+  "@boardPostedJustNow": {
+    "description": "방금 등록한 매물 표시"
   },
   "boardPreviewBuy": "{amount}어치를 시세 {fee}에 사요",
   "@boardPreviewBuy": {
@@ -413,6 +489,19 @@
   "@boardProgressStarting": {
     "description": "조건 목록, 조건 올리기"
   },
+  "boardRateLabel": "참고 시세 · 1 BTC ≈ {amount}",
+  "@boardRateLabel": {
+    "description": "현재 참고 시세 표시",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "boardRateRetry": "시세 다시 확인",
+  "@boardRateRetry": {
+    "description": "시세 재시도 버튼"
+  },
   "boardRates": "1 BTC ≈ {list}",
   "@boardRates": {
     "description": "조건 목록, 조건 올리기",
@@ -426,13 +515,52 @@
   "@boardRatesUnavailable": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardReceivedTitle": "일촌이 올린 조건",
+  "boardReceivedTitle": "일촌이 올린 매물",
   "@boardReceivedTitle": {
     "description": "조건 목록, 조건 올리기"
+  },
+  "boardRefKrw": "지금 시세로 약 {amount}",
+  "@boardRefKrw": {
+    "description": "참고 원화 환산 금액",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "boardRefLoading": "시세를 불러오는 중이에요.",
+  "@boardRefLoading": {
+    "description": "시세 불러오는 중 안내"
+  },
+  "boardRefSats": "지금 시세로 약 {sats} sats",
+  "@boardRefSats": {
+    "description": "참고 사토시 환산 수량",
+    "placeholders": {
+      "sats": {
+        "type": "String"
+      }
+    }
+  },
+  "boardRefStale": "마지막으로 확인한 시세 기준이에요. 거래 전 최신 시세를 확인해 주세요.",
+  "@boardRefStale": {
+    "description": "오래된 시세 경고"
+  },
+  "boardRefUnavailable": "시세를 불러오지 못했어요. 입력한 금액만 매물에 표시돼요.",
+  "@boardRefUnavailable": {
+    "description": "시세 조회 실패 안내"
   },
   "boardSats": "≈ {sats} sats",
   "@boardSats": {
     "description": "조건 목록, 조건 올리기",
+    "placeholders": {
+      "sats": {
+        "type": "String"
+      }
+    }
+  },
+  "boardSatsUnit": "{sats} sats",
+  "@boardSatsUnit": {
+    "description": "사토시 수량 형식",
     "placeholders": {
       "sats": {
         "type": "String"
@@ -464,15 +592,15 @@
   "@boardSendSent": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardSheetEdit": "조건 수정하기",
+  "boardSheetEdit": "매물 수정하기",
   "@boardSheetEdit": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardSheetNew": "조건 올리기",
+  "boardSheetNew": "매물 올리기",
   "@boardSheetNew": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardSheetPrivacy": "올린 조건은 내가 고른 일촌에게만 암호화해 보내요",
+  "boardSheetPrivacy": "올린 매물은 내가 고른 일촌에게만 암호화해 보내요",
   "@boardSheetPrivacy": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -489,6 +617,10 @@
       }
     }
   },
+  "boardSideBuySats": "비트코인을 사고 원화를 보내요",
+  "@boardSideBuySats": {
+    "description": "사토시 구매 방향 설명"
+  },
   "boardSideLabel": "방향",
   "@boardSideLabel": {
     "description": "조건 목록, 조건 올리기"
@@ -501,6 +633,10 @@
         "type": "String"
       }
     }
+  },
+  "boardSideSellSats": "비트코인을 보내고 원화를 받아요",
+  "@boardSideSellSats": {
+    "description": "사토시 판매 방향 설명"
   },
   "boardSortAmount": "금액 가까운 순",
   "@boardSortAmount": {
@@ -556,11 +692,11 @@
   "@boardSubmitEdit": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardSubmitNew": "조건 올리기",
+  "boardSubmitNew": "매물 올리기",
   "@boardSubmitNew": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardTitle": "조건 목록",
+  "boardTitle": "매물",
   "@boardTitle": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -568,11 +704,15 @@
   "@boardTradable": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardUpdated": "조건을 수정했어요",
+  "boardUnitLabel": "거래 단위",
+  "@boardUnitLabel": {
+    "description": "매물 올리기 단위 선택 라벨"
+  },
+  "boardUpdated": "매물을 수정했어요",
   "@boardUpdated": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardViewersAdd": "일촌을 추가하면 내 조건을 보낼 수 있어요.",
+  "boardViewersAdd": "일촌을 추가하면 내 매물을 보낼 수 있어요.",
   "@boardViewersAdd": {
     "description": "매물을 볼 일촌 안내"
   },
@@ -589,11 +729,11 @@
       }
     }
   },
-  "boardWaitBody": "일촌이 조건을 올리면 여기에 나타나요",
+  "boardWaitBody": "일촌이 매물을 올리면 여기에 나타나요",
   "@boardWaitBody": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardWaitTitle": "아직 올라온 조건이 없어요",
+  "boardWaitTitle": "아직 올라온 매물이 없어요",
   "@boardWaitTitle": {
     "description": "조건 목록, 조건 올리기"
   },
@@ -601,29 +741,50 @@
   "@boardWithdraw": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardWithdrawBody": "내 조건을 받은 일촌의 조건 목록에서도 사라져요.",
+  "boardWithdrawBody": "내 매물을 받은 일촌의 매물 목록에서도 사라져요.",
   "@boardWithdrawBody": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardWithdrawFailed": "조건을 내리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.",
+  "boardWithdrawFailed": "매물을 내리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.",
   "@boardWithdrawFailed": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardWithdrawTitle": "조건을 내릴까요?",
+  "boardWithdrawTitle": "매물을 내릴까요?",
   "@boardWithdrawTitle": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardWithdrawn": "조건을 내렸어요",
+  "boardWithdrawn": "매물을 내렸어요",
   "@boardWithdrawn": {
     "description": "조건 목록, 조건 올리기"
   },
-  "boardZeroContactsBody": "직접 만나 QR을 찍어 일촌을 추가하면 서로 조건을 주고받고 거래할 수 있어요.",
+  "boardZeroContactsBody": "직접 만나 QR을 찍어 일촌을 추가하면 서로 매물을 주고받고 거래할 수 있어요.",
   "@boardZeroContactsBody": {
     "description": "조건 목록에서 일촌이 없을 때의 안내"
   },
   "boardZeroContactsTitle": "아직 추가한 일촌이 없어요",
   "@boardZeroContactsTitle": {
     "description": "조건 목록에서 일촌이 없을 때의 제목"
+  },
+  "chatsDonePreview": "{amount} 거래 완료 표시",
+  "@chatsDonePreview": {
+    "description": "채팅 목록 완료 미리보기",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsEmptyBody": "매물이나 일촌에서 대화를 시작해 보세요.",
+  "@chatsEmptyBody": {
+    "description": "채팅 목록 빈 화면 안내"
+  },
+  "chatsEmptyPreview": "아직 주고받은 메시지가 없어요",
+  "@chatsEmptyPreview": {
+    "description": "채팅 목록 기본 미리보기"
+  },
+  "chatsEmptyTitle": "진행 중인 대화가 없어요",
+  "@chatsEmptyTitle": {
+    "description": "채팅 목록 빈 화면 제목"
   },
   "connectAlreadyBody": "상대가 아직 내 QR을 찍지 않았다면 내 QR을 보여 주세요.",
   "@connectAlreadyBody": {
@@ -697,7 +858,7 @@
   "@connectCopyFailed": {
     "description": "연결(QR)"
   },
-  "connectDoneBody": "이제 서로 조건을 주고받고 대화방에서 거래할 수 있어요.",
+  "connectDoneBody": "이제 서로 매물을 주고받고 대화방에서 거래할 수 있어요.",
   "@connectDoneBody": {
     "description": "연결(QR)"
   },
@@ -850,11 +1011,11 @@
   "@connectScannedHint": {
     "description": "연결(QR)"
   },
-  "connectShareOfferHelp": "켜면 방금 추가한 일촌에게 현재 내 조건을 바로 보내요. 나중에 ‘받는 일촌’에서도 바꿀 수 있어요.",
+  "connectShareOfferHelp": "켜면 방금 추가한 일촌에게 현재 내 매물을 바로 보내요.\n새 매물은 기본으로 공유해요.",
   "@connectShareOfferHelp": {
     "description": "일촌 추가 시 조건 공유 스위치 설명"
   },
-  "connectShareOfferTitle": "지금 올린 내 조건도 보내기",
+  "connectShareOfferTitle": "지금 올린 내 매물도 보내기",
   "@connectShareOfferTitle": {
     "description": "일촌을 추가할 때 현재 조건을 함께 보낼지 고르는 스위치"
   },
@@ -914,7 +1075,7 @@
   "@contactsAddName": {
     "description": "일촌 목록"
   },
-  "contactsAudienceFailed": "조건 공유 설정을 바꾸지 못했어요",
+  "contactsAudienceFailed": "매물 공유 설정을 바꾸지 못했어요",
   "@contactsAudienceFailed": {
     "description": "일촌 상세에서 조건 공유 설정 변경 실패 안내"
   },
@@ -959,7 +1120,7 @@
   "@contactsDeleteAction": {
     "description": "일촌 상세의 삭제 버튼"
   },
-  "contactsDeleteBody": "상대에게 알리지 않고 앞으로 내 조건을 보내지 않아요. 이미 받은 조건은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.",
+  "contactsDeleteBody": "상대에게 알리지 않고 앞으로 내 매물을 보내지 않아요. 이미 받은 매물은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.",
   "@contactsDeleteBody": {
     "description": "일촌 목록"
   },
@@ -1076,7 +1237,11 @@
   "@contactsOpenRoom": {
     "description": "일촌 목록"
   },
-  "contactsReceivesLabel": "내 조건 받기",
+  "contactsReceivesCurrentExcluded": "이번 매물 제외 · 다음 매물 받음",
+  "@contactsReceivesCurrentExcluded": {
+    "description": "일촌 상세에서 이번 매물만 제외된 상태 요약"
+  },
+  "contactsReceivesLabel": "내 매물 공유",
   "@contactsReceivesLabel": {
     "description": "일촌 목록"
   },
@@ -1141,11 +1306,15 @@
   "@homeActionSettings": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
+  "homeTabChats": "채팅",
+  "@homeTabChats": {
+    "description": "하단 채팅 탭 이름"
+  },
   "homeTabContacts": "일촌",
   "@homeTabContacts": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "homeTabOffers": "조건",
+  "homeTabOffers": "매물",
   "@homeTabOffers": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
@@ -1398,7 +1567,7 @@
   "@lockPathRestore": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockPathRestoreHelp": "키와 백업한 일촌을 복구해요.\n대화와 조건은 돌아오지 않아요.",
+  "lockPathRestoreHelp": "키와 백업한 일촌을 복구해요.\n대화와 매물은 돌아오지 않아요.",
   "@lockPathRestoreHelp": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1422,7 +1591,7 @@
   "@lockReauthPinBody": {
     "description": "잠금, 키 만들기, 12단어"
   },
-  "lockResetBody": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.",
+  "lockResetBody": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 매물은 복구되지 않아요.",
   "@lockResetBody": {
     "description": "잠금, 키 만들기, 12단어"
   },
@@ -1632,7 +1801,7 @@
   "@roomAddressWaitDeposit": {
     "description": "거래방"
   },
-  "roomAgreeAgain": "이전 조건 대신 금액과 가격을 다시 확인해요",
+  "roomAgreeAgain": "이전 매물 대신 금액과 가격을 다시 확인해요",
   "@roomAgreeAgain": {
     "description": "거래방"
   },
@@ -1768,7 +1937,7 @@
   "@roomDoneConsequence": {
     "description": "거래방"
   },
-  "roomDoneDeductMine": "확인하면 내 조건의 남은 금액에서 차감돼요.",
+  "roomDoneDeductMine": "확인하면 내 매물의 남은 금액에서 차감돼요.",
   "@roomDoneDeductMine": {
     "description": "내 조건으로 진행한 거래의 금액 차감 안내"
   },
@@ -1789,7 +1958,7 @@
   "@roomDoneFailed": {
     "description": "거래방"
   },
-  "roomDoneHelper": "일부만 거래했으면 실제 거래액만 입력해 주세요.\n내 남은 금액 {amount}에서 차감되고, 전액 차감되면 조건을 내려요.",
+  "roomDoneHelper": "일부만 거래했으면 실제 거래액만 입력해 주세요.\n내 남은 금액 {amount}에서 차감되고, 전액 차감되면 매물을 내려요.",
   "@roomDoneHelper": {
     "description": "거래방",
     "placeholders": {
@@ -1814,11 +1983,11 @@
   "@roomDoneMyConfirmedLabel": {
     "description": "거래 완료를 확인할 금액의 입력란 이름"
   },
-  "roomDoneNotice1": "이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.",
+  "roomDoneNotice1": "이 앱은 돈을 옮기지 않아요.\n원화는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.",
   "@roomDoneNotice1": {
     "description": "거래방"
   },
-  "roomDoneNotice1Onchain": "이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.",
+  "roomDoneNotice1Onchain": "이 앱은 돈을 옮기지 않아요.\n원화는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.",
   "@roomDoneNotice1Onchain": {
     "description": "거래방"
   },
@@ -1873,7 +2042,7 @@
   "@roomEmptyBody": {
     "description": "거래방"
   },
-  "roomEmptyEither": "대화를 시작해 보세요.\n조건에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.",
+  "roomEmptyEither": "대화를 시작해 보세요.\n매물에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.",
   "@roomEmptyEither": {
     "description": "결제 방식을 고를 수 있는 거래의 빈 대화방 안내"
   },
@@ -2134,7 +2303,7 @@
   "@roomNextSteps": {
     "description": "거래방"
   },
-  "roomNoBasisHint": "먼저 거래 기준 조건을 고르거나 채팅으로 금액과 방식을 합의해 주세요.",
+  "roomNoBasisHint": "먼저 거래할 매물을 고르거나 채팅으로 금액과 방식을 합의해 주세요.",
   "@roomNoBasisHint": {
     "description": "거래에 사용할 조건이 정해지지 않은 경우의 안내"
   },
@@ -2142,7 +2311,7 @@
   "@roomNoRate": {
     "description": "거래방"
   },
-  "roomNotMatched": "지금은 이 일촌과 조건이 맞지 않아요.\n대화는 계속할 수 있어요.",
+  "roomNotMatched": "지금은 이 일촌과 매물이 맞지 않아요.\n대화는 계속할 수 있어요.",
   "@roomNotMatched": {
     "description": "거래방"
   },
@@ -2154,7 +2323,7 @@
   "@roomOpeningLoading": {
     "description": "대화방을 열 때의 로딩 상태"
   },
-  "roomPartialDone": "완료 금액을 차감했어요.\n남은 금액은 새로 조건을 맞춰 거래해 주세요.",
+  "roomPartialDone": "완료 금액을 차감했어요.\n남은 금액은 새로 매물을 맞춰 거래해 주세요.",
   "@roomPartialDone": {
     "description": "거래방"
   },
@@ -2204,6 +2373,14 @@
       }
     }
   },
+  "roomRateWarningStale": "오래된 시세로 계산했어요. 송금 전 최신 시세를 확인해 주세요.",
+  "@roomRateWarningStale": {
+    "description": "거래방 오래된 시세 경고"
+  },
+  "roomRateWarningUnavailable": "시세를 불러오지 못해 환산 금액을 표시할 수 없어요. 대화로 합의해 주세요.",
+  "@roomRateWarningUnavailable": {
+    "description": "거래방 시세 불가 경고"
+  },
   "roomReceiveEmbeddedAmount": "붙여넣은 요청에 담긴 금액으로 보낼게요.",
   "@roomReceiveEmbeddedAmount": {
     "description": "받을 곳을 공유할 때 붙여넣은 요청에 담긴 금액을 쓴다는 안내"
@@ -2227,6 +2404,10 @@
   "roomReceivePromptOnchain": "지갑에서 만든 받을 온체인 주소를 붙여넣어 주세요.",
   "@roomReceivePromptOnchain": {
     "description": "온체인 받기 화면의 입력 안내"
+  },
+  "roomRefLabel": "참고 시세 환산",
+  "@roomRefLabel": {
+    "description": "거래방 참고 환산 제목"
   },
   "roomReopenAt": "연결을 다시 여는 중이에요.\n{time}쯤 다시 이어져요.",
   "@roomReopenAt": {
@@ -2257,7 +2438,7 @@
   "@roomReqAmountLabel": {
     "description": "거래방"
   },
-  "roomReqChanged": "그사이 조건이 바뀌어 보내지 않았어요.\n금액을 다시 확인해 주세요.",
+  "roomReqChanged": "그사이 매물이 바뀌어 보내지 않았어요.\n금액을 다시 확인해 주세요.",
   "@roomReqChanged": {
     "description": "거래방"
   },
@@ -2419,11 +2600,11 @@
   "@roomSatsUnit": {
     "description": "거래방"
   },
-  "roomSelectOfferMine": "내 조건으로 진행",
+  "roomSelectOfferMine": "내 매물로 진행",
   "@roomSelectOfferMine": {
     "description": "내 조건을 거래 기준으로 선택하는 버튼"
   },
-  "roomSelectOfferTheirs": "일촌 조건으로 진행",
+  "roomSelectOfferTheirs": "일촌 매물로 진행",
   "@roomSelectOfferTheirs": {
     "description": "일촌 조건을 거래 기준으로 선택하는 버튼"
   },
@@ -2580,7 +2761,7 @@
   "@roomSummaryToggle": {
     "description": "거래방"
   },
-  "roomSysChangedAmount": "상대가 조건을 바꿨어요: 금액 {from} → {to}",
+  "roomSysChangedAmount": "상대가 매물을 바꿨어요: 금액 {from} → {to}",
   "@roomSysChangedAmount": {
     "description": "거래방",
     "placeholders": {
@@ -2592,7 +2773,7 @@
       }
     }
   },
-  "roomSysChangedBoth": "상대가 조건을 바꿨어요: 금액 {amountFrom} → {amountTo}, 프리미엄 {feeFrom} → {feeTo}",
+  "roomSysChangedBoth": "상대가 매물을 바꿨어요: 금액 {amountFrom} → {amountTo}, 프리미엄 {feeFrom} → {feeTo}",
   "@roomSysChangedBoth": {
     "description": "거래방",
     "placeholders": {
@@ -2610,7 +2791,7 @@
       }
     }
   },
-  "roomSysChangedFee": "상대가 조건을 바꿨어요: 프리미엄 {from} → {to}",
+  "roomSysChangedFee": "상대가 매물을 바꿨어요: 프리미엄 {from} → {to}",
   "@roomSysChangedFee": {
     "description": "거래방",
     "placeholders": {
@@ -2640,7 +2821,7 @@
       }
     }
   },
-  "roomSysMatched": "서로 조건이 맞았어요.\n여기서 거래를 이야기해 보세요.",
+  "roomSysMatched": "서로 매물이 맞았어요.\n여기서 거래를 이야기해 보세요.",
   "@roomSysMatched": {
     "description": "거래방"
   },
@@ -2903,7 +3084,7 @@
   "@settingsLimit3": {
     "description": "설정"
   },
-  "settingsLimit4": "대화와 조건은 이 휴대폰에만 있어요.\n12단어로 복구해도 지난 대화는 돌아오지 않아요.",
+  "settingsLimit4": "대화와 매물은 이 휴대폰에만 있어요.\n12단어로 복구해도 지난 대화는 돌아오지 않아요.",
   "@settingsLimit4": {
     "description": "설정"
   },
@@ -3252,7 +3433,7 @@
   "@settingsReset": {
     "description": "설정"
   },
-  "settingsResetBody": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.",
+  "settingsResetBody": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 매물은 복구되지 않아요.",
   "@settingsResetBody": {
     "description": "설정"
   },
@@ -3268,7 +3449,7 @@
   "@settingsResetFailedTabs": {
     "description": "설정"
   },
-  "settingsResetHelp": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.",
+  "settingsResetHelp": "이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.",
   "@settingsResetHelp": {
     "description": "설정"
   },
@@ -3324,7 +3505,7 @@
   "@settingsSee1": {
     "description": "설정"
   },
-  "settingsSee2": "내가 고른 일촌만 내 조건을 볼 수 있어요.\n뺀 일촌과 삭제한 일촌에게는 이후 조건을 보내지 않아요.",
+  "settingsSee2": "내가 고른 일촌만 내 매물을 볼 수 있어요.\n뺀 일촌과 삭제한 일촌에게는 이후 매물을 보내지 않아요.",
   "@settingsSee2": {
     "description": "설정"
   },
@@ -3413,7 +3594,7 @@
   "@setupRestoreDamagedTitle": {
     "description": "Damaged backup notice title"
   },
-  "setupRestoreFoundBody": "PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 조건 공유가 꺼져 있어요.",
+  "setupRestoreFoundBody": "PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 매물 공유가 꺼져 있어요.",
   "@setupRestoreFoundBody": {
     "description": "설정(복원)"
   },
@@ -3529,7 +3710,7 @@
   "@shellIntro1": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellIntro2": "내가 올린 조건은 내가 고른 일촌에게만 보내요",
+  "shellIntro2": "내가 올린 매물은 내가 고른 일촌에게만 보내요",
   "@shellIntro2": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
@@ -3633,7 +3814,7 @@
   "@shellStoreNewerTitle": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },
-  "shellTabBoard": "조건 목록",
+  "shellTabBoard": "매물",
   "@shellTabBoard": {
     "description": "앱 틀(배너, 첫 안내, 시작 화면)"
   },

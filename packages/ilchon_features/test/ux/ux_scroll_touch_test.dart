@@ -7,6 +7,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/app/root_tabs.dart';
 import 'package:ilchon_features/board/board_tab.dart';
 import 'package:ilchon_features/board/offer_sheet.dart';
+import 'package:ilchon_features/chats/chats_tab.dart';
 import 'package:ilchon_features/connect/connect_screen.dart';
 import 'package:ilchon_features/connect/qr_view.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
@@ -391,6 +392,7 @@ void main() {
               for (final (tab, body) in [
                 (NavTab.board, BoardTab(dispatch: (_) {})),
                 (NavTab.contacts, ContactsTab(dispatch: (_) {})),
+                (NavTab.chats, ChatsTab(dispatch: (_) {})),
                 (
                   NavTab.settings,
                   SettingsTab(

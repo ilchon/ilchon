@@ -9,21 +9,24 @@ import '../app/peer_focus.dart';
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
+import 'board_parts.dart';
 
 /// Why a board command did not go through, as the screen words it.
 enum BoardProblem { amount, range, post, withdraw }
 
 /// The board tab: my offer, the offers my contacts sent me, and where its taps lead.
 final class BoardViewModel extends ChangeNotifier {
-  BoardViewModel({required this._core, required this._focus, required this._dispatch})
+  BoardViewModel({required this._core, required this._focus, required this._dispatch, this._clock})
     : _contacts = _core.contacts.current,
       _myOffer = _core.myOffer.current,
       _received = _core.contactOffers.current,
       _sendState = _core.offerSendState.current,
-      _audience = _core.audience.current {
+      _audience = _core.audience.current,
+      _defaultAudience = _core.defaultAudience.current {
     _subs = [
       _core.contacts.changes.listen((v) => _set(() => _contacts = v)),
       _core.audience.changes.listen((v) => _set(() => _audience = v)),
+      _core.defaultAudience.changes.listen((v) => _set(() => _defaultAudience = v)),
       _core.myOffer.changes.listen((v) => _set(() => _myOffer = v)),
       _core.contactOffers.changes.listen((v) => _set(() => _received = v)),
       _core.offerSendState.changes.listen((v) => _set(() => _sendState = v)),
@@ -33,13 +36,20 @@ final class BoardViewModel extends ChangeNotifier {
   final IlchonCore _core;
   final PeerFocus _focus;
   final NavDispatch _dispatch;
+  final Clock? _clock;
   late final List<StreamSubscription<Object?>> _subs;
   List<ContactView> _contacts;
   MyOfferView? _myOffer;
   List<ContactOfferView> _received;
   OfferSendState _sendState;
   Map<PeerId, bool> _audience;
-  int get viewerCount => _contacts.where((c) => _audience[c.peer] ?? !c.restored).length;
+  Map<PeerId, bool> _defaultAudience;
+  int get viewerCount {
+    final map = _myOffer == null ? _defaultAudience : _audience;
+    return _contacts.where((c) => map[c.peer] ?? !c.restored).length;
+  }
+
+  Instant get now => _clock?.now() ?? Instant(DateTime.now().millisecondsSinceEpoch);
   bool _disposed = false;
   bool _openingTrade = false;
   bool _withdrawing = false;
@@ -66,6 +76,7 @@ final class BoardViewModel extends ChangeNotifier {
 
   void openOfferSheet() => _dispatch(const TapOpen(LayerKind.offerSheet));
   void openAudience() => _dispatch(const TapOpen(LayerKind.audienceSheet));
+  void askWithdraw() => _dispatch(const TapOpen(LayerKind.withdrawDialog));
   void connect() => _dispatch(const TapOpen(LayerKind.connect));
 
   /// Selects the same offer from the row and its action. Only the action supplies a draft.
@@ -108,17 +119,18 @@ final class BoardViewModel extends ChangeNotifier {
 
 /// The sheet to post, change or take back my offer.
 final class OfferSheetViewModel extends ChangeNotifier {
-  OfferSheetViewModel({required this._core, required this._dispatch, required Currency startCurrency})
+  OfferSheetViewModel({required this._core, required this._dispatch, Currency startCurrency = Currency.krw})
     : _current = _core.myOffer.current,
-      _currency = currencies.contains(startCurrency) ? startCurrency : Currency.usd {
+      _currency = activeOfferCurrencies.contains(startCurrency) ? startCurrency : Currency.krw {
     final mine = _current?.offer;
     if (mine != null) {
       _side = mine.side;
       _methods = {...mine.methods};
+      _unit = mine.unit;
       // Never reinterpret a legacy amount in a different currency.
-      if (currencies.contains(mine.currency)) {
+      if (activeOfferCurrencies.contains(mine.currency)) {
         _currency = mine.currency;
-        amountText = minorToInput(mine.amount.minor, mine.currency);
+        amountText = offerInputText(mine.amount, mine.currency, mine.unit);
       }
       feeText = _feeText(mine.feePct);
     }
@@ -128,9 +140,12 @@ final class OfferSheetViewModel extends ChangeNotifier {
   final NavDispatch _dispatch;
   final MyOfferView? _current;
 
-  static const currencies = [Currency.krw, Currency.usd];
+  static const units = [OfferUnit.fiat, OfferUnit.sats];
+  static const krwQuickAdd = [10000, 50000, 100000, 1000000];
+  static const satsQuickAdd = [10000, 50000, 100000, 1000000];
 
   Side _side = Side.buy;
+  OfferUnit _unit = OfferUnit.fiat;
   Currency _currency;
   Set<PayMethod> _methods = {PayMethod.lightning, PayMethod.onchain};
   String amountText = '';
@@ -146,13 +161,15 @@ final class OfferSheetViewModel extends ChangeNotifier {
 
   bool get editing => _current != null;
   Side get side => _side;
+  OfferUnit get unit => _unit;
   Currency get currency => _currency;
+  Currency get _inputCurrency => _unit == OfferUnit.sats ? Currency.krw : _currency;
   Set<PayMethod> get methods => _methods;
   bool get busy => _busy;
   bool get confirmingWithdraw => _confirmingWithdraw;
   BoardProblem? get problem => _problem;
 
-  Money? get amount => parseMinor(amountText, _currency);
+  Money? get amount => parseMinor(amountText, _inputCurrency);
   double? get fee => double.tryParse(feeText.replaceAll('−', '-').trim());
   bool get feeValid => fee != null && fee! >= -50 && fee! <= 50;
   bool get canPost => !_busy && amount != null && feeValid && _methods.isNotEmpty;
@@ -168,9 +185,9 @@ final class OfferSheetViewModel extends ChangeNotifier {
     _problem = null;
   });
 
-  void chooseCurrency(Currency currency) => _change(() {
-    if (!currencies.contains(currency) || currency == _currency) return;
-    _currency = currency;
+  void chooseUnit(OfferUnit unit) => _change(() {
+    if (unit == _unit) return;
+    _unit = unit;
     amountText = '';
     _problem = null;
   });
@@ -182,14 +199,15 @@ final class OfferSheetViewModel extends ChangeNotifier {
   });
 
   void setAmount(String raw) => _change(() {
-    amountText = sanitizeAmount(raw, _currency);
+    amountText = sanitizeAmount(raw, _inputCurrency);
     _problem = null;
   });
 
-  void addAmount(int majorUnits) => _change(() {
+  void addAmount(int value) => _change(() {
     final base = amount?.minor ?? 0;
-    final sum = base + majorUnits * _currency.minorPerUnit;
-    amountText = minorToInput(sum > maxMinor ? maxMinor : sum, _currency);
+    final step = _unit == OfferUnit.sats ? value : value * _currency.minorPerUnit;
+    final sum = base + step;
+    amountText = minorToInput(sum > maxMinor ? maxMinor : sum, _inputCurrency);
     _problem = null;
   });
 
@@ -213,7 +231,7 @@ final class OfferSheetViewModel extends ChangeNotifier {
       _problem = null;
     });
     final result = await _core.postOffer(
-      OfferInput(side: _side, currency: _currency, amount: amount, feePct: fee, methods: _methods),
+      OfferInput(side: _side, currency: _currency, amount: amount, feePct: fee, methods: _methods, unit: _unit),
     );
     if (_disposed) return;
     switch (result) {
@@ -270,10 +288,14 @@ final class OfferSheetViewModel extends ChangeNotifier {
 final class AudienceSheetViewModel extends ChangeNotifier {
   AudienceSheetViewModel({required this._core})
     : _contacts = _core.contacts.current,
-      _audience = _core.audience.current {
+      _audience = _core.audience.current,
+      _defaultAudience = _core.defaultAudience.current,
+      _myOffer = _core.myOffer.current {
     _subs = [
       _core.contacts.changes.listen((v) => _set(() => _contacts = v)),
       _core.audience.changes.listen((v) => _set(() => _audience = v)),
+      _core.defaultAudience.changes.listen((v) => _set(() => _defaultAudience = v)),
+      _core.myOffer.changes.listen((v) => _set(() => _myOffer = v)),
     ];
   }
 
@@ -281,6 +303,8 @@ final class AudienceSheetViewModel extends ChangeNotifier {
   late final List<StreamSubscription<Object?>> _subs;
   List<ContactView> _contacts;
   Map<PeerId, bool> _audience;
+  Map<PeerId, bool> _defaultAudience;
+  MyOfferView? _myOffer;
   final _failed = <PeerId>{};
   final _pending = <PeerId>{};
   bool _disposed = false;
@@ -292,13 +316,21 @@ final class AudienceSheetViewModel extends ChangeNotifier {
   }
 
   List<ContactView> get contacts => _contacts;
-  int get viewerCount => _contacts.where(isOn).length;
+  bool get hasActiveOffer => _myOffer != null;
+  int get viewerCount {
+    final map = _myOffer == null ? _defaultAudience : _audience;
+    return _contacts.where((c) => map[c.peer] ?? !c.restored).length;
+  }
+
   bool failed(PeerId peer) => _failed.contains(peer);
   bool pending(PeerId peer) => _pending.contains(peer);
 
   /// Whether [contact] receives my offer. A contact the core has not listed yet counts as on, except a
   /// restored one, which starts off.
   bool isOn(ContactView contact) => _audience[contact.peer] ?? !contact.restored;
+
+  /// Whether future new offers share with [contact] by default.
+  bool isDefaultOn(ContactView contact) => _defaultAudience[contact.peer] ?? !contact.restored;
 
   Future<void> set(ContactView contact, {required bool on}) async {
     final peer = contact.peer;

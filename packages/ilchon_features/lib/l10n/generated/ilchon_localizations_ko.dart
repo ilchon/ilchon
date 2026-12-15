@@ -12,19 +12,22 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   IlchonLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get audienceExcludedCurrentNote => '현재 매물에는 포함되지 않았어요.\n다음 매물은 기본으로 공유해요.';
+
+  @override
   String get audienceFailed => '바꾸지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';
 
   @override
-  String get audienceImmediateNote => '스위치를 바꾸면 현재 올린 조건과 다음 조건에 바로 적용돼요.';
+  String get audienceImmediateNote => '스위치를 바꾸면 현재 올린 매물과 다음 매물에 바로 적용돼요.';
 
   @override
-  String get audienceIntro => '켜 둔 일촌에게만 내 조건 알림이 가요';
+  String get audienceIntro => '켜 둔 일촌에게만 내 매물 알림이 가요';
 
   @override
-  String get audienceRestoredNote => '백업에서 돌아온 일촌이라 꺼져 있어요.\n켜면 내 조건이 가요.';
+  String get audienceRestoredNote => '백업에서 돌아온 일촌이라 꺼져 있어요.\n켜면 내 매물이 가요.';
 
   @override
-  String get audienceTitle => '내 조건을 받을 일촌';
+  String get audienceTitle => '내 매물을 받을 일촌';
 
   @override
   String get boardActionBuy => '구매';
@@ -57,6 +60,18 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardAddKRW3 => '+100만';
 
   @override
+  String get boardAddSats0 => '+1만 sats';
+
+  @override
+  String get boardAddSats1 => '+5만 sats';
+
+  @override
+  String get boardAddSats2 => '+10만 sats';
+
+  @override
+  String get boardAddSats3 => '+100만 sats';
+
+  @override
   String get boardAddUSD0 => '+10';
 
   @override
@@ -70,6 +85,9 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
 
   @override
   String get boardAmountHelper => '비트코인을 얼마어치 거래할지 적어요';
+
+  @override
+  String get boardAmountHelperSats => '거래할 비트코인 수량을 사토시(sats)로 적어요';
 
   @override
   String get boardAmountLabel => '금액';
@@ -87,7 +105,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardBuyerHintOnchain => '맞는 판매자를 눌러 방을 열어요.\n받을 온체인 주소를 보내요.';
 
   @override
-  String get boardChangeWarn => '방향, 통화, 거래 방식을 바꾸면 바뀐 조건이 고른 일촌에게 다시 전달돼요.';
+  String get boardChangeWarn => '방향, 단위, 거래 방식을 바꾸면 바뀐 매물이 고른 일촌에게 다시 전달돼요.';
 
   @override
   String get boardCheckingBody => '맞는 일촌을 찾으면 여기에 보여요';
@@ -117,6 +135,9 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardCurKRW => '원화';
 
   @override
+  String get boardCurSats => '사토시';
+
+  @override
   String get boardCurUSD => '달러';
 
   @override
@@ -129,10 +150,10 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardEmptyBody => '고른 일촌에게만 암호화해 보내요.\n원하지 않는 일촌은 뺄 수 있어요.';
 
   @override
-  String get boardEmptyNoContacts => '직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n조건을 올리면 고른 일촌에게 전달돼요.';
+  String get boardEmptyNoContacts => '직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n매물을 올리면 고른 일촌에게 전달돼요.';
 
   @override
-  String get boardEmptyTitle => '조건을 올리기 전에는 아무것도 보이지 않아요';
+  String get boardEmptyTitle => '매물을 올리기 전에는 아무것도 보이지 않아요';
 
   @override
   String get boardErrAmount => '금액을 0보다 크게 적어 주세요';
@@ -144,6 +165,19 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardErrRange => '금액이나 프리미엄이 허용 범위를 벗어났어요.\n금액을 줄이고, 프리미엄은 −50%에서 +50% 사이로 적어 주세요.';
 
   @override
+  String boardExpiresDays(int days) {
+    return '$days일 뒤 자동 만료';
+  }
+
+  @override
+  String boardExpiresHours(int hours) {
+    return '$hours시간 뒤 자동 만료';
+  }
+
+  @override
+  String get boardExpiresSoon => '곧 자동 만료돼요';
+
+  @override
   String get boardFeeHelper => '시세보다 비싸게는 +, 싸게는 −로 적어요';
 
   @override
@@ -153,13 +187,13 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardFlipSign => '부호 바꾸기';
 
   @override
-  String get boardFootnote => '내 조건은 내가 고른 일촌에게만 보내며, 일촌이 아닌 사람은 볼 수 없어요';
+  String get boardFootnote => '내 매물은 내가 고른 일촌에게만 보내며, 일촌이 아닌 사람은 볼 수 없어요';
 
   @override
   String get boardMarket => '시세';
 
   @override
-  String get boardMatchesKept => '금액·프리미엄만 바꿔도 바뀐 조건이 고른 일촌에게 바로 반영돼요';
+  String get boardMatchesKept => '금액·프리미엄만 바꿔도 바뀐 매물이 고른 일촌에게 바로 반영돼요';
 
   @override
   String get boardMethodHint => '하나는 꼭 골라야 해요';
@@ -168,19 +202,19 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardMethodLabel => '거래 방식';
 
   @override
-  String get boardMine => '내 조건';
+  String get boardMine => '내 매물';
 
   @override
-  String get boardMyEmpty => '올려 둔 조건이 없어요';
+  String get boardMyEmpty => '올려 둔 매물이 없어요';
 
   @override
-  String get boardNoContacts => '아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 조건을 보낼 수 있어요.';
+  String get boardNoContacts => '아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 매물을 보낼 수 있어요.';
 
   @override
   String get boardNoContactsTitle => '아직 일촌이 없어요';
 
   @override
-  String get boardOfferEditNotice => '바뀐 조건은 내가 고른 일촌에게 다시 전달돼요.';
+  String get boardOfferEditNotice => '바뀐 매물은 내가 고른 일촌에게 다시 전달돼요.';
 
   @override
   String boardOfferMeta(String side, String currency) {
@@ -224,16 +258,32 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardOptOnchain => '온체인';
 
   @override
+  String get boardOptSats => '사토시 (sats)';
+
+  @override
   String get boardOptUSD => '달러 \$';
 
   @override
-  String get boardPost => '조건 올리기';
+  String get boardPost => '매물 올리기';
 
   @override
-  String get boardPostFailed => '조건을 올리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';
+  String get boardPostFailed => '매물을 올리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';
 
   @override
-  String get boardPosted => '조건을 올렸어요';
+  String get boardPosted => '매물을 올렸어요';
+
+  @override
+  String boardPostedDaysAgo(int days) {
+    return '$days일 전 등록';
+  }
+
+  @override
+  String boardPostedHoursAgo(int hours) {
+    return '$hours시간 전 등록';
+  }
+
+  @override
+  String get boardPostedJustNow => '방금 등록';
 
   @override
   String boardPreviewBuy(String amount, String fee) {
@@ -285,6 +335,14 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardProgressStarting => '일촌에게 조용히 물어보고 있어요';
 
   @override
+  String boardRateLabel(String amount) {
+    return '참고 시세 · 1 BTC ≈ $amount';
+  }
+
+  @override
+  String get boardRateRetry => '시세 다시 확인';
+
+  @override
   String boardRates(String list) {
     return '1 BTC ≈ $list';
   }
@@ -293,11 +351,35 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardRatesUnavailable => '시세를 확인할 수 없어 sats 예상 수량은 표시하지 않아요';
 
   @override
-  String get boardReceivedTitle => '일촌이 올린 조건';
+  String get boardReceivedTitle => '일촌이 올린 매물';
+
+  @override
+  String boardRefKrw(String amount) {
+    return '지금 시세로 약 $amount';
+  }
+
+  @override
+  String get boardRefLoading => '시세를 불러오는 중이에요.';
+
+  @override
+  String boardRefSats(String sats) {
+    return '지금 시세로 약 $sats sats';
+  }
+
+  @override
+  String get boardRefStale => '마지막으로 확인한 시세 기준이에요. 거래 전 최신 시세를 확인해 주세요.';
+
+  @override
+  String get boardRefUnavailable => '시세를 불러오지 못했어요. 입력한 금액만 매물에 표시돼요.';
 
   @override
   String boardSats(String sats) {
     return '≈ $sats sats';
+  }
+
+  @override
+  String boardSatsUnit(String sats) {
+    return '$sats sats';
   }
 
   @override
@@ -318,13 +400,13 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardSendSent => '고른 일촌에게 모두 보냈어요';
 
   @override
-  String get boardSheetEdit => '조건 수정하기';
+  String get boardSheetEdit => '매물 수정하기';
 
   @override
-  String get boardSheetNew => '조건 올리기';
+  String get boardSheetNew => '매물 올리기';
 
   @override
-  String get boardSheetPrivacy => '올린 조건은 내가 고른 일촌에게만 암호화해 보내요';
+  String get boardSheetPrivacy => '올린 매물은 내가 고른 일촌에게만 암호화해 보내요';
 
   @override
   String get boardSheetWallet => '비트코인을 주고받으려면 비트코인 지갑이 있어야 해요';
@@ -335,12 +417,18 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   }
 
   @override
+  String get boardSideBuySats => '비트코인을 사고 원화를 보내요';
+
+  @override
   String get boardSideLabel => '방향';
 
   @override
   String boardSideSell(String currency) {
     return '비트코인을 주고 $currency를 받아요';
   }
+
+  @override
+  String get boardSideSellSats => '비트코인을 보내고 원화를 받아요';
 
   @override
   String get boardSortAmount => '금액 가까운 순';
@@ -376,19 +464,22 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get boardSubmitEdit => '수정하기';
 
   @override
-  String get boardSubmitNew => '조건 올리기';
+  String get boardSubmitNew => '매물 올리기';
 
   @override
-  String get boardTitle => '조건 목록';
+  String get boardTitle => '매물';
 
   @override
   String get boardTradable => '거래 가능';
 
   @override
-  String get boardUpdated => '조건을 수정했어요';
+  String get boardUnitLabel => '거래 단위';
 
   @override
-  String get boardViewersAdd => '일촌을 추가하면 내 조건을 보낼 수 있어요.';
+  String get boardUpdated => '매물을 수정했어요';
+
+  @override
+  String get boardViewersAdd => '일촌을 추가하면 내 매물을 보낼 수 있어요.';
 
   @override
   String get boardViewersChoose => '받을 일촌 선택';
@@ -399,31 +490,45 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   }
 
   @override
-  String get boardWaitBody => '일촌이 조건을 올리면 여기에 나타나요';
+  String get boardWaitBody => '일촌이 매물을 올리면 여기에 나타나요';
 
   @override
-  String get boardWaitTitle => '아직 올라온 조건이 없어요';
+  String get boardWaitTitle => '아직 올라온 매물이 없어요';
 
   @override
   String get boardWithdraw => '내리기';
 
   @override
-  String get boardWithdrawBody => '내 조건을 받은 일촌의 조건 목록에서도 사라져요.';
+  String get boardWithdrawBody => '내 매물을 받은 일촌의 매물 목록에서도 사라져요.';
 
   @override
-  String get boardWithdrawFailed => '조건을 내리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';
+  String get boardWithdrawFailed => '매물을 내리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.';
 
   @override
-  String get boardWithdrawTitle => '조건을 내릴까요?';
+  String get boardWithdrawTitle => '매물을 내릴까요?';
 
   @override
-  String get boardWithdrawn => '조건을 내렸어요';
+  String get boardWithdrawn => '매물을 내렸어요';
 
   @override
-  String get boardZeroContactsBody => '직접 만나 QR을 찍어 일촌을 추가하면 서로 조건을 주고받고 거래할 수 있어요.';
+  String get boardZeroContactsBody => '직접 만나 QR을 찍어 일촌을 추가하면 서로 매물을 주고받고 거래할 수 있어요.';
 
   @override
   String get boardZeroContactsTitle => '아직 추가한 일촌이 없어요';
+
+  @override
+  String chatsDonePreview(String amount) {
+    return '$amount 거래 완료 표시';
+  }
+
+  @override
+  String get chatsEmptyBody => '매물이나 일촌에서 대화를 시작해 보세요.';
+
+  @override
+  String get chatsEmptyPreview => '아직 주고받은 메시지가 없어요';
+
+  @override
+  String get chatsEmptyTitle => '진행 중인 대화가 없어요';
 
   @override
   String get connectAlreadyBody => '상대가 아직 내 QR을 찍지 않았다면 내 QR을 보여 주세요.';
@@ -480,7 +585,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get connectCopyFailed => '복사하지 못했어요';
 
   @override
-  String get connectDoneBody => '이제 서로 조건을 주고받고 대화방에서 거래할 수 있어요.';
+  String get connectDoneBody => '이제 서로 매물을 주고받고 대화방에서 거래할 수 있어요.';
 
   @override
   String get connectDoneTitle => '일촌을 추가했어요';
@@ -593,10 +698,10 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get connectScannedHint => '상대가 내 QR을 찍으면 일촌 목록에 추가돼요.';
 
   @override
-  String get connectShareOfferHelp => '켜면 방금 추가한 일촌에게 현재 내 조건을 바로 보내요. 나중에 ‘받는 일촌’에서도 바꿀 수 있어요.';
+  String get connectShareOfferHelp => '켜면 방금 추가한 일촌에게 현재 내 매물을 바로 보내요.\n새 매물은 기본으로 공유해요.';
 
   @override
-  String get connectShareOfferTitle => '지금 올린 내 조건도 보내기';
+  String get connectShareOfferTitle => '지금 올린 내 매물도 보내기';
 
   @override
   String get connectSkip => '나중에 할게요';
@@ -641,7 +746,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get contactsAddName => '이름을 붙여 주세요';
 
   @override
-  String get contactsAudienceFailed => '조건 공유 설정을 바꾸지 못했어요';
+  String get contactsAudienceFailed => '매물 공유 설정을 바꾸지 못했어요';
 
   @override
   String get contactsBadgeReopening => '다시 여는 중';
@@ -674,7 +779,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
 
   @override
   String get contactsDeleteBody =>
-      '상대에게 알리지 않고 앞으로 내 조건을 보내지 않아요. 이미 받은 조건은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.';
+      '상대에게 알리지 않고 앞으로 내 매물을 보내지 않아요. 이미 받은 매물은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.';
 
   @override
   String get contactsDeleteConfirm => '삭제';
@@ -761,7 +866,10 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get contactsOpenRoom => '대화방 열기';
 
   @override
-  String get contactsReceivesLabel => '내 조건 받기';
+  String get contactsReceivesCurrentExcluded => '이번 매물 제외 · 다음 매물 받음';
+
+  @override
+  String get contactsReceivesLabel => '내 매물 공유';
 
   @override
   String get contactsReceivesNo => '안 받아요';
@@ -808,10 +916,13 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get homeActionSettings => '앱 설정';
 
   @override
+  String get homeTabChats => '채팅';
+
+  @override
   String get homeTabContacts => '일촌';
 
   @override
-  String get homeTabOffers => '조건';
+  String get homeTabOffers => '매물';
 
   @override
   String get installAndroidBody => '홈 화면에 설치하면 앱처럼 쓸 수 있어요';
@@ -999,7 +1110,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get lockPathRestore => '12단어로 복구';
 
   @override
-  String get lockPathRestoreHelp => '키와 백업한 일촌을 복구해요.\n대화와 조건은 돌아오지 않아요.';
+  String get lockPathRestoreHelp => '키와 백업한 일촌을 복구해요.\n대화와 매물은 돌아오지 않아요.';
 
   @override
   String get lockPin => 'PIN 6자리';
@@ -1018,7 +1129,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
 
   @override
   String get lockResetBody =>
-      '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.';
+      '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 매물은 복구되지 않아요.';
 
   @override
   String get lockResetConfirm => '앱 데이터 삭제';
@@ -1166,7 +1277,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get roomAddressWaitDeposit => '받을 주소가 와 있어도 입금을 확인하기 전에는 보내지 마세요';
 
   @override
-  String get roomAgreeAgain => '이전 조건 대신 금액과 가격을 다시 확인해요';
+  String get roomAgreeAgain => '이전 매물 대신 금액과 가격을 다시 확인해요';
 
   @override
   String get roomAgreeStep => '금액과 가격 맞추기';
@@ -1261,7 +1372,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get roomDoneConsequence => '내 남은 금액 차감';
 
   @override
-  String get roomDoneDeductMine => '확인하면 내 조건의 남은 금액에서 차감돼요.';
+  String get roomDoneDeductMine => '확인하면 내 매물의 남은 금액에서 차감돼요.';
 
   @override
   String get roomDoneErrPositive => '0보다 큰 금액을 입력해 주세요';
@@ -1276,7 +1387,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
 
   @override
   String roomDoneHelper(String amount) {
-    return '일부만 거래했으면 실제 거래액만 입력해 주세요.\n내 남은 금액 $amount에서 차감되고, 전액 차감되면 조건을 내려요.';
+    return '일부만 거래했으면 실제 거래액만 입력해 주세요.\n내 남은 금액 $amount에서 차감되고, 전액 차감되면 매물을 내려요.';
   }
 
   @override
@@ -1288,10 +1399,10 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get roomDoneMyConfirmedLabel => '내가 확인할 거래 금액';
 
   @override
-  String get roomDoneNotice1 => '이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.';
+  String get roomDoneNotice1 => '이 앱은 돈을 옮기지 않아요.\n원화는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.';
 
   @override
-  String get roomDoneNotice1Onchain => '이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.';
+  String get roomDoneNotice1Onchain => '이 앱은 돈을 옮기지 않아요.\n원화는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.';
 
   @override
   String roomDoneNotice2(String name) {
@@ -1327,7 +1438,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get roomEmptyBody => '대화를 시작해 보세요.\n거래 금액과 결제 방식을 정해 주세요.';
 
   @override
-  String get roomEmptyEither => '대화를 시작해 보세요.\n조건에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.';
+  String get roomEmptyEither => '대화를 시작해 보세요.\n매물에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.';
 
   @override
   String get roomEmptyOnchain => '대화를 시작해 보세요.\n상대 온체인 주소를 받거나 내 주소를 보낼 수 있어요.';
@@ -1507,13 +1618,13 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get roomNextSteps => '다음 할 일';
 
   @override
-  String get roomNoBasisHint => '먼저 거래 기준 조건을 고르거나 채팅으로 금액과 방식을 합의해 주세요.';
+  String get roomNoBasisHint => '먼저 거래할 매물을 고르거나 채팅으로 금액과 방식을 합의해 주세요.';
 
   @override
   String get roomNoRate => '시세가 없어요.\n거래할 sats와 가격을 채팅에서 직접 정해 주세요.';
 
   @override
-  String get roomNotMatched => '지금은 이 일촌과 조건이 맞지 않아요.\n대화는 계속할 수 있어요.';
+  String get roomNotMatched => '지금은 이 일촌과 매물이 맞지 않아요.\n대화는 계속할 수 있어요.';
 
   @override
   String get roomOnchainLabel => '온체인 주소';
@@ -1522,7 +1633,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get roomOpeningLoading => '대화방을 여는 중이에요';
 
   @override
-  String get roomPartialDone => '완료 금액을 차감했어요.\n남은 금액은 새로 조건을 맞춰 거래해 주세요.';
+  String get roomPartialDone => '완료 금액을 차감했어요.\n남은 금액은 새로 매물을 맞춰 거래해 주세요.';
 
   @override
   String get roomPasteCheck => '붙여넣었어요.\n금액을 확인한 뒤 보내 주세요.';
@@ -1556,6 +1667,12 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   }
 
   @override
+  String get roomRateWarningStale => '오래된 시세로 계산했어요. 송금 전 최신 시세를 확인해 주세요.';
+
+  @override
+  String get roomRateWarningUnavailable => '시세를 불러오지 못해 환산 금액을 표시할 수 없어요. 대화로 합의해 주세요.';
+
+  @override
   String get roomReceiveEmbeddedAmount => '붙여넣은 요청에 담긴 금액으로 보낼게요.';
 
   @override
@@ -1572,6 +1689,9 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
 
   @override
   String get roomReceivePromptOnchain => '지갑에서 만든 받을 온체인 주소를 붙여넣어 주세요.';
+
+  @override
+  String get roomRefLabel => '참고 시세 환산';
 
   @override
   String roomReopenAt(String time) {
@@ -1594,7 +1714,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get roomReqAmountLabel => '받을 금액';
 
   @override
-  String get roomReqChanged => '그사이 조건이 바뀌어 보내지 않았어요.\n금액을 다시 확인해 주세요.';
+  String get roomReqChanged => '그사이 매물이 바뀌어 보내지 않았어요.\n금액을 다시 확인해 주세요.';
 
   @override
   String get roomReqCustom => '금액 직접 입력';
@@ -1701,10 +1821,10 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get roomSatsUnit => 'sats';
 
   @override
-  String get roomSelectOfferMine => '내 조건으로 진행';
+  String get roomSelectOfferMine => '내 매물로 진행';
 
   @override
-  String get roomSelectOfferTheirs => '일촌 조건으로 진행';
+  String get roomSelectOfferTheirs => '일촌 매물로 진행';
 
   @override
   String get roomSell => '판매';
@@ -1801,17 +1921,17 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
 
   @override
   String roomSysChangedAmount(String from, String to) {
-    return '상대가 조건을 바꿨어요: 금액 $from → $to';
+    return '상대가 매물을 바꿨어요: 금액 $from → $to';
   }
 
   @override
   String roomSysChangedBoth(String amountFrom, String amountTo, String feeFrom, String feeTo) {
-    return '상대가 조건을 바꿨어요: 금액 $amountFrom → $amountTo, 프리미엄 $feeFrom → $feeTo';
+    return '상대가 매물을 바꿨어요: 금액 $amountFrom → $amountTo, 프리미엄 $feeFrom → $feeTo';
   }
 
   @override
   String roomSysChangedFee(String from, String to) {
-    return '상대가 조건을 바꿨어요: 프리미엄 $from → $to';
+    return '상대가 매물을 바꿨어요: 프리미엄 $from → $to';
   }
 
   @override
@@ -1825,7 +1945,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   }
 
   @override
-  String get roomSysMatched => '서로 조건이 맞았어요.\n여기서 거래를 이야기해 보세요.';
+  String get roomSysMatched => '서로 매물이 맞았어요.\n여기서 거래를 이야기해 보세요.';
 
   @override
   String roomSysMoneyJPY(String amount) {
@@ -2008,7 +2128,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get settingsLimit3 => '작정한 일촌은 방향을 바꿔 가며 내 거래 방향을 떠볼 수 있어요';
 
   @override
-  String get settingsLimit4 => '대화와 조건은 이 휴대폰에만 있어요.\n12단어로 복구해도 지난 대화는 돌아오지 않아요.';
+  String get settingsLimit4 => '대화와 매물은 이 휴대폰에만 있어요.\n12단어로 복구해도 지난 대화는 돌아오지 않아요.';
 
   @override
   String get settingsLimit5 => '아직 초기 개발 단계인 소프트웨어를 바탕으로 만들었어요';
@@ -2265,7 +2385,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
 
   @override
   String get settingsResetBody =>
-      '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.';
+      '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 매물은 복구되지 않아요.';
 
   @override
   String get settingsResetConfirm => '앱 데이터 삭제';
@@ -2277,7 +2397,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get settingsResetFailedTabs => '앱 데이터 삭제를 끝내지 못했어요.\n다른 탭을 닫고 다시 시도해 주세요.';
 
   @override
-  String get settingsResetHelp => '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.';
+  String get settingsResetHelp => '이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.';
 
   @override
   String get settingsResetTitle => '이 기기의 일촌 앱 데이터를 삭제할까요?';
@@ -2319,7 +2439,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get settingsSee1 => '중계 서버는 암호문만 봐요.\n누가 무엇을 얼마에 거래하려는지 알 수 없어요.';
 
   @override
-  String get settingsSee2 => '내가 고른 일촌만 내 조건을 볼 수 있어요.\n뺀 일촌과 삭제한 일촌에게는 이후 조건을 보내지 않아요.';
+  String get settingsSee2 => '내가 고른 일촌만 내 매물을 볼 수 있어요.\n뺀 일촌과 삭제한 일촌에게는 이후 매물을 보내지 않아요.';
 
   @override
   String get settingsSee3 => '방향이 반대이고 통화가 같은 일촌만 금액과 프리미엄을 봐요';
@@ -2385,7 +2505,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get setupRestoreDamagedTitle => '백업을 읽을 수 없어요';
 
   @override
-  String get setupRestoreFoundBody => 'PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 조건 공유가 꺼져 있어요.';
+  String get setupRestoreFoundBody => 'PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 매물 공유가 꺼져 있어요.';
 
   @override
   String get setupRestoreFoundTitle => '백업을 찾았어요';
@@ -2473,7 +2593,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get shellIntro1 => '직접 만나 서로의 QR을 찍은 사람하고만 거래해요';
 
   @override
-  String get shellIntro2 => '내가 올린 조건은 내가 고른 일촌에게만 보내요';
+  String get shellIntro2 => '내가 올린 매물은 내가 고른 일촌에게만 보내요';
 
   @override
   String get shellIntro3 => '일촌 전용 서버도, 계정도 없어요.\n대화는 중계 서버를 거쳐 암호화돼 오가요.';
@@ -2551,7 +2671,7 @@ class IlchonLocalizationsKo extends IlchonLocalizations {
   String get shellStoreNewerTitle => '이 휴대폰의 저장 데이터가 더 새 버전이에요';
 
   @override
-  String get shellTabBoard => '조건 목록';
+  String get shellTabBoard => '매물';
 
   @override
   String get shellTabContacts => '일촌';

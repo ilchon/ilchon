@@ -110,18 +110,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(core.myOffer.current!.offer.amount.minor, 1000000);
-    await tester.ensureVisible(find.text(_l10n.boardEdit));
+    expect(find.text(_l10n.boardEdit), findsNothing);
+    await tester.ensureVisible(find.text(_l10n.boardWithdraw));
     await tester.pumpAndSettle();
     activation.lastActivation = clock.now();
-    await tester.tap(find.text(_l10n.boardEdit));
+    await tester.tap(find.text(_l10n.boardWithdraw));
     await tester.pumpAndSettle();
-    expect(find.text(_l10n.boardSheetEdit), findsOneWidget);
+    expect(find.text(_l10n.boardWithdrawTitle), findsOneWidget);
+
+    await tester.tap(find.text(_l10n.boardWithdraw).last);
+    await tester.pumpAndSettle();
+    expect(core.myOffer.current, isNull);
+
+    await clock.advance(const Duration(milliseconds: 500));
+    activation.lastActivation = clock.now();
+    await tester.tap(find.text(_l10n.boardPost));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.boardSheetNew), findsOneWidget);
 
     await tester.enterText(find.byType(EditableText).first, '100000');
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text(_l10n.boardSubmitEdit).last);
+    await tester.ensureVisible(find.text(_l10n.boardSubmitNew).last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(_l10n.boardSubmitEdit).last);
+    await tester.tap(find.text(_l10n.boardSubmitNew).last);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('₩100,000'), findsWidgets);

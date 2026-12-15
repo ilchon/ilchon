@@ -18,11 +18,23 @@ final class BoardTab extends StatelessWidget {
   final NavDispatch dispatch;
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (context) =>
-        BoardViewModel(core: context.read<IlchonCore>(), focus: context.read<PeerFocus>(), dispatch: dispatch),
-    child: const _BoardView(),
-  );
+  Widget build(BuildContext context) {
+    Clock? clock;
+    try {
+      clock = Provider.of<Clock>(context, listen: false);
+    } on ProviderNotFoundException {
+      clock = null;
+    }
+    return ChangeNotifierProvider(
+      create: (context) => BoardViewModel(
+        core: context.read<IlchonCore>(),
+        focus: context.read<PeerFocus>(),
+        dispatch: dispatch,
+        clock: clock,
+      ),
+      child: const _BoardView(),
+    );
+  }
 }
 
 final class _BoardView extends StatelessWidget {
@@ -110,34 +122,15 @@ final class _MyOffer extends StatelessWidget {
 
   final BoardViewModel model;
 
-  Future<void> _withdraw(BuildContext context, OfferNotice offer) async {
-    final l10n = IlchonLocalizations.of(context)!;
-    final confirmed = await showIlchonConfirmDialog(
-      context,
-      title: l10n.boardWithdrawTitle,
-      message: l10n.boardWithdrawBody,
-      confirmLabel: l10n.boardWithdraw,
-      cancelLabel: l10n.uiCancel,
-      destructive: true,
-    );
-    if (!confirmed || !context.mounted) return;
-    final removed = await model.withdraw(offer);
-    if (context.mounted) {
-      showIlchonToast(
-        context,
-        removed ? l10n.boardWithdrawn : l10n.boardWithdrawFailed,
-        level: removed ? CoconutToastLevel.success : CoconutToastLevel.error,
-        showIcon: true,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = IlchonLocalizations.of(context)!;
     final theme = IlchonTheme.of(context);
     final colors = theme.colors;
-    final offer = model.myOffer?.offer;
+    final myOffer = model.myOffer;
+    final offer = myOffer?.offer;
+    final rates = watchReferenceRates(context);
+    final refreshAction = readRateRefreshAction(context);
     final viewers = model.viewerCount;
     final sendText = switch (model.sendState) {
       OfferSending(:final pendingRooms) when pendingRooms > 0 => l10n.boardSendSending(pendingRooms),
@@ -149,6 +142,17 @@ final class _MyOffer extends StatelessWidget {
         : offer == null
         ? l10n.boardAudience
         : l10n.boardViewersCount(viewers);
+    final snapshot = offer == null ? null : rates?.snapshotOf(offer.currency);
+    final conversion = offer == null
+        ? null
+        : referenceConversionText(
+            l10n,
+            amount: offer.amount,
+            currency: offer.currency,
+            unit: offer.unit,
+            feePct: offer.feePct,
+            rate: snapshot?.price,
+          );
     return CoconutSlideUpAnimation(
       child: IlchonCard(
         color: colors.homeSurface,
@@ -166,7 +170,7 @@ final class _MyOffer extends StatelessWidget {
               ],
             ),
             const SizedBox(height: IlchonSpace.space8),
-            if (offer == null) ...[
+            if (myOffer == null || offer == null) ...[
               Text(l10n.boardMyEmpty, style: theme.text.heading4.copyWith(color: colors.text)),
               const SizedBox(height: IlchonSpace.space4),
               IlchonText(l10n.boardEmptyBody, style: theme.text.body2.copyWith(color: colors.textDim)),
@@ -174,31 +178,32 @@ final class _MyOffer extends StatelessWidget {
               IlchonButton(label: l10n.boardPost, onPressed: model.openOfferSheet),
             ] else ...[
               Text(
-                formatMoney(offer.amount.minor, offer.currency),
+                formatOfferAmount(offer.amount, offer.currency, offer.unit),
                 style: theme.text.heading3Numeric.copyWith(color: colors.text),
               ),
               Text(myOfferSummary(l10n, offer), style: theme.text.body2.copyWith(color: colors.textDim)),
+              const SizedBox(height: IlchonSpace.space6),
+              Text(
+                expiryRemainingLabel(l10n, myOffer.postedAt, model.now),
+                style: theme.text.caption.copyWith(color: colors.textFaint),
+              ),
+              if (snapshot != null && (conversion != null || snapshot.freshness != RateFreshness.fresh)) ...[
+                const SizedBox(height: IlchonSpace.space8),
+                RateStatusBanner(
+                  snapshot: snapshot,
+                  currency: offer.currency,
+                  conversionText: conversion,
+                  showRateLine: false,
+                  onRetry: refreshAction?.refresh,
+                ),
+              ],
               const SizedBox(height: IlchonSpace.space16),
-              Row(
-                children: [
-                  Expanded(
-                    child: IlchonButton(
-                      label: l10n.boardEdit,
-                      variant: IlchonButtonVariant.secondary,
-                      onPressed: model.withdrawing ? null : model.openOfferSheet,
-                    ),
-                  ),
-                  const SizedBox(width: IlchonSpace.space8),
-                  Expanded(
-                    child: IlchonButton(
-                      label: l10n.boardWithdraw,
-                      variant: IlchonButtonVariant.secondary,
-                      destructive: true,
-                      loading: model.withdrawing,
-                      onPressed: () => _withdraw(context, offer),
-                    ),
-                  ),
-                ],
+              IlchonButton(
+                label: l10n.boardWithdraw,
+                variant: IlchonButtonVariant.secondary,
+                destructive: true,
+                loading: model.withdrawing,
+                onPressed: model.withdrawing ? null : model.askWithdraw,
               ),
             ],
             const SizedBox(height: IlchonSpace.space8),
@@ -222,8 +227,23 @@ final class _ReceivedRow extends StatelessWidget {
     final notice = offer.offer;
     final name = model.nameOf(offer.peer) ?? l10n.contactsUnnamed;
     final contactSells = notice.side == Side.sell;
-    final amount = formatMoney(notice.amount.minor, notice.currency);
+    final amount = formatOfferAmount(notice.amount, notice.currency, notice.unit);
     final opening = contactSells ? l10n.boardOpeningBuy(amount) : l10n.boardOpeningSell(amount);
+    final rates = watchReferenceRates(context);
+    final snapshot = rates?.snapshotOf(notice.currency);
+    final conversion = referenceConversionText(
+      l10n,
+      amount: notice.amount,
+      currency: notice.currency,
+      unit: notice.unit,
+      feePct: notice.feePct,
+      rate: snapshot?.price,
+    );
+    final subtitleParts = [
+      offerAmountLine(l10n, notice.amount, notice.currency, notice.feePct, unit: notice.unit),
+      ?conversion,
+      postedAgoLabel(l10n, offer.receivedAt, model.now),
+    ];
     Future<void> open({String? draft}) async {
       final failure = await model.openRoom(offer, opening: draft);
       if (failure != null && context.mounted) {
@@ -235,8 +255,8 @@ final class _ReceivedRow extends StatelessWidget {
       identifier: 'received-offer',
       explicitChildNodes: true,
       child: IlchonListRow(
-        title: '$name · ${offerMeta(l10n, notice.side, notice.currency, notice.methods)}',
-        subtitle: offerAmountLine(l10n, notice.amount, notice.currency, notice.feePct),
+        title: '$name · ${offerMetaFor(l10n, notice)}',
+        subtitle: subtitleParts.join(' · '),
         trailing: IlchonButton(
           label: contactSells ? l10n.boardActionBuy : l10n.boardActionSell,
           expand: false,

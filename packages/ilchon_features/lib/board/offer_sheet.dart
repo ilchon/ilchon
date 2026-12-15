@@ -17,17 +17,13 @@ final class OfferSheet extends StatelessWidget {
   final NavDispatch dispatch;
 
   @override
-  Widget build(BuildContext context) {
-    final startCurrency = Localizations.localeOf(context).languageCode == 'ko' ? Currency.krw : Currency.usd;
-    return ChangeNotifierProvider(
-      create: (context) =>
-          OfferSheetViewModel(core: context.read<IlchonCore>(), dispatch: dispatch, startCurrency: startCurrency),
-      child: ChangeNotifierProvider(
-        create: (context) => AudienceSheetViewModel(core: context.read<IlchonCore>()),
-        child: const _SheetView(),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (context) => OfferSheetViewModel(core: context.read<IlchonCore>(), dispatch: dispatch),
+    child: ChangeNotifierProvider(
+      create: (context) => AudienceSheetViewModel(core: context.read<IlchonCore>()),
+      child: const _SheetView(),
+    ),
+  );
 }
 
 final class _SheetView extends StatefulWidget {
@@ -79,11 +75,28 @@ final class _SheetViewState extends State<_SheetView> {
         ? l10n.boardChooseViewers
         : l10n.boardViewersCount(audience.viewerCount);
     final currency = model.currency;
-    final quick = currency == Currency.krw
-        ? [l10n.boardAddKRW0, l10n.boardAddKRW1, l10n.boardAddKRW2, l10n.boardAddKRW3]
-        : [l10n.boardAddUSD0, l10n.boardAddUSD1, l10n.boardAddUSD2, l10n.boardAddUSD3];
+    final unit = model.unit;
+    final quick = unit == OfferUnit.sats
+        ? [l10n.boardAddSats0, l10n.boardAddSats1, l10n.boardAddSats2, l10n.boardAddSats3]
+        : [l10n.boardAddKRW0, l10n.boardAddKRW1, l10n.boardAddKRW2, l10n.boardAddKRW3];
+    final quickValues = unit == OfferUnit.sats ? OfferSheetViewModel.satsQuickAdd : OfferSheetViewModel.krwQuickAdd;
     final feeText = model.feeText;
     final problem = model.problem;
+    final rates = watchReferenceRates(context);
+    final refreshAction = readRateRefreshAction(context);
+    final rateSnapshot = rates?.snapshotOf(currency) ?? const RateSnapshot(freshness: RateFreshness.unavailable);
+    final amount = model.amount;
+    final fee = model.fee;
+    final conversionText = amount != null && fee != null && model.feeValid
+        ? referenceConversionText(
+            l10n,
+            amount: amount,
+            currency: currency,
+            unit: unit,
+            feePct: fee,
+            rate: rateSnapshot.price,
+          )
+        : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,32 +145,37 @@ final class _SheetViewState extends State<_SheetView> {
                 ),
                 const SizedBox(height: IlchonSpace.space4),
                 Text(
-                  model.side == Side.buy
-                      ? l10n.boardSideBuy(currencyWord(l10n, currency))
-                      : l10n.boardSideSell(currencyWord(l10n, currency)),
+                  unit == OfferUnit.sats
+                      ? (model.side == Side.buy ? l10n.boardSideBuySats : l10n.boardSideSellSats)
+                      : (model.side == Side.buy
+                            ? l10n.boardSideBuy(currencyWord(l10n, currency))
+                            : l10n.boardSideSell(currencyWord(l10n, currency))),
                   style: theme.text.caption.copyWith(color: colors.textDim),
                 ),
                 const SizedBox(height: IlchonSpace.space16),
-                _Label(l10n.boardCurrencyLabel),
-                IlchonSegmentedControl<Currency>(
+                _Label(l10n.boardUnitLabel),
+                IlchonSegmentedControl<OfferUnit>(
                   segments: [
-                    for (final c in OfferSheetViewModel.currencies)
-                      IlchonSegment(value: c, label: currencyOption(l10n, c)),
+                    IlchonSegment(value: OfferUnit.fiat, label: l10n.boardOptKRW),
+                    IlchonSegment(value: OfferUnit.sats, label: l10n.boardOptSats),
                   ],
-                  selected: currency,
-                  onChanged: model.chooseCurrency,
+                  selected: unit,
+                  onChanged: model.chooseUnit,
                 ),
                 const SizedBox(height: IlchonSpace.space16),
                 IlchonTextField(
                   label: l10n.boardAmountLabel,
                   kind: IlchonTextFieldKind.number,
                   controller: _amount,
-                  hintText: currency.symbol,
+                  hintText: unit == OfferUnit.sats ? 'sats' : currency.symbol,
                   errorText: problem == BoardProblem.amount ? l10n.boardErrAmount : null,
                   onChanged: model.setAmount,
                 ),
                 const SizedBox(height: IlchonSpace.space4),
-                IlchonText(l10n.boardAmountHelper, style: theme.text.caption.copyWith(color: colors.textDim)),
+                IlchonText(
+                  unit == OfferUnit.sats ? l10n.boardAmountHelperSats : l10n.boardAmountHelper,
+                  style: theme.text.caption.copyWith(color: colors.textDim),
+                ),
                 const SizedBox(height: IlchonSpace.space8),
                 Wrap(
                   spacing: IlchonSpace.space8,
@@ -168,7 +186,7 @@ final class _SheetViewState extends State<_SheetView> {
                         label: quick[i],
                         selected: false,
                         shape: IlchonChipShape.rounded,
-                        onTap: () => model.addAmount(currency.quickAdd[i]),
+                        onTap: () => model.addAmount(quickValues[i]),
                       ),
                   ],
                 ),
@@ -196,6 +214,15 @@ final class _SheetViewState extends State<_SheetView> {
                 ),
                 const SizedBox(height: IlchonSpace.space4),
                 IlchonText(l10n.boardFeeHelper, style: theme.text.caption.copyWith(color: colors.textDim)),
+                if (rates != null) ...[
+                  const SizedBox(height: IlchonSpace.space12),
+                  RateStatusBanner(
+                    snapshot: rateSnapshot,
+                    currency: currency,
+                    conversionText: conversionText,
+                    onRetry: refreshAction?.refresh,
+                  ),
+                ],
                 const SizedBox(height: IlchonSpace.space16),
                 _Label(l10n.boardMethodLabel),
                 Wrap(

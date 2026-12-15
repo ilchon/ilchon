@@ -114,7 +114,7 @@ Future<Widget> composeIlchon(
   _followRelockDelay(lock, shellCore);
   final shellScreens = screens?.call(dispatch, clock) ?? appScreens(dispatch);
   final reloading = reloadWhenVaultCloses(lock, reloadPage);
-  IlchonShell buildShell(ValueListenable<ReferenceRates>? rates) => IlchonShell(
+  IlchonShell buildShell(ValueListenable<ReferenceRates>? rates, [VoidCallback? onRefreshRates]) => IlchonShell(
     flow: flow,
     lock: lock,
     clock: clock,
@@ -125,9 +125,11 @@ Future<Widget> composeIlchon(
     core: shellCore,
     rates: demo?.rates ?? const ReferenceRates.none(),
     ratesListenable: rates,
+    onRefreshRates: onRefreshRates,
     qrEncode: ports.qrEncode,
     online: ports.online,
     themeController: themeController,
+    locale: const Locale('ko'),
     backupFileTransfer: demo == null ? backupFileTransfer : null,
   );
   if (core == null) return buildShell(null);
@@ -184,6 +186,7 @@ StartFailedApp _storageFailure(
     reloadPage();
   },
   themeController: themeController,
+  locale: const Locale('ko'),
 );
 
 /// Keeps the shell's lock delay on the saved setting; the lock subscription ends with [lock].
@@ -200,6 +203,7 @@ StartFailedApp _engineFailure(String reason, VoidCallback reloadPage, IlchonThem
       log: 'start-failure: $reason',
       onReload: reloadPage,
       themeController: themeController,
+      locale: const Locale('ko'),
     );
 
 final class _DeployShell extends StatefulWidget {
@@ -226,7 +230,7 @@ final class _DeployShell extends StatefulWidget {
   final IlchonThemeController? themeController;
   final HttpPort? http;
   final PushPort push;
-  final IlchonShell Function(ValueListenable<ReferenceRates>) buildShell;
+  final IlchonShell Function(ValueListenable<ReferenceRates>, [VoidCallback? onRefreshRates]) buildShell;
 
   @override
   State<_DeployShell> createState() => _DeployShellState();
@@ -243,6 +247,7 @@ final class _DeployShellState extends State<_DeployShell> {
   Cancelable? _refreshTimer;
   var _book = RealCore.initialRates;
   final _rates = ValueNotifier<ReferenceRates>(const ReferenceRates.none());
+  bool _loadingRates = false;
   bool _failed = false;
 
   @override
@@ -266,6 +271,9 @@ final class _DeployShellState extends State<_DeployShell> {
     final now = widget.clock.now();
     final (book, requests) = _book.refresh(now);
     _book = book;
+    if (requests.isNotEmpty) {
+      _loadingRates = true;
+    }
     _publish(now);
     unawaited(
       Future.wait(
@@ -289,7 +297,10 @@ final class _DeployShellState extends State<_DeployShell> {
             request = retry;
           }
         }),
-      ),
+      ).whenComplete(() {
+        _loadingRates = false;
+        if (mounted && !_failed) _publish(widget.clock.now());
+      }),
     );
     _refreshTimer = widget.clock.after(_refreshInterval, () => _refresh(http));
   }
@@ -337,7 +348,27 @@ final class _DeployShellState extends State<_DeployShell> {
 
   void _publish(Instant now) {
     final prices = _book.pricesAt(now);
-    if (!mapEquals(_rates.value.perBitcoin, prices)) _rates.value = ReferenceRates(Map.unmodifiable(prices));
+    final snapshots = {
+      for (final c in const [Currency.krw, Currency.usd]) c: _snapshotFor(c, now),
+    };
+    final next = ReferenceRates(
+      Map.unmodifiable(prices),
+      snapshots: Map.unmodifiable(snapshots),
+      loading: _loadingRates,
+    );
+    if (!mapEquals(_rates.value.perBitcoin, next.perBitcoin) ||
+        !mapEquals(_rates.value.snapshots, next.snapshots) ||
+        _rates.value.loading != next.loading) {
+      _rates.value = next;
+    }
+  }
+
+  RateSnapshot _snapshotFor(Currency currency, Instant now) {
+    final snap = _book.snapshotAt(currency, now);
+    if (snap.freshness == RateFreshness.unavailable && _loadingRates) {
+      return const RateSnapshot(freshness: RateFreshness.loading);
+    }
+    return snap;
   }
 
   void _cancelRates() {
@@ -350,7 +381,15 @@ final class _DeployShellState extends State<_DeployShell> {
 
   @override
   Widget build(BuildContext context) => switch ((_failed, widget.core.bootFailure)) {
-    (false, _) => widget.buildShell(_rates),
+    (false, _) => widget.buildShell(
+      _rates,
+      widget.http == null
+          ? null
+          : () {
+              _refreshTimer?.cancel();
+              _refresh(widget.http!);
+            },
+    ),
     (true, final failure?) => widget.failureScreen(failure),
     (true, null) => _engineFailure('realCoreStart', widget.reloadPage, widget.themeController),
   };

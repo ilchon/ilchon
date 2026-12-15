@@ -337,29 +337,25 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: IlchonTheme.themeData(),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: IlchonButton(
-                label: '열기',
-                onPressed: () async => onResult(
-                  await showIlchonConfirmDialog(
-                    context,
-                    title: '12단어를 적어 두셨나요?',
-                    confirmLabel: '네',
-                    cancelLabel: '아니요',
-                    destructive: destructive,
-                  ),
-                ),
+          home: Scaffold(
+            body: IlchonConfirmOverlay(
+              dialog: IlchonConfirmDialog(
+                title: '12단어를 적어 두셨나요?',
+                confirmLabel: '네',
+                cancelLabel: '아니요',
+                destructive: destructive,
+                onConfirm: () => onResult(true),
+                onCancel: () => onResult(false),
               ),
+              onDismiss: () => onResult(false),
             ),
           ),
         ),
       );
-      await tester.tap(find.text('열기'));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('confirm resolves true', (tester) async {
+    testWidgets('confirm invokes onConfirm', (tester) async {
       bool? result;
       await open(tester, (v) => result = v);
       expect(find.text('12단어를 적어 두셨나요?'), findsOneWidget);
@@ -368,13 +364,12 @@ void main() {
       expect(result, isTrue);
     });
 
-    testWidgets('cancel resolves false and the dialog closes', (tester) async {
+    testWidgets('cancel invokes onCancel', (tester) async {
       bool? result;
       await open(tester, (v) => result = v);
       await tester.tap(find.text('아니요'));
       await tester.pumpAndSettle();
       expect(result, isFalse);
-      expect(find.byType(IlchonConfirmDialog), findsNothing);
     });
 
     testWidgets('destructive confirm uses the danger text color inside CoconutPopup', (tester) async {
@@ -756,12 +751,14 @@ void main() {
       for (final brightness in Brightness.values) {
         await tester.pumpWidget(
           themed(
-            const IlchonConfirmDialog(
+            IlchonConfirmDialog(
               title: '삭제할까요?',
               message: '되돌릴 수 없어요',
               confirmLabel: '삭제',
               cancelLabel: '취소',
               destructive: true,
+              onConfirm: () {},
+              onCancel: () {},
             ),
             brightness: brightness,
           ),
@@ -781,6 +778,44 @@ void main() {
           brightness == Brightness.dark ? IlchonColors.darkDangerText : IlchonColors.dangerText,
         );
       }
+    });
+
+    testWidgets('IlchonTabBar highlights selected tab, keeps exclusive semantics, and shows badge counts', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      for (final brightness in Brightness.values) {
+        var selected = 1;
+        await tester.pumpWidget(
+          themed(
+            StatefulBuilder(
+              builder: (context, setState) => IlchonTabBar(
+                items: const [
+                  IlchonTabItem(icon: IlchonIconKind.person, label: '일촌'),
+                  IlchonTabItem(icon: IlchonIconKind.swap, label: '매물'),
+                  IlchonTabItem(icon: IlchonIconKind.chat, label: '채팅', badgeCount: 3),
+                ],
+                selectedIndex: selected,
+                onSelected: (next) => setState(() => selected = next),
+              ),
+            ),
+            brightness: brightness,
+          ),
+        );
+
+        expect(tester.takeException(), isNull, reason: '$brightness');
+        expect(find.text('일촌'), findsOneWidget);
+        expect(find.text('매물'), findsOneWidget);
+        expect(find.text('채팅'), findsOneWidget);
+        expect(find.text('3'), findsOneWidget);
+        expect(tester.getSemantics(find.bySemanticsLabel('매물')).flagsCollection.isSelected, Tristate.isTrue);
+
+        await tester.tap(find.text('채팅'));
+        await tester.pumpAndSettle();
+        expect(selected, 2);
+        expect(tester.getSemantics(find.bySemanticsLabel('채팅 3')).flagsCollection.isSelected, Tristate.isTrue);
+      }
+      handle.dispose();
     });
   });
 

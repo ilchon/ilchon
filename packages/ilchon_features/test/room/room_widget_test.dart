@@ -221,6 +221,7 @@ OfferNotice _offer({
   int minor = 500000,
   double feePct = 0,
   Currency currency = Currency.krw,
+  OfferUnit unit = OfferUnit.fiat,
   Set<PayMethod> methods = const {PayMethod.lightning, PayMethod.onchain},
 }) => OfferNotice(
   id: (currency == Currency.krw ? '0' : '1') * 32,
@@ -231,6 +232,7 @@ OfferNotice _offer({
   feePct: feePct,
   methods: methods,
   createdAt: const Instant(1),
+  unit: unit,
 );
 
 DoneLine _done(
@@ -239,12 +241,14 @@ DoneLine _done(
   required bool isForCurrentTrade,
   int minor = 5000,
   Currency currency = Currency.krw,
+  OfferUnit unit = OfferUnit.fiat,
 }) => DoneLine(
   id: id,
   at: const Instant(2),
   mine: mine,
   amount: Money.fromMinor(minor)!,
   currency: currency,
+  unit: unit,
   isForCurrentTrade: isForCurrentTrade,
 );
 
@@ -1138,5 +1142,50 @@ void main() {
     expect(doneProgressOf([mine, theirs, mine]).stage, DoneStage.waitingForThem);
     expect(doneProgressOf([theirs, mine, theirs]).stage, DoneStage.theyMarkedFirst);
     expect(doneProgressOf([mine, theirs]).stage, DoneStage.completed);
+    final satsMine = _done('s', mine: true, isForCurrentTrade: true, minor: 50000, unit: OfferUnit.sats);
+    final krwTheirs = _done('k', mine: false, isForCurrentTrade: true, minor: 50000);
+    expect(doneProgressOf([satsMine, krwTheirs]).stage, DoneStage.mismatch);
+  });
+
+  testWidgets('sats offers format terms, validate payment without rate, and record sats done', (tester) async {
+    final satsOffer = _offer(minor: 100000, unit: OfferUnit.sats);
+    final core = _FakeCore(
+      [_chat('1', 'bitcoin:$_address?amount=0.002')],
+      theirOffer: satsOffer,
+      basis: (offer: satsOffer, mySide: Side.sell, paymentAvailable: true),
+      paymentCard: (lineId: '1', part: 0),
+    );
+    await _host(
+      tester,
+      core,
+      RoomScreen(dispatch: (_) {}, openLink: (_) async => true),
+      rates: const ReferenceRates.none(),
+    );
+    expect(find.textContaining('100,000 sats'), findsWidgets);
+    expect(find.text(_l10n.roomInvIssueOverOnchain), findsOneWidget);
+    expect(find.text(_l10n.roomReqNoRate), findsNothing);
+    expect(find.text(_l10n.boardRefUnavailable), findsOneWidget);
+
+    await _host(
+      tester,
+      _FakeCore([], theirOffer: satsOffer),
+      ReceiveSheet(dispatch: (_) {}),
+      rates: const ReferenceRates.none(),
+    );
+    await tester.enterText(_field(0), '80000');
+    await tester.enterText(_field(1), _address);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_l10n.roomReqSend));
+    await tester.pumpAndSettle();
+
+    final doneCore = _FakeCore([], theirOffer: satsOffer);
+    await _host(tester, doneCore, DoneSheet(dispatch: (_) {}));
+    await tester.enterText(find.byType(EditableText), '40000');
+    await tester.tap(find.text(_l10n.roomDoneConfirmShort));
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.roomDoneAsk('40,000 sats')), findsOneWidget);
+    await tester.tap(find.text(_l10n.roomDoneConfirmShort));
+    await tester.pumpAndSettle();
+    expect(doneCore.done, [40000]);
   });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/board/board_tab.dart';
+import 'package:ilchon_features/chats/chats_tab.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
 import 'package:ilchon_features/contacts/contacts_view_models.dart';
 import 'package:ilchon_features/ilchon_features.dart';
@@ -101,10 +102,19 @@ void main() {
     }
 
     checkPanel(contacts, board, l10n.contactsEmptyTitle, l10n.boardZeroContactsTitle);
+    await tester.tap(find.text(l10n.homeTabChats));
+    await tester.pump();
+    final chats = tester.element(find.byType(ChatsTab));
+    expect(ModalRoute.of(chats), same(route));
+    expect(chats.read<ContactsViewModel>(), same(model));
+    expect(TickerMode.valuesOf(chats).enabled, isTrue);
+    expect(find.text(l10n.chatsEmptyTitle), findsOneWidget);
     await tester.tap(find.text(l10n.homeTabOffers));
     await tester.pump();
     checkPanel(board, contacts, l10n.boardZeroContactsTitle, l10n.contactsEmptyTitle);
+    expect(TickerMode.valuesOf(chats).enabled, isFalse);
     expect(tester.element(find.byType(ContactsTab, skipOffstage: false)), same(contacts));
+    expect(tester.element(find.byType(ChatsTab, skipOffstage: false)), same(chats));
   });
 
   for (final reduced in [false, true]) {
