@@ -5,7 +5,7 @@ import '../shared/web_text.dart';
 const List<String> defaultRelays = [
   'wss://relay.coinos.io',
   'wss://nostr.mom',
-  'wss://nostr.21crypto.ch',
+  'wss://nostr.self-determined.de',
   'wss://relay.us.whitenoise.chat',
 ];
 

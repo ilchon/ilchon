@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Replaced the unreachable default message relay `wss://nostr.21crypto.ch` with `wss://nostr.self-determined.de`.
 - Bottom navigation now has three tabs (contacts, offers, chats) with an unread badge on chats.
 - Offer and trade amounts persist an `SATS` currency code and an optional `quoteCurrency` for sats offers; existing fiat records read unchanged.
 
