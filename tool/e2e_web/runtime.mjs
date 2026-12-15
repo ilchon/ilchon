@@ -196,6 +196,11 @@ export async function launch(options = {}) {
       await command(path.join(repoRoot, 'node_modules/.bin/vite'), ['build', '--config', 'core_js/vite.config.ts', '--configLoader', 'runner'], repoRoot, path.join(evidenceDir, 'core-js-build.log'), { ...process.env, CORE_JS_OUT: web });
     }
     if (buildV1) await build(buildArgs);
+    // Test builds skip the deploy path in tool/pinned.sh, which is what stages the
+    // same-origin fallback fonts that web/flutter_bootstrap.js loads.
+    if (buildV1 && core === 'demo') {
+      await command('bash', [path.join(repoRoot, 'tool/stage_fallback_fonts.sh'), path.join(webRoot, 'fonts/fallback')], repoRoot, path.join(evidenceDir, 'fallback-fonts.log'));
+    }
     if (options.buildV2) await build(buildArgsV2, '-v2');
     if (schemaV2Args) await build(schemaV2Args, '-schema-v2');
     if (channelResetArgs) await build(channelResetArgs, '-channel-reset');
