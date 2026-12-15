@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 case "$*" in
   '') scope=full; scenario_pattern='\b(R[1-7] |FAULT-|MEASURE-)' ;;
   --profiles-only) scope=profiles; scenario_pattern='\bR[1-7] ' ;;
-  --demo) scope=demo; scenario_pattern='\b(DEMO-|FAULT-RESTART |FAULT-TABS )' ;;
+  --demo) scope=demo; scenario_pattern='\b(DEMO-(INSTALL|PROFILES|TRADE|TRADE-REOPEN|RESTORE) |FAULT-RESTART |FAULT-TABS )' ;;
   *) echo 'usage: bash tool/remote/e2e_flutter.sh [--profiles-only|--demo]' >&2; exit 64 ;;
 esac
 
