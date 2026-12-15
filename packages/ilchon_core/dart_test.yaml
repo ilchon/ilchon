@@ -4,6 +4,9 @@ tags:
   web:
     description: Pure rules whose results must be identical on the VM, dart2js and dart2wasm.
 
+  formal:
+    skip: "bounded model check; run with dart test --run-skipped -t formal"
+
   zone-pending-vec-trade:
     skip: "not implemented yet"
 
