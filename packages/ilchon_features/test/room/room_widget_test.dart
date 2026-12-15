@@ -126,7 +126,7 @@ final class _FakeCore implements IlchonCore {
   }
 
   @override
-  Future<Result<void, IlchonFailure>> markDone(PeerId peer, Money amount) async {
+  Future<Result<void, IlchonFailure>> markDone(PeerId peer, Money amount, {OfferUnit? unit}) async {
     done.add(amount.minor);
     final failure = doneFailure;
     return failure == null ? const Ok(null) : Err(failure);

@@ -31,6 +31,8 @@ final class _EmptyCore implements IlchonCore {
   @override
   final audience = const _Fixed<Map<PeerId, bool>>({});
   @override
+  final defaultAudience = const _Fixed<Map<PeerId, bool>>({});
+  @override
   final openRelays = const _Fixed(0);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

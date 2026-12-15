@@ -42,10 +42,17 @@ String encodeWire(WireMessage m) => switch (m) {
   OfferMsg(:final notice) => _encodeOffer(notice),
   Withdraw(:final id, :final n) => '{"t":"withdraw","id":${jsJsonString(id)},"n":${jsNumberText(n.toDouble())}}',
   Chat(:final id, :final text) => '{"t":"chat","id":${jsJsonString(id)},"text":${jsJsonString(text)}}',
-  Done(:final id, :final offerId, :final amountMinor, :final currency) =>
+  Done(:final id, :final offerId, :final amountMinor, :final currency, :final unit) =>
     '{"t":"done","id":${jsJsonString(id)},"offerId":${jsJsonString(offerId)},'
-        '"amountMinor":${jsNumberText(amountMinor.toDouble())},"currency":${jsJsonString(currency.code)}}',
+        '"amountMinor":${jsNumberText(amountMinor.toDouble())},'
+        '${_currencyFieldsJson(unit, currency)}}',
   UnknownWire() => throw ArgumentError.value(m, 'm', 'cannot encode an unknown wire message'),
+};
+
+String _currencyFieldsJson(OfferUnit unit, Currency currency) => switch (unit) {
+  OfferUnit.fiat => '"currency":${jsJsonString(currency.code)}',
+  OfferUnit.sats =>
+    '"currency":"SATS"${currency == Currency.krw ? '' : ',"quoteCurrency":${jsJsonString(currency.code)}'}',
 };
 
 /// Encodes [notice] with keys and payment methods in canonical order so wire lengths stay predictable.
@@ -55,7 +62,7 @@ String _encodeOffer(WireOfferNotice notice) {
       if (notice.methods.contains(method)) jsJsonString(method.name),
   ].join(',');
   return '{"t":"offer","id":${jsJsonString(notice.id)},"n":${jsNumberText(notice.n.toDouble())},'
-      '"side":${jsJsonString(notice.side.name)},"currency":${jsJsonString(notice.currency.code)},'
+      '"side":${jsJsonString(notice.side.name)},${_currencyFieldsJson(notice.unit, notice.currency)},'
       '"amountMinor":${jsNumberText(notice.amountMinor.toDouble())},"feePct":${jsNumberText(notice.feePct.toDouble())},'
       '"methods":[$methods],"createdAt":${jsNumberText(notice.createdAt.toDouble())}}';
 }
@@ -89,7 +96,7 @@ OfferMsg? _decodeOffer(Map<String, Object?> raw) {
   final id = _recordId(raw['id']);
   final n = _finiteNum(raw['n']);
   final side = _parseSide(raw['side']);
-  final currency = _parseCurrency(raw['currency']);
+  final unitAndCurrency = _parseUnitAndCurrency(raw['currency'], raw['quoteCurrency']);
   final amountMinor = _finiteNum(raw['amountMinor']);
   final feePct = _finiteNum(raw['feePct']);
   final methods = _parseMethods(raw['methods']);
@@ -97,7 +104,7 @@ OfferMsg? _decodeOffer(Map<String, Object?> raw) {
   if (id == null ||
       n == null ||
       side == null ||
-      currency == null ||
+      unitAndCurrency == null ||
       amountMinor == null ||
       feePct == null ||
       methods == null ||
@@ -109,11 +116,12 @@ OfferMsg? _decodeOffer(Map<String, Object?> raw) {
       id: id,
       n: n,
       side: side,
-      currency: currency,
+      currency: unitAndCurrency.currency,
       amountMinor: amountMinor,
       feePct: feePct,
       methods: methods,
       createdAt: createdAt,
+      unit: unitAndCurrency.unit,
     ),
   );
 }
@@ -139,9 +147,15 @@ Done? _decodeDone(Map<String, Object?> raw) {
   final id = _recordId(raw['id']);
   final offerId = _recordId(raw['offerId']);
   final amountMinor = _finiteNum(raw['amountMinor']);
-  final currency = _parseCurrency(raw['currency']);
-  if (id == null || offerId == null || amountMinor == null || currency == null) return null;
-  return Done(id: id, offerId: offerId, amountMinor: amountMinor, currency: currency);
+  final unitAndCurrency = _parseUnitAndCurrency(raw['currency'], raw['quoteCurrency']);
+  if (id == null || offerId == null || amountMinor == null || unitAndCurrency == null) return null;
+  return Done(
+    id: id,
+    offerId: offerId,
+    amountMinor: amountMinor,
+    currency: unitAndCurrency.currency,
+    unit: unitAndCurrency.unit,
+  );
 }
 
 /// Rejects overflowed JSON numbers (e.g. `1e999`) so every decoded number is finite across all targets.
@@ -169,6 +183,17 @@ Side? _parseSide(Object? value) => value is String
 
 /// Parses an exact ISO 4217 currency code supported by this app.
 Currency? _parseCurrency(Object? value) => value is String ? Currency.tryParse(value) : null;
+
+/// Parses wire `currency` and optional `quoteCurrency` into `(unit, currency)`.
+({OfferUnit unit, Currency currency})? _parseUnitAndCurrency(Object? rawCurrency, Object? rawQuote) {
+  if (rawCurrency is String && rawCurrency == 'SATS') {
+    if (rawQuote == null) return (unit: OfferUnit.sats, currency: Currency.krw);
+    final quote = _parseCurrency(rawQuote);
+    return quote == null ? null : (unit: OfferUnit.sats, currency: quote);
+  }
+  final fiat = _parseCurrency(rawCurrency);
+  return fiat == null ? null : (unit: OfferUnit.fiat, currency: fiat);
+}
 
 /// Parses a non-empty list of exact [PayMethod] names locally to avoid importing `offer/`, and rebuilds the
 /// set in [PayMethod] declaration order so iteration order is canonical.

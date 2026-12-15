@@ -177,8 +177,11 @@ TradeBounds computeTradeBounds(List<TradeRoomEntry> entries, MyOffer? myOffer) {
     final entry = entries[i];
     if (entry is! DoneRoomEntry) continue;
     final inOffer =
-        myOffer != null && entry.currency == myOffer.currency && entry.at.epochMs >= myOffer.createdAt.epochMs;
-    final key = '${entry.currency.code}:${entry.amount.minor}';
+        myOffer != null &&
+        entry.unit == myOffer.unit &&
+        entry.currency == myOffer.currency &&
+        entry.at.epochMs >= myOffer.createdAt.epochMs;
+    final key = '${entry.unit.name}:${entry.currency.code}:${entry.amount.minor}';
     if (entry.mine) {
       lastDoneAtMs = entry.at.epochMs;
       final open = inOffer ? theirsOpen[key] : null;
@@ -326,16 +329,19 @@ final class MarkDoneRejected extends MarkDoneOutcome {
   String toString() => 'MarkDoneRejected(${reason.name})';
 }
 
-/// Whether I may mark a completion of [tradedAmount] in [currency] against [myOffer].
+/// Whether I may mark a completion of [tradedAmount] in [currency] (or [unit]) against [myOffer].
 MarkDoneOutcome validateMarkDone({
   required bool isActiveContact,
   required MyOffer? myOffer,
   required Currency currency,
   required Money tradedAmount,
+  OfferUnit unit = OfferUnit.fiat,
 }) {
   if (!isActiveContact) return const MarkDoneRejected(MarkDoneRejection.notActiveContact);
   if (myOffer == null) return const MarkDoneRejected(MarkDoneRejection.noOffer);
-  if (myOffer.currency != currency) return const MarkDoneRejected(MarkDoneRejection.currencyMismatch);
+  if (myOffer.unit != unit || myOffer.currency != currency) {
+    return const MarkDoneRejected(MarkDoneRejection.currencyMismatch);
+  }
   final deduction = myOffer.deduct(tradedAmount);
   if (deduction is DeductionExceedsOpen) return const MarkDoneRejected(MarkDoneRejection.exceedsOpenAmount);
   return MarkDoneAccepted(deduction);

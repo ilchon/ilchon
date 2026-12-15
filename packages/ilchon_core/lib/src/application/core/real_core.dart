@@ -8,6 +8,7 @@ import '../../domain/protection/protection.dart';
 import '../../domain/shared/currency.dart';
 import '../../domain/shared/instant.dart';
 import '../../domain/shared/money.dart';
+import '../../domain/shared/web_text.dart';
 import '../../domain/wire/codec.dart';
 import '../../domain/wire/messages.dart';
 import '../codecs/rates_codec.dart';
@@ -155,6 +156,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
   final _myOffer = CoreView<MyOfferView?>(null);
   final _contactOffers = CoreView<List<ContactOfferView>>(const []);
   final _audience = CoreView<Map<PeerId, bool>>(const {});
+  final _defaultAudience = CoreView<Map<PeerId, bool>>(const {});
   final _offerSendState = CoreView<OfferSendState>(const OfferSent());
   final _connect = CoreView<ConnectView>(const ConnectIdle());
   final _secretWords = CoreView<List<String>?>(null);
@@ -182,6 +184,8 @@ base class RealCore implements IlchonCore, ContactBackupControl {
   ViewStream<List<ContactOfferView>> get contactOffers => _contactOffers;
   @override
   ViewStream<Map<PeerId, bool>> get audience => _audience;
+  @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => _defaultAudience;
   @override
   ViewStream<OfferSendState> get offerSendState => _offerSendState;
   @override
@@ -695,7 +699,10 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       _channels.hidden = hidden;
       if (!hidden && _ready && _lockSession?.state is Unlocked) {
         _channels.resume();
-        if (resumed) _checkIdentity(_activation!, refreshRecovery: true);
+        if (resumed) {
+          await _maintenanceStep(_maintenance);
+          _checkIdentity(_activation!, refreshRecovery: true);
+        }
       }
     });
   }
@@ -903,6 +910,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       await _maintenance();
       return const Ok(null);
     } on StorageException {
+      _checkStopped();
       return const Err(IlchonFailure.notSaved);
     }
   });
@@ -934,6 +942,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       await _state.commit(next);
       return const Ok(null);
     } on StorageException {
+      _checkStopped();
       return const Err(CoreFailure.notSaved);
     }
   });
@@ -941,7 +950,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
   Future<Result<void, IlchonFailure>> sendChat(PeerId peer, String text) => _serial(() async {
     if (!_ready) return const Err(IlchonFailure.notSaved);
     if (!_state.live(peer.hex)) return const Err(IlchonFailure.noContact);
-    final clean = text.trim();
+    final clean = trimJsWhitespace(text);
     if (clean.length > 2000) return const Err(IlchonFailure.tooLong);
     if (clean.isEmpty) return const Ok(null);
     if (!_gate.allowsChat(peer.hex, clean)) return const Err(IlchonFailure.invalidAmount);
@@ -968,15 +977,16 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       await _trades.hand(peer.hex, entryId);
       return const Ok(null);
     } on StorageException {
+      _checkStopped();
       return const Err(IlchonFailure.notSaved);
     }
   });
   @override
-  Future<Result<void, IlchonFailure>> markDone(PeerId peer, Money amount) => _serial(() async {
+  Future<Result<void, IlchonFailure>> markDone(PeerId peer, Money amount, {OfferUnit? unit}) => _serial(() async {
     if (!_ready) return const Err(IlchonFailure.notSaved);
     if (!_state.live(peer.hex)) return const Err(IlchonFailure.noContact);
     final next = _state.copy();
-    if (!_trades.done(next, peer.hex, amount)) return const Err(IlchonFailure.invalidAmount);
+    if (!_trades.done(next, peer.hex, amount, unit: unit)) return const Err(IlchonFailure.invalidAmount);
     if (!_offers.canAllocate(next)) return const Err(IlchonFailure.invalidOffer);
     final line = (next['tr:room:${peer.hex}']! as List<Object?>).last! as Record;
     if (!await _maintenanceStep(() => _state.commit(next))) return const Err(IlchonFailure.notSaved);
@@ -997,6 +1007,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       _requestRecovery();
       return const Ok(null);
     } on StorageException {
+      _checkStopped();
       return const Err(IlchonFailure.notSaved);
     }
   });
@@ -1022,6 +1033,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       _requestRecovery();
       return const Ok(null);
     } on StorageException {
+      _checkStopped();
       return const Err(IlchonFailure.notSaved);
     }
   });
@@ -1284,6 +1296,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       _myOffer,
       _contactOffers,
       _audience,
+      _defaultAudience,
       _offerSendState,
       _connect,
       _secretWords,
@@ -1303,8 +1316,20 @@ base class RealCore implements IlchonCore, ContactBackupControl {
     final people = [for (final peer in _state.peers) _channels.contact(peer)]
       ..sort((a, b) => b.since.epochMs.compareTo(a.since.epochMs));
     _contacts.set(List.unmodifiable(people));
-    _audience.set(Map.unmodifiable({for (final c in people) c.peer: !_state.data.containsKey('of:ex:${c.peer.hex}')}));
-    final mine = _state.record('of:mine');
+    final rawMine = _state.record('of:mine');
+    final mine = rawMine != null && _state.now - (rawMine['postedAt']! as num) < 604800000 ? rawMine : null;
+    final defaultAud = Map<PeerId, bool>.unmodifiable({
+      for (final c in people) c.peer: !_state.data.containsKey('of:ex:${c.peer.hex}'),
+    });
+    _defaultAudience.set(defaultAud);
+    _audience.set(
+      mine == null
+          ? defaultAud
+          : Map<PeerId, bool>.unmodifiable({
+              for (final c in people)
+                c.peer: (_state.data['of:aud:${mine['id']}:${c.peer.hex}'] as Record?)?['state'] == 'active',
+            }),
+    );
     _myOffer.set(mine == null ? null : MyOfferView(offer: _myNotice(mine), postedAt: instant(mine['postedAt'])));
     final received = <ContactOfferView>[];
     for (final peer in _state.peers) {
@@ -1339,6 +1364,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
     'n': _state.data['of:seq'] ?? 1,
     'side': mine['side'],
     'currency': mine['currency'],
+    if (mine['quoteCurrency'] != null) 'quoteCurrency': mine['quoteCurrency'],
     'amountMinor': mine['amountMinor'],
     'feePct': mine['premium'],
     'methods': mine['methods'],
@@ -1347,7 +1373,8 @@ base class RealCore implements IlchonCore, ContactBackupControl {
   TradeView? _trade(String peer) {
     if (!_state.live(peer)) return null;
     final incoming = _state.record('of:in:$peer');
-    final mine = _state.record('of:mine');
+    final rawMine = _state.record('of:mine');
+    final mine = rawMine != null && _state.now - (rawMine['postedAt']! as num) < 604800000 ? rawMine : null;
     final basis = _trades.basis(peer);
     final history = _state.history(peer);
     final selected = basis == null
@@ -1363,6 +1390,10 @@ base class RealCore implements IlchonCore, ContactBackupControl {
         ? Side.sell
         : Side.buy;
     final paymentAvailable = basis != null && _gate.paymentBasisAvailable(peer, basis);
+    final activeIncoming =
+        incoming?['state'] == 'shown' &&
+        incoming?['room'] == _state.room(peer) &&
+        _state.now - (incoming!['receivedAt']! as num) <= 608400000;
     return TradeView(
       peer: _channels.contact(peer),
       entries: List.unmodifiable([
@@ -1376,19 +1407,24 @@ base class RealCore implements IlchonCore, ContactBackupControl {
               delivery: e['mine'] == true ? Delivery.values.byName(e['status'] as String? ?? 'failed') : null,
             )
           else if (e['kind'] == 'done')
-            DoneLine(
-              id: e['id']! as String,
-              at: instant(e['at']),
-              mine: e['mine']! as bool,
-              amount: Money.fromMinor((e['amountMinor']! as num).toInt())!,
-              currency: Currency.values.firstWhere((v) => v.code == e['currency']),
-              isForCurrentTrade:
-                  basis != null &&
-                  e[e['mine'] == true ? 'offerId' : 'basisOfferId'] == basis.id &&
-                  e['currency'] == basis.offer['currency'],
-            ),
+            () {
+              final parsed = parseStoredUnitCurrency(e['currency'], e['quoteCurrency'])!;
+              return DoneLine(
+                id: e['id']! as String,
+                at: instant(e['at']),
+                mine: e['mine']! as bool,
+                amount: Money.fromMinor((e['amountMinor']! as num).toInt())!,
+                currency: parsed.currency,
+                unit: parsed.unit,
+                isForCurrentTrade:
+                    basis != null &&
+                    e[e['mine'] == true ? 'offerId' : 'basisOfferId'] == basis.id &&
+                    e['currency'] == basis.offer['currency'] &&
+                    (e['quoteCurrency'] as String?) == (basis.offer['quoteCurrency'] as String?),
+              );
+            }(),
       ]),
-      theirOffer: incoming?['state'] == 'shown' ? noticeFrom(incoming!['notice']! as Record) : null,
+      theirOffer: activeIncoming ? noticeFrom(incoming['notice']! as Record) : null,
       myOffer: mine == null ? null : _myNotice(mine),
       basis: selected == null ? null : (offer: selected, mySide: direction!, paymentAvailable: paymentAvailable),
       paymentCard: paymentAvailable ? _paymentCard(history, basis, selected!, mine: direction == Side.buy) : null,
@@ -1401,11 +1437,16 @@ base class RealCore implements IlchonCore, ContactBackupControl {
     OfferNotice offer, {
     required bool mine,
   }) {
+    final offerCurrency = storedCurrencyCode(offer.unit, offer.currency);
+    final offerQuote = storedQuoteCurrencyCode(offer.unit, offer.currency);
     final start = history.lastIndexWhere(
       (e) =>
           e['offerId'] == basis.id &&
           (e['kind'] == 'offerRef' && e['owner'] == basis.owner ||
-              e['kind'] == 'done' && e['mine'] == true && e['currency'] == offer.currency.code),
+              e['kind'] == 'done' &&
+                  e['mine'] == true &&
+                  e['currency'] == offerCurrency &&
+                  (e['quoteCurrency'] as String?) == offerQuote),
     );
     final olderRequests = <String>{};
     ({String lineId, int part})? latest;

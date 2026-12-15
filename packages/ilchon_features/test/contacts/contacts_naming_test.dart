@@ -101,6 +101,9 @@ final class _FakeCore implements IlchonCore, ContactRenaming, ContactDeleting {
   ViewStream<Map<PeerId, bool>> get audience => audienceStream;
 
   @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => audienceStream;
+
+  @override
   ViewStream<MyOfferView?> get myOffer => myOfferStream;
 
   @override

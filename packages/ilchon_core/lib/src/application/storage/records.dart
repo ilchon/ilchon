@@ -208,6 +208,7 @@ const _offerNotice = _Obj([
   _Field('n', _num),
   _Field('side', _text),
   _Field('currency', _text),
+  _Field('quoteCurrency', _text, optional: true),
   _Field('amountMinor', _num),
   _Field('feePct', _num),
   _Field('methods', _List(_text)),
@@ -232,6 +233,7 @@ Object? _chatKind(Map<Object?, Object?> value) {
 const _doneFields = [
   _Field('amountMinor', _num),
   _Field('currency', _text),
+  _Field('quoteCurrency', _text, optional: true),
   _Field('status', _text, optional: true),
   _Field('offerId', _text),
 ];
@@ -315,6 +317,7 @@ final Map<StoredKey, _Shape> _shapes = {
     _Field('id', _text),
     _Field('side', _text),
     _Field('currency', _text),
+    _Field('quoteCurrency', _text, optional: true),
     _Field('amountMinor', _num),
     _Field('premium', _num),
     _Field('methods', _List(_text)),

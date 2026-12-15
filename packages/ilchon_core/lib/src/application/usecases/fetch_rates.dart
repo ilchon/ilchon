@@ -93,14 +93,18 @@ final class FetchRatesUseCase<S, R> {
   }
 
   Future<String?> _fetch(RateHttpSpec spec) async {
-    final result = await _http.get(
-      spec.url,
-      timeout: spec.timeout,
-      maxBytes: spec.maxBytes,
-      omitCredentials: spec.omitCredentials,
-      refuseRedirect: spec.refuseRedirect,
-    );
-    return _successText(result);
+    try {
+      final result = await _http.get(
+        spec.url,
+        timeout: spec.timeout,
+        maxBytes: spec.maxBytes,
+        omitCredentials: spec.omitCredentials,
+        refuseRedirect: spec.refuseRedirect,
+      );
+      return _successText(result);
+    } catch (_) {
+      return null;
+    }
   }
 }
 

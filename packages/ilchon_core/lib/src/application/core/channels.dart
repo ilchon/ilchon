@@ -524,8 +524,6 @@ final class CoreChannels {
     next.remove('rel:t:$peer');
     next['rel:c:$peer'] = {'id': peer, 'pubkey': peer, 'name': '', 'createdAt': s.now, 'via': 'camera'};
     next['ch:$peer'] = {'room': room, 'roomAt': s.now, 'roomSentAtS': s.now ~/ 1000};
-    // An offer posted before this contact was added needs explicit inclusion.
-    if (next['of:mine'] != null) next['of:ex:$peer'] = true;
   }
 
   /// Runs proof responses only after the received proof has been committed.

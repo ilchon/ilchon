@@ -96,6 +96,9 @@ final class _FakeCore implements IlchonCore {
   ViewStream<Map<PeerId, bool>> get audience => audienceMap;
 
   @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => audienceMap;
+
+  @override
   ViewStream<OfferSendState> get offerSendState => sendState;
 
   @override

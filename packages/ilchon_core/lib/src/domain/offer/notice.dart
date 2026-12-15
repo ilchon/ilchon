@@ -17,6 +17,7 @@ final class OfferNotice {
     required this.feePct,
     required this.methods,
     required this.createdAt,
+    this.unit = OfferUnit.fiat,
   });
 
   /// Which offer this is.
@@ -28,10 +29,10 @@ final class OfferNotice {
   /// Whether the sender buys or sells.
   final Side side;
 
-  /// The fiat currency of [amount]: KRW or USD.
+  /// The fiat currency of [amount], or the quote currency when [unit] is [OfferUnit.sats].
   final Currency currency;
 
-  /// The amount in minor units of [currency].
+  /// The amount in minor units of [currency], or in satoshis when [unit] is [OfferUnit.sats].
   final Money amount;
 
   /// The premium over the market price in percent, -50 to 50.
@@ -43,14 +44,17 @@ final class OfferNotice {
   /// When the offer was made, as the sender says. 0 when the sender gave no usable time.
   final Instant createdAt;
 
+  /// Whether [amount] is denominated in fiat minor units or in satoshis.
+  final OfferUnit unit;
+
   /// The methods both this offer and [other] hold, in the order [PayMethod] declares. Empty when they share
   /// none.
   List<PayMethod> commonMethodsWith(OfferNotice other) => commonMethods(methods, other.methods);
 
-  /// Whether [other] is on the opposite side, in the same currency, with a method in common: an offer the
-  /// two could trade on.
+  /// Whether [other] is on the opposite side, in the same unit and currency, with a method in common: an
+  /// offer the two could trade on.
   bool matchesCounterparty(OfferNotice other) =>
-      side != other.side && currency == other.currency && commonMethodsWith(other).isNotEmpty;
+      side != other.side && unit == other.unit && currency == other.currency && commonMethodsWith(other).isNotEmpty;
 
   @override
   bool operator ==(Object other) =>
@@ -62,11 +66,21 @@ final class OfferNotice {
       other.amount == amount &&
       other.feePct == feePct &&
       _sameMethods(other.methods, methods) &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.unit == unit;
 
   @override
-  int get hashCode =>
-      Object.hash(id, n, side, currency, amount, _feeHash(feePct), Object.hashAllUnordered(methods), createdAt.epochMs);
+  int get hashCode => Object.hash(
+    id,
+    n,
+    side,
+    currency,
+    amount,
+    _feeHash(feePct),
+    Object.hashAllUnordered(methods),
+    createdAt.epochMs,
+    unit,
+  );
 }
 
 /// Whether [a] and [b] hold the same methods, whatever their order.
@@ -145,9 +159,18 @@ OfferPosted? _parseOffer(Map<String, Object?> message) {
     'sell' => Side.sell,
     _ => null,
   };
-  final currency = switch (_stringOrNull(message['currency'])) {
-    'KRW' => Currency.krw,
-    'USD' => Currency.usd,
+  final (OfferUnit unit, Currency currency)? unitAndCurrency = switch (_stringOrNull(message['currency'])) {
+    'KRW' => (OfferUnit.fiat, Currency.krw),
+    'USD' => (OfferUnit.fiat, Currency.usd),
+    'SATS' => switch (_stringOrNull(message['quoteCurrency'])) {
+      null when !message.containsKey('quoteCurrency') || message['quoteCurrency'] == null => (
+        OfferUnit.sats,
+        Currency.krw,
+      ),
+      'KRW' => (OfferUnit.sats, Currency.krw),
+      'USD' => (OfferUnit.sats, Currency.usd),
+      _ => null,
+    },
     _ => null,
   };
   final rawAmount = _parseSafeInt(message['amountMinor'], min: 1, max: maxMinor);
@@ -158,7 +181,7 @@ OfferPosted? _parseOffer(Map<String, Object?> message) {
   if (id == null ||
       n == null ||
       side == null ||
-      currency == null ||
+      unitAndCurrency == null ||
       amount == null ||
       feePct == null ||
       methods == null ||
@@ -170,11 +193,12 @@ OfferPosted? _parseOffer(Map<String, Object?> message) {
       id: id,
       n: n,
       side: side,
-      currency: currency,
+      currency: unitAndCurrency.$2,
       amount: amount,
       feePct: feePct,
       methods: methods,
       createdAt: createdAt,
+      unit: unitAndCurrency.$1,
     ),
   );
 }

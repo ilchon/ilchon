@@ -66,6 +66,43 @@ final class RateQuote {
   int get hashCode => Object.hash(price, recordedAt);
 }
 
+/// How usable a cached exchange rate for a currency is at a given instant.
+enum RateFreshness {
+  /// A rate refresh is in progress before a price is available.
+  loading,
+
+  /// A price arrived within [maxPriceAgeMs].
+  fresh,
+
+  /// A price arrived, but more than [maxPriceAgeMs] ago.
+  stale,
+
+  /// No usable price has been recorded for the currency.
+  unavailable,
+}
+
+/// A currency's rate state at an instant, distinguishing missing prices from stale ones.
+final class RateSnapshot {
+  /// Creates a snapshot with [freshness], and optional [price] and [updatedAt].
+  const RateSnapshot({required this.freshness, this.price, this.updatedAt});
+
+  /// Freshness state of this quote.
+  final RateFreshness freshness;
+
+  /// Last recorded price of one bitcoin, even when [freshness] is [RateFreshness.stale].
+  final double? price;
+
+  /// When [price] was recorded, null when [freshness] is [RateFreshness.unavailable].
+  final Instant? updatedAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RateSnapshot && other.freshness == freshness && other.price == price && other.updatedAt == updatedAt;
+
+  @override
+  int get hashCode => Object.hash(freshness, price, updatedAt);
+}
+
 /// The last price of each currency and when the next refresh may start.
 final class RateBook {
   /// No price yet and no refresh made. [feeds] are every feed, in the order they are tried; the list is kept
@@ -130,6 +167,16 @@ final class RateBook {
     for (final entry in _prices.entries)
       if (entry.value.isFreshAt(now)) entry.key: entry.value.price,
   };
+
+  /// The [RateSnapshot] for [currency] at [now], keeping stale prices distinct from unavailable ones.
+  RateSnapshot snapshotAt(Currency currency, Instant now) {
+    final quote = _prices[currency];
+    if (quote == null) return const RateSnapshot(freshness: RateFreshness.unavailable);
+    if (quote.isFreshAt(now)) {
+      return RateSnapshot(freshness: RateFreshness.fresh, price: quote.price, updatedAt: quote.recordedAt);
+    }
+    return RateSnapshot(freshness: RateFreshness.stale, price: quote.price, updatedAt: quote.recordedAt);
+  }
 
   /// The feed tried after [feed] for the same currency, when one is left.
   RateFeed? _nextFeed(RateFeed feed) {

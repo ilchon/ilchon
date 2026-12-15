@@ -126,6 +126,22 @@ bool asksOver(int amountSats, Money bound, Currency currency, double? rate, doub
   return left > right;
 }
 
+/// Whether [amountSats] asks for more than [bound] is worth at [rate] plus [premiumPct], using exact
+/// [BigInt] comparison so invoices above 2^53 - 1 sats are flagged instead of overflowing JS safe integers.
+bool asksOverBigInt(BigInt amountSats, Money bound, Currency currency, double? rate, double premiumPct) {
+  if (rate == null || _priceOf(rate, premiumPct) == null) return false;
+  if (amountSats < BigInt.zero) return false;
+  if (amountSats > BigInt.from(9007199254740991)) return true;
+  return asksOver(amountSats.toInt(), bound, currency, rate, premiumPct);
+}
+
+/// Whether [amountSats] asks for more than [boundSats] satoshis by more than the sats invoice tolerance
+/// (0.5%, 50 basis points), evaluated in exact [BigInt] without needing an exchange rate.
+bool asksOverSats(BigInt amountSats, Money boundSats) {
+  if (amountSats <= BigInt.zero || boundSats.minor <= 0) return false;
+  return amountSats * BigInt.from(10000) > BigInt.from(boundSats.minor) * BigInt.from(10050);
+}
+
 /// The amount field text read exactly into [Money]: commas ignored, at most two decimals for cents, none
 /// for whole units. Null for anything else and for amounts outside 1 to [maxMinor] (`''`, `.`, `0`,
 /// `1.234` in dollars, `1.5` in won).

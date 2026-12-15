@@ -142,6 +142,9 @@ final class _UxFakeCore implements IlchonCore, ContactBackupControl {
   ViewStream<Map<PeerId, bool>> get audience => audienceStream;
 
   @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => audienceStream;
+
+  @override
   ViewStream<OfferSendState> get offerSendState => offerSendStream;
 
   @override

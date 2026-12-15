@@ -68,6 +68,9 @@ final class _FakeCore implements IlchonCore {
   ViewStream<MeView?> get me => meStream;
 
   @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => _Stream<Map<PeerId, bool>>(const {});
+
+  @override
   Future<Result<void, IlchonFailure>> openSecretView({required String pin}) async {
     final failure = openFailure;
     if (failure != null) return Err(failure);

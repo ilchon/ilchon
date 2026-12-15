@@ -40,7 +40,7 @@ final class CoreOffers {
   /// Checks the release offer ranges without changing state.
   bool valid(OfferInput input) =>
       input.amount.minor > 0 &&
-      input.currency != Currency.jpy &&
+      (input.unit == OfferUnit.sats || input.currency != Currency.jpy) &&
       input.feePct.isFinite &&
       input.feePct >= -50 &&
       input.feePct <= 50 &&
@@ -61,7 +61,13 @@ final class CoreOffers {
   /// Stages an edit or replacement, retaining explicit recipient exclusions.
   void post(Map<String, Object?> next, OfferInput input) {
     final old = next['of:mine'] as Record?;
-    final same = old != null && old['side'] == input.side.name && old['currency'] == input.currency.code;
+    final storedCurrency = storedCurrencyCode(input.unit, input.currency);
+    final storedQuote = storedQuoteCurrencyCode(input.unit, input.currency);
+    final same =
+        old != null &&
+        old['side'] == input.side.name &&
+        old['currency'] == storedCurrency &&
+        (old['quoteCurrency'] as String?) == storedQuote;
     final methods = [
       for (final m in PayMethod.values)
         if (input.methods.contains(m)) m.name,
@@ -77,7 +83,8 @@ final class CoreOffers {
     next['of:mine'] = {
       'id': id,
       'side': input.side.name,
-      'currency': input.currency.code,
+      'currency': storedCurrency,
+      'quoteCurrency': ?storedQuote,
       'amountMinor': input.amount.minor,
       'premium': input.feePct,
       'methods': methods,
@@ -85,12 +92,14 @@ final class CoreOffers {
       'version': same ? (old['version']! as num).toInt() + 1 : 1,
       'postedAt': s.now,
     };
-    for (final peer in s.peers) {
-      if (!next.containsKey('of:ex:$peer')) {
-        final key = 'of:aud:$id:$peer';
-        final aud = next[key] as Record? ?? <String, Object?>{};
-        aud['state'] = 'active';
-        next[key] = aud;
+    if (!same) {
+      for (final peer in s.peers) {
+        if (!next.containsKey('of:ex:$peer')) {
+          final key = 'of:aud:$id:$peer';
+          final aud = next[key] as Record? ?? <String, Object?>{};
+          aud['state'] = 'active';
+          next[key] = aud;
+        }
       }
     }
   }
@@ -200,16 +209,18 @@ final class CoreOffers {
       final current = mine;
       final WireMessage message;
       if (item.kind == 'offer') {
+        final parsed = parseStoredUnitCurrency(current!['currency'], current['quoteCurrency'])!;
         message = OfferMsg(
           WireOfferNotice(
             id: item.id,
             n: n,
-            side: Side.values.byName(current!['side']! as String),
-            currency: Currency.values.firstWhere((c) => c.code == current['currency']),
+            side: Side.values.byName(current['side']! as String),
+            currency: parsed.currency,
             amountMinor: current['amountMinor']! as num,
             feePct: current['premium']! as num,
             methods: (current['methods']! as List<Object?>).map((m) => PayMethod.values.byName(m! as String)).toSet(),
             createdAt: current['createdAt']! as num,
+            unit: parsed.unit,
           ),
         );
       } else {
@@ -343,12 +354,14 @@ final class CoreOffers {
 /// Builds a decoded-notice input for the domain validator.
 String encodeMessage(WireMessage msg) {
   if (msg case OfferMsg(:final notice)) {
+    final quote = storedQuoteCurrencyCode(notice.unit, notice.currency);
     return jsonEncode({
       't': 'offer',
       'id': notice.id,
       'n': notice.n,
       'side': notice.side.name,
-      'currency': notice.currency.code,
+      'currency': storedCurrencyCode(notice.unit, notice.currency),
+      'quoteCurrency': ?quote,
       'amountMinor': notice.amountMinor,
       'feePct': notice.feePct,
       'methods': [
@@ -363,28 +376,36 @@ String encodeMessage(WireMessage msg) {
 }
 
 /// The frozen storage representation of a checked offer notice.
-Record noticeRecord(OfferNotice n) => {
-  'id': n.id,
-  'n': n.n,
-  'side': n.side.name,
-  'currency': n.currency.code,
-  'amountMinor': n.amount.minor,
-  'feePct': n.feePct,
-  'methods': [
-    for (final m in PayMethod.values)
-      if (n.methods.contains(m)) m.name,
-  ],
-  'createdAt': n.createdAt.epochMs,
-};
+Record noticeRecord(OfferNotice n) {
+  final quote = storedQuoteCurrencyCode(n.unit, n.currency);
+  return {
+    'id': n.id,
+    'n': n.n,
+    'side': n.side.name,
+    'currency': storedCurrencyCode(n.unit, n.currency),
+    'quoteCurrency': ?quote,
+    'amountMinor': n.amount.minor,
+    'feePct': n.feePct,
+    'methods': [
+      for (final m in PayMethod.values)
+        if (n.methods.contains(m)) m.name,
+    ],
+    'createdAt': n.createdAt.epochMs,
+  };
+}
 
 /// Projects a frozen checked notice record into an immutable value.
-OfferNotice noticeFrom(Record r) => OfferNotice(
-  id: r['id']! as String,
-  n: (r['n']! as num).toInt(),
-  side: Side.values.byName(r['side']! as String),
-  currency: Currency.values.firstWhere((c) => c.code == r['currency']),
-  amount: Money.fromMinor((r['amountMinor']! as num).toInt())!,
-  feePct: (r['feePct']! as num).toDouble(),
-  methods: Set.unmodifiable((r['methods']! as List<Object?>).map((m) => PayMethod.values.byName(m! as String))),
-  createdAt: instant(r['createdAt']),
-);
+OfferNotice noticeFrom(Record r) {
+  final parsed = parseStoredUnitCurrency(r['currency'], r['quoteCurrency'])!;
+  return OfferNotice(
+    id: r['id']! as String,
+    n: (r['n']! as num).toInt(),
+    side: Side.values.byName(r['side']! as String),
+    currency: parsed.currency,
+    amount: Money.fromMinor((r['amountMinor']! as num).toInt())!,
+    feePct: (r['feePct']! as num).toDouble(),
+    methods: Set.unmodifiable((r['methods']! as List<Object?>).map((m) => PayMethod.values.byName(m! as String))),
+    createdAt: instant(r['createdAt']),
+    unit: parsed.unit,
+  );
+}
