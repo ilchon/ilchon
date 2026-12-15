@@ -300,7 +300,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.boardWithdraw)));
     await tester.pumpAndSettle();
     expect(core.withdrawCalls, 1);
-    expect(find.text(_l10n.boardWithdrawFailed), findsOneWidget);
+    expect(find.text(keepKoreanWords(_l10n.boardWithdrawFailed)), findsOneWidget);
     expect(dialogEvents, isEmpty);
 
     core.withdrawResult = const Ok(null);
@@ -555,6 +555,8 @@ void main() {
     await tester.tap(find.text('Alice'));
     await tester.pumpAndSettle();
     expect(core.included, [_alice]);
+    core.audienceMap.set({_alice: true, _bob: false});
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bob'));
     await tester.pumpAndSettle();
     expect(core.included, [_alice, _bob]);

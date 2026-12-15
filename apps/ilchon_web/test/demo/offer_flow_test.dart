@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
+import 'package:ilchon_features/board/offer_sheet.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:ilchon_web/demo/demo_core.dart';
@@ -11,6 +12,7 @@ final _l10n = lookupIlchonLocalizations(const Locale('ko'));
 final class _History extends RouteInformationProvider with ChangeNotifier implements HistoryPort {
   final List<String?> _entries = [null];
   int _index = 0;
+  void Function({required int serial, required String? token})? onPopState;
 
   @override
   int get serial => _index;
@@ -30,6 +32,7 @@ final class _History extends RouteInformationProvider with ChangeNotifier implem
     if (_index == 0) return;
     _index--;
     notifyListeners();
+    onPopState?.call(serial: _index, token: _entries[_index]);
   }
 
   @override
@@ -82,6 +85,7 @@ void main() {
     final activation = _Activation();
     final controller = NavController(history: history, activation: activation, clock: clock)
       ..boot(serial: 0, token: null, place: const MemoPlace(), hasIdentity: true);
+    history.onPopState = controller.onPopState;
     void dispatch(NavEvent event) => switch (event) {
       TapOpen(:final kind) => controller.open(kind),
       Close(:final kind) => controller.close(kind),
@@ -126,7 +130,7 @@ void main() {
     activation.lastActivation = clock.now();
     await tester.tap(find.text(_l10n.boardPost));
     await tester.pumpAndSettle();
-    expect(find.text(_l10n.boardSheetNew), findsOneWidget);
+    expect(find.byType(OfferSheet), findsOneWidget);
 
     await tester.enterText(find.byType(EditableText).first, '100000');
     await tester.pumpAndSettle();

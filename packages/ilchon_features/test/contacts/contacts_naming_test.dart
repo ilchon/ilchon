@@ -400,7 +400,7 @@ void main() {
         expect(find.text(_l10n.contactsDeleteSuccess), findsOneWidget);
         expect(dialogEvents, [const Close(LayerKind.deleteContactDialog)]);
       } else {
-        expect(find.text(_l10n.contactsDeleteFailed), findsOneWidget);
+        expect(find.text(keepKoreanWords(_l10n.contactsDeleteFailed)), findsOneWidget);
         expect(find.byType(DeleteContactDialog), findsOneWidget);
         expect(dialogEvents, isEmpty);
       }

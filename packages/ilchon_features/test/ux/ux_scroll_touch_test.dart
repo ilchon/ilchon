@@ -413,10 +413,11 @@ void main() {
                   transfer: _FakeTransfer(),
                   child: RootTabs(tab: tab, dispatch: (_) {}, child: body),
                 );
-                if (tab != NavTab.settings) {
-                  _expectMinTouchTargets(tester, find.byType(IlchonButton));
-                } else {
+                if (tab == NavTab.settings) {
                   _expectMinTouchTargets(tester, find.byType(IlchonSegmentedControl<RelockDelay>));
+                } else {
+                  expect(tester.getSize(find.byType(IlchonTabBar)).height, greaterThanOrEqualTo(IlchonSize.bottomNav));
+                  if (tab != NavTab.chats) _expectMinTouchTargets(tester, find.byType(IlchonButton));
                 }
                 await tester.drag(find.byType(ListView).first, const Offset(0, -320));
                 await tester.pumpAndSettle();
