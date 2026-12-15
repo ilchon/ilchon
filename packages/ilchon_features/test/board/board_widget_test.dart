@@ -312,7 +312,6 @@ void main() {
   });
 
   testWidgets('the home hub selects contacts and chats and opens settings', (tester) async {
-    final handle = tester.ensureSemantics();
     final events = <NavEvent>[];
     await _host(tester, _FakeCore(), RootTabs(tab: NavTab.board, dispatch: events.add, child: const SizedBox.expand()));
     await tester.tap(find.text(_l10n.homeTabContacts));
@@ -321,11 +320,9 @@ void main() {
     expect(events.last, isA<TabSelect>().having((e) => e.tab, 'tab', NavTab.chats));
     await tester.tap(find.bySemanticsLabel(_l10n.homeActionSettings));
     expect(events.last, isA<TapOpen>().having((e) => e.kind, 'kind', LayerKind.settings));
-    handle.dispose();
   });
 
   testWidgets('the home hub names its actions and 3 bottom tabs', (tester) async {
-    final handle = tester.ensureSemantics();
     await _host(tester, _FakeCore(), RootTabs(tab: NavTab.board, dispatch: (_) {}, child: const SizedBox.expand()));
     expect(_l10n.homeActionConnect, '일촌 추가');
     expect(find.bySemanticsLabel(_l10n.homeActionConnect), findsWidgets);
@@ -333,7 +330,6 @@ void main() {
     expect(find.text(_l10n.homeTabContacts), findsOneWidget);
     expect(find.text(_l10n.homeTabOffers), findsOneWidget);
     expect(find.text(_l10n.homeTabChats), findsOneWidget);
-    handle.dispose();
   });
 
   testWidgets('home header hides relay indicator when connected and shows connecting badge at zero', (tester) async {

@@ -170,7 +170,6 @@ void main() {
     testWidgets('CoconutShrinkAnimationButton handles taps, childBuilder, longPress and inactive state', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {
         var taps = 0;
         var longPresses = 0;
@@ -215,11 +214,9 @@ void main() {
         await tester.tap(find.text('꺼짐'), warnIfMissed: false);
         expect(taps, 1);
       }
-      handle.dispose();
     });
 
     testWidgets('CoconutUnderlinedButton triggers onTap and blocks inactive taps', (tester) async {
-      final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {
         var taps = 0;
         await tester.pumpWidget(
@@ -245,7 +242,6 @@ void main() {
         await tester.tap(find.text('자세히 보기'), warnIfMissed: false);
         expect(taps, 1);
       }
-      handle.dispose();
     });
 
     testWidgets('CoconutCopyTextContainer copies via onCopy or Clipboard with toast', (tester) async {
@@ -287,7 +283,6 @@ void main() {
     testWidgets('CoconutCopyTextContainer keeps its button semantics separate from enclosing group containers', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
       try {
         const groupKey = ValueKey('card-group');
         await tester.pumpWidget(
@@ -316,9 +311,7 @@ void main() {
         expect(copyNode.flagsCollection.isButton, isTrue);
         final revealNode = tester.getSemantics(find.bySemanticsLabel('공개키 보기'));
         expect(revealNode.flagsCollection.isButton, isTrue);
-      } finally {
-        handle.dispose();
-      }
+      } finally {}
     });
   });
 
@@ -536,7 +529,6 @@ void main() {
     });
 
     testWidgets('DialogPage exposes SemanticsRole.dialog for accessibility and web dialog queries', (tester) async {
-      final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
           theme: IlchonTheme.themeData(),
@@ -555,7 +547,6 @@ void main() {
       );
       expect(dialogSemantics, findsOneWidget);
       expect(tester.getSemantics(dialogSemantics).role, SemanticsRole.dialog);
-      handle.dispose();
     });
 
     testWidgets('CoconutFadeInAnimation keeps focus and avoids duplicate completion on reduced motion toggle', (
@@ -666,8 +657,6 @@ void main() {
     testWidgets(
       'CoconutTransitionAnimation exposes entrance semantics at frame 0 while hiding completed fade-out semantics',
       (tester) async {
-        final handle = tester.ensureSemantics();
-
         await tester.pumpWidget(_themed(const CoconutSlideUpAnimation(child: Text('일촌 추가'))));
         expect(find.semantics.byLabel('일촌 추가'), findsOneWidget);
 
@@ -675,7 +664,6 @@ void main() {
         await tester.pumpWidget(_themed(const CoconutFadeOutAnimation(child: Text('사라짐'))));
         await tester.pumpAndSettle();
         expect(find.semantics.byLabel('사라짐'), findsNothing);
-        handle.dispose();
       },
     );
 

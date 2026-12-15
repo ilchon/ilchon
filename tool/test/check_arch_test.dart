@@ -264,4 +264,42 @@ void run(flutter.BuildContext context, flutter.Widget child) {
       expect((await violationsAfter({})).where((v) => v.rule == 'internal-id'), isEmpty);
     });
   });
+
+  group('semantics handle', () {
+    const probe = 'packages/ilchon_design/test/probe_test.dart';
+
+    test('rejects a hand-taken handle with a tear-down, the past mistake', () async {
+      final violations = await violationsAfter({
+        probe: '''
+void main() {
+  testWidgets('x', (tester) async {
+    final handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
+  });
+}
+''',
+      });
+      final hits = violations.where((v) => v.rule == 'semantics-handle');
+      expect({for (final v in hits) v.path}, {probe});
+      expect(hits.map((v) => v.line), [3]);
+      expect(hits.single.message, contains('delete the handle'));
+    });
+
+    test('allows a test body without one', () async {
+      final violations = await violationsAfter({
+        probe: '''
+void main() {
+  testWidgets('x', (tester) async {
+    tester.getSemantics(find.text('a'));
+  });
+}
+''',
+      });
+      expect(violations.where((v) => v.rule == 'semantics-handle'), isEmpty);
+    });
+
+    test('the repository itself has none', () async {
+      expect((await violationsAfter({})).where((v) => v.rule == 'semantics-handle'), isEmpty);
+    });
+  });
 }

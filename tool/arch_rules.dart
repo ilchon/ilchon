@@ -231,6 +231,10 @@ const Set<String> forbiddenRealTimeIdentifiers = {
 /// `WidgetTester.runAsync`, matched by name: `flutter_test` does not resolve in a pure package.
 const String realTimeRunAsync = 'WidgetTester.runAsync';
 
+/// `testWidgets` already enables semantics (`semanticsEnabled: true`) and disposes the handle after the body, so a
+/// handle taken by hand is redundant and its disposal can only be got wrong (tear-downs run after the check).
+const String semanticsHandleCall = 'ensureSemantics';
+
 /// Where tests live, relative to the workspace root, as `<parent>/*/test` or `tool/test`.
 const Set<String> realTimeParents = {'packages', 'apps'};
 

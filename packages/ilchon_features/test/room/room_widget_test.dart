@@ -634,7 +634,6 @@ void main() {
   });
 
   testWidgets('PaymentCard keeps container group semantics separate from nested copy container button', (tester) async {
-    final handle = tester.ensureSemantics();
     const link = 'bitcoin:$_address?amount=0.001';
     final core = _FakeCore(
       [_chat('1', link)],
@@ -648,7 +647,6 @@ void main() {
     expect(cardSemantics.label, startsWith(_l10n.roomOnchainLabel));
     final copySemantics = tester.getSemantics(find.bySemanticsLabel(_l10n.roomCopyAddressOnly));
     expect(copySemantics.flagsCollection.isButton, isTrue);
-    handle.dispose();
   });
 
   testWidgets('only the active received card can open a wallet and uses the selected offer for its warning', (

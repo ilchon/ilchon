@@ -267,6 +267,31 @@ Iterable<Violation> _checkInternalIds(String file, String at) sync* {
   }
 }
 
+class _SemanticsHandleVisitor extends RecursiveAstVisitor<void> {
+  final hits = <MethodInvocation>[];
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    if (node.target != null && node.methodName.name == semanticsHandleCall) hits.add(node);
+    super.visitMethodInvocation(node);
+  }
+}
+
+/// A test takes no semantics handle: `testWidgets` already enables semantics and disposes it after the body.
+Iterable<Violation> _checkSemanticsHandles(String file, String at) sync* {
+  final unit = parseString(content: File(file).readAsStringSync(), path: file, throwIfDiagnostics: false).unit;
+  final visitor = _SemanticsHandleVisitor();
+  unit.accept(visitor);
+  for (final node in visitor.hits) {
+    yield Violation(
+      at,
+      unit.lineInfo.getLocation(node.offset).lineNumber,
+      'semantics-handle',
+      'testWidgets already enables semantics (semanticsEnabled: true); delete the handle',
+    );
+  }
+}
+
 final _internalIdFileName = RegExp(internalIdInFileName);
 
 /// A file name is read in every test report and stack trace, so it names the behaviour, not a decision number.
@@ -394,6 +419,7 @@ Iterable<Violation> _checkFiles(Workspace ws, WorkspaceMember member) sync* {
     if (!member.isRoot) yield* _checkBannedNames(file, at);
     if (!file.endsWith('.g.dart')) yield* _checkInternalIds(file, at);
     yield* _checkInternalIdInFileName(at);
+    if (p.isWithin(p.join(_scannedFolder(member), 'test'), file)) yield* _checkSemanticsHandles(file, at);
     if (inLib &&
         designTokenPackages.contains(member.name) &&
         p.basename(file) != generatedDesignTokens &&

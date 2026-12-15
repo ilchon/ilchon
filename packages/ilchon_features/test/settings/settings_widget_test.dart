@@ -320,7 +320,6 @@ void main() {
   });
 
   testWidgets('key group semantics stay a non-button group separate from copy and reveal buttons', (tester) async {
-    final handle = tester.ensureSemantics();
     try {
       const npub = 'npub1abcdefghijklmnopqrstuvwxyz0123456789';
       final core = _FakeCore()..meStream.set(const MeView(pubkey: PeerId('aa'), npub: npub));
@@ -335,9 +334,7 @@ void main() {
       expect(groupSemantics.label, contains(_l10n.settingsRelayStatusConnected));
       expect(groupSemantics.label, isNot(contains(_l10n.settingsRevealKey)));
       expect(tester.getSemantics(find.bySemanticsLabel(_l10n.settingsRevealKey)).flagsCollection.isButton, isTrue);
-    } finally {
-      handle.dispose();
-    }
+    } finally {}
   });
 
   testWidgets('a build without a version shows only the app name', (tester) async {

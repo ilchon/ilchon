@@ -134,7 +134,6 @@ void main() {
   }
 
   testWidgets('NAVW-01 every non-root layer except setupStart has exactly one nav-close', (tester) async {
-    final semantics = tester.ensureSemantics();
     for (final spec in routeTable) {
       final harness = NavHarness(identity: !_isSetup(spec.kind));
       await tester.pumpWidget(harness.app);
@@ -152,7 +151,6 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox.shrink());
     }
-    semantics.dispose();
   });
 
   Future<NavHarness> openSheet(WidgetTester tester) async {
@@ -173,8 +171,6 @@ void main() {
   }
 
   testWidgets('NAVW-02 barrier tap, drag, Escape and the close button each end in one history back', (tester) async {
-    final semantics = tester.ensureSemantics();
-
     var harness = await openSheet(tester);
     await tester.tapAt(const Offset(10, 10));
     await expectClosedByBackOnce(tester, harness);
@@ -190,14 +186,11 @@ void main() {
     harness = await openSheet(tester);
     await tester.tap(find.bySemanticsIdentifier('nav-close'));
     await expectClosedByBackOnce(tester, harness);
-
-    semantics.dispose();
   });
 
   testWidgets('NAVW-03 closing the sending sheet does not cancel the send', (tester) async {
     final job = FakeSendJob();
     final harness = NavHarness(job: job);
-    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(harness.app);
     await tester.pumpAndSettle();
 
@@ -215,6 +208,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(job.cancelCalls, 0);
     expect(find.text('card-done'), findsOneWidget);
-    semantics.dispose();
   });
 }
