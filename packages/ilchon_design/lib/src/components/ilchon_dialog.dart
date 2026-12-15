@@ -1,5 +1,6 @@
 library;
 
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:material_ui/material_ui.dart';
 
 import '../coconut/coconut_popup.dart';
@@ -80,11 +81,16 @@ final class IlchonConfirmOverlay extends StatelessWidget {
             padding: const EdgeInsets.all(IlchonSpace.space20),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: IlchonSize.dialog),
-              child: Material(
-                color: colors.sheet,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(IlchonRadius.dialog)),
-                clipBehavior: Clip.antiAlias,
-                child: dialog,
+              child: Semantics(
+                role: SemanticsRole.dialog,
+                scopesRoute: true,
+                explicitChildNodes: true,
+                child: Material(
+                  color: colors.sheet,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(IlchonRadius.dialog)),
+                  clipBehavior: Clip.antiAlias,
+                  child: dialog,
+                ),
               ),
             ),
           ),

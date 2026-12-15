@@ -247,7 +247,8 @@ final class _DeployShellState extends State<_DeployShell> {
   Cancelable? _refreshTimer;
   var _book = RealCore.initialRates;
   final _rates = ValueNotifier<ReferenceRates>(const ReferenceRates.none());
-  bool _loadingRates = false;
+  int _inFlightRates = 0;
+  bool get _loadingRates => _inFlightRates > 0;
   bool _failed = false;
 
   @override
@@ -268,40 +269,43 @@ final class _DeployShellState extends State<_DeployShell> {
   }
 
   void _refresh(HttpPort http) {
+    _refreshTimer?.cancel();
     final now = widget.clock.now();
     final (book, requests) = _book.refresh(now);
     _book = book;
     if (requests.isNotEmpty) {
-      _loadingRates = true;
-    }
-    _publish(now);
-    unawaited(
-      Future.wait(
-        requests.map((first) async {
-          var request = first;
-          while (true) {
-            final body = await _tickerBody(
-              http,
-              request.url,
-              const Duration(seconds: 6),
-              request.omitCredentials,
-              request.refuseRedirect,
-            );
-            if (!mounted || _failed) return;
-            final now = widget.clock.now();
-            final (answered, retry) = _book.answered(request, body, now);
-            _book = answered;
-            _publish(now);
-            if (body != null) _scheduleExpiryCheck();
-            if (retry == null) return;
-            request = retry;
-          }
+      _inFlightRates++;
+      _publish(now);
+      unawaited(
+        Future.wait(
+          requests.map((first) async {
+            var request = first;
+            while (true) {
+              final body = await _tickerBody(
+                http,
+                request.url,
+                const Duration(seconds: 6),
+                request.omitCredentials,
+                request.refuseRedirect,
+              );
+              if (!mounted || _failed) return;
+              final now = widget.clock.now();
+              final (answered, retry) = _book.answered(request, body, now);
+              _book = answered;
+              _publish(now);
+              if (body != null) _scheduleExpiryCheck();
+              if (retry == null) return;
+              request = retry;
+            }
+          }),
+        ).whenComplete(() {
+          if (_inFlightRates > 0) _inFlightRates--;
+          if (mounted && !_failed) _publish(widget.clock.now());
         }),
-      ).whenComplete(() {
-        _loadingRates = false;
-        if (mounted && !_failed) _publish(widget.clock.now());
-      }),
-    );
+      );
+    } else {
+      _publish(now);
+    }
     _refreshTimer = widget.clock.after(_refreshInterval, () => _refresh(http));
   }
 

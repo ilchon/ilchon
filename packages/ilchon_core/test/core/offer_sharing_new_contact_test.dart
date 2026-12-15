@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 import 'real_core_test.dart' show Rig, pin, wordsA, wordsB, wordsC;
 
-/// Decision 299: who receives a NEW offer is decided by `defaultAudience` (a contact is on unless excluded),
+/// Who receives a NEW offer is decided by `defaultAudience` (a contact is on unless excluded),
 /// while `audience` is the live sharing state of the offer that is on show right now.
 OfferInput _offer(
   int amount, {

@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_design/ilchon_design.dart';
@@ -532,6 +533,29 @@ void main() {
       await tester.pumpWidget(nav(disableAnimations: true));
       await tester.pump();
       expect(find.text('팝업 본문'), findsOneWidget);
+    });
+
+    testWidgets('DialogPage exposes SemanticsRole.dialog for accessibility and web dialog queries', (tester) async {
+      final handle = tester.ensureSemantics();
+      addTearDown(handle.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: IlchonTheme.themeData(),
+          home: Navigator(
+            onDidRemovePage: (_) {},
+            pages: [
+              ScreenPage<void>(key: const ValueKey('home'), closeLabel: '닫기', child: const SizedBox.shrink()),
+              DialogPage<void>(key: const ValueKey('dialog'), closeLabel: '닫기', child: const Text('매물을 내릴까요?')),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final dialogSemantics = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.role == SemanticsRole.dialog,
+      );
+      expect(dialogSemantics, findsOneWidget);
+      expect(tester.getSemantics(dialogSemantics).role, SemanticsRole.dialog);
     });
 
     testWidgets('CoconutFadeInAnimation keeps focus and avoids duplicate completion on reduced motion toggle', (

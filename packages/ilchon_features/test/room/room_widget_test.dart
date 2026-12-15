@@ -1188,4 +1188,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(doneCore.done, [40000]);
   });
+
+  testWidgets('receive sheet warns when showing stale reference rate on sats offer', (tester) async {
+    final satsOffer = _offer(minor: 100000, unit: OfferUnit.sats);
+    await _host(
+      tester,
+      _FakeCore([], theirOffer: satsOffer),
+      ReceiveSheet(dispatch: (_) {}),
+      rates: const ReferenceRates(
+        {Currency.krw: 100000000},
+        snapshots: {
+          Currency.krw: RateSnapshot(price: 100000000, freshness: RateFreshness.stale, updatedAt: Instant(1000)),
+        },
+      ),
+    );
+    await tester.enterText(_field(0), '80000');
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.boardRefKrw(formatMoney(80000, Currency.krw))), findsOneWidget);
+    expect(find.text(_l10n.boardRefStale), findsOneWidget);
+  });
 }

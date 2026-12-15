@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_design/ilchon_design.dart';
@@ -377,6 +378,17 @@ void main() {
       expect(find.byType(CoconutPopup), findsOneWidget);
       final confirmText = tester.widget<Text>(find.descendant(of: find.byType(CoconutPopup), matching: find.text('네')));
       expect(confirmText.style?.color, IlchonColors.dangerText);
+    });
+
+    testWidgets('overlay exposes SemanticsRole.dialog around confirm popup', (tester) async {
+      final handle = tester.ensureSemantics();
+      addTearDown(handle.dispose);
+      await open(tester, (_) {});
+      final dialogSemantics = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.role == SemanticsRole.dialog,
+      );
+      expect(dialogSemantics, findsOneWidget);
+      expect(tester.getSemantics(dialogSemantics).role, SemanticsRole.dialog);
     });
   });
 

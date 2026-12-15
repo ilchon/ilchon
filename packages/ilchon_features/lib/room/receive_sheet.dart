@@ -164,7 +164,8 @@ final class _ReceiveViewState extends State<_ReceiveView> {
                       Text(fiatRef, style: theme.text.body3.copyWith(color: colors.textDim)),
                     ],
                   ],
-                  if (model.unit == OfferUnit.fiat && model.rateSnapshot.freshness != RateFreshness.fresh) ...[
+                  if ((model.unit == OfferUnit.fiat && model.rateSnapshot.freshness != RateFreshness.fresh) ||
+                      (model.unit == OfferUnit.sats && model.rateSnapshot.freshness == RateFreshness.stale)) ...[
                     const SizedBox(height: IlchonSpace.space8),
                     RateStatusBanner(
                       snapshot: model.rateSnapshot,
