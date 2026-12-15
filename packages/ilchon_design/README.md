@@ -22,12 +22,14 @@ Scaffold(
   ),
 );
 
-final reset = await showIlchonConfirmDialog(
-  context,
+// Use inside DialogPage or IlchonConfirmOverlay:
+IlchonConfirmDialog(
   title: '12단어를 적어 두셨나요?',
   confirmLabel: '초기화',
   cancelLabel: '취소',
   destructive: true,
+  onConfirm: onConfirm,
+  onCancel: onCancel,
 );
 showIlchonToast(context, '복사했어요');
 ```
@@ -37,7 +39,7 @@ showIlchonToast(context, '복사했어요');
 | `IlchonButton` | `primary`, `secondary`, `text`; `loading` disables and shows a spinner; `destructive` uses the danger color; at least touch size |
 | `IlchonTextField` | `text`, `pin` (obscured, digits only), `words` (multi-line, no autocorrect); `label` is the accessible name |
 | `IlchonAppBar` | `onBack` requires `backLabel`; no title means no header semantics |
-| `IlchonConfirmDialog`, `showIlchonConfirmDialog` | resolves `true` on confirm, `false` on cancel or dismissal |
+| `IlchonConfirmDialog`, `IlchonConfirmOverlay` | callback-driven confirm dialog for declarative `DialogPage` or non-router overlays |
 | `IlchonSpinner` | silent unless `semanticLabel` is set |
 | `IlchonCard`, `IlchonListRow` | a tappable card needs `semanticLabel`; a row is at least the row height |
 | `showIlchonToast` | one toast at a time, announced by the snack bar |

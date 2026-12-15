@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_design/ilchon_design.dart';
@@ -19,7 +20,6 @@ Widget themed(Widget child, {Brightness brightness = Brightness.light}) => Mater
 void main() {
   group('IlchonButton', () {
     testWidgets('calls onPressed on tap and exposes the label as a button', (tester) async {
-      final handle = tester.ensureSemantics();
       var taps = 0;
       await tester.pumpWidget(host(IlchonButton(label: '새로 시작하기', onPressed: () => taps++)));
 
@@ -37,7 +37,6 @@ void main() {
           hasFocusAction: true,
         ),
       );
-      handle.dispose();
     });
 
     testWidgets('is disabled without a callback', (tester) async {
@@ -46,7 +45,6 @@ void main() {
     });
 
     testWidgets('loading disables taps, shows a spinner and keeps the label name', (tester) async {
-      final handle = tester.ensureSemantics();
       var taps = 0;
       await tester.pumpWidget(host(IlchonButton(label: '확인', loading: true, onPressed: () => taps++)));
 
@@ -58,7 +56,6 @@ void main() {
       final opacity = find.ancestor(of: find.byType(FilledButton), matching: find.byType(Opacity));
       expect(tester.widget<Opacity>(opacity.first).opacity, 0.8);
       expect(find.bySemanticsLabel('확인'), findsOneWidget);
-      handle.dispose();
     });
 
     testWidgets('every variant is at least the touch size from tokens', (tester) async {
@@ -109,7 +106,6 @@ void main() {
     });
 
     testWidgets('reports changes, shows the error and names the field by its label', (tester) async {
-      final handle = tester.ensureSemantics();
       String? changed;
       await tester.pumpWidget(
         host(IlchonTextField(label: '이름', errorText: '다시 입력해 주세요', onChanged: (v) => changed = v)),
@@ -119,7 +115,6 @@ void main() {
       expect(changed, 'abc');
       expect(find.text('다시 입력해 주세요'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('이름')), findsOneWidget);
-      handle.dispose();
     });
 
     testWidgets('is at least the input height from tokens', (tester) async {
@@ -157,7 +152,6 @@ void main() {
     });
 
     testWidgets('number kind asks for a digit keyboard, stays visible and can be cleared', (tester) async {
-      final handle = tester.ensureSemantics();
       final controller = TextEditingController(text: '50000');
       await tester.pumpWidget(
         host(IlchonTextField(label: '금액', kind: IlchonTextFieldKind.number, controller: controller, clearLabel: '지우기')),
@@ -170,7 +164,6 @@ void main() {
       await tester.tap(find.byTooltip('지우기'));
       await tester.pump();
       expect(controller.text, isEmpty);
-      handle.dispose();
     });
 
     testWidgets('decimal kind asks for a signed decimal keyboard and stays visible', (tester) async {
@@ -203,7 +196,6 @@ void main() {
 
   group('IlchonGroupRow semantics', () {
     testWidgets('reads the title together with the value and subtitle', (tester) async {
-      final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         host(
           Column(
@@ -222,16 +214,13 @@ void main() {
       expect(find.bySemanticsLabel('언어'), findsOneWidget);
       expect(find.text('받는 일촌'), findsOneWidget);
       expect(find.text('3명'), findsOneWidget);
-      handle.dispose();
     });
 
     testWidgets('an explicit semanticLabel wins', (tester) async {
-      final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         host(IlchonGroupRow(title: '테마', valueText: '라이트', semanticLabel: '테마 바꾸기', onTap: () {})),
       );
       expect(find.bySemanticsLabel('테마 바꾸기'), findsOneWidget);
-      handle.dispose();
     });
   });
 
@@ -299,7 +288,6 @@ void main() {
 
   group('IlchonAppBar', () {
     testWidgets('back button is named and calls onBack; title is a header', (tester) async {
-      final handle = tester.ensureSemantics();
       var backs = 0;
       await tester.pumpWidget(
         MaterialApp(
@@ -316,11 +304,9 @@ void main() {
       expect('${back.label} ${back.tooltip}', contains('뒤로'));
       expect(tester.getSemantics(find.text('12단어')).flagsCollection.isHeader, isTrue);
       expect(tester.getSize(find.byType(IlchonAppBar)).height, IlchonSize.appbar);
-      handle.dispose();
     });
 
     testWidgets('a bar without title adds no header', (tester) async {
-      final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
           theme: IlchonTheme.themeData(),
@@ -328,7 +314,6 @@ void main() {
         ),
       );
       expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.header == true), findsNothing);
-      handle.dispose();
     });
   });
 
@@ -337,29 +322,25 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: IlchonTheme.themeData(),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: IlchonButton(
-                label: '열기',
-                onPressed: () async => onResult(
-                  await showIlchonConfirmDialog(
-                    context,
-                    title: '12단어를 적어 두셨나요?',
-                    confirmLabel: '네',
-                    cancelLabel: '아니요',
-                    destructive: destructive,
-                  ),
-                ),
+          home: Scaffold(
+            body: IlchonConfirmOverlay(
+              dialog: IlchonConfirmDialog(
+                title: '12단어를 적어 두셨나요?',
+                confirmLabel: '네',
+                cancelLabel: '아니요',
+                destructive: destructive,
+                onConfirm: () => onResult(true),
+                onCancel: () => onResult(false),
               ),
+              onDismiss: () => onResult(false),
             ),
           ),
         ),
       );
-      await tester.tap(find.text('열기'));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('confirm resolves true', (tester) async {
+    testWidgets('confirm invokes onConfirm', (tester) async {
       bool? result;
       await open(tester, (v) => result = v);
       expect(find.text('12단어를 적어 두셨나요?'), findsOneWidget);
@@ -368,13 +349,12 @@ void main() {
       expect(result, isTrue);
     });
 
-    testWidgets('cancel resolves false and the dialog closes', (tester) async {
+    testWidgets('cancel invokes onCancel', (tester) async {
       bool? result;
       await open(tester, (v) => result = v);
       await tester.tap(find.text('아니요'));
       await tester.pumpAndSettle();
       expect(result, isFalse);
-      expect(find.byType(IlchonConfirmDialog), findsNothing);
     });
 
     testWidgets('destructive confirm uses the danger text color inside CoconutPopup', (tester) async {
@@ -383,30 +363,34 @@ void main() {
       final confirmText = tester.widget<Text>(find.descendant(of: find.byType(CoconutPopup), matching: find.text('네')));
       expect(confirmText.style?.color, IlchonColors.dangerText);
     });
+
+    testWidgets('overlay exposes SemanticsRole.dialog around confirm popup', (tester) async {
+      await open(tester, (_) {});
+      final dialogSemantics = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.role == SemanticsRole.dialog,
+      );
+      expect(dialogSemantics, findsOneWidget);
+      expect(tester.getSemantics(dialogSemantics).role, SemanticsRole.dialog);
+    });
   });
 
   group('IlchonSpinner, IlchonCard, IlchonListRow, IlchonIcon', () {
     testWidgets('spinner is silent without a label and named with one', (tester) async {
-      final handle = tester.ensureSemantics();
       await tester.pumpWidget(host(const IlchonSpinner()));
       expect(find.bySemanticsLabel('불러오는 중'), findsNothing);
       await tester.pumpWidget(host(const IlchonSpinner(semanticLabel: '불러오는 중')));
       expect(find.bySemanticsLabel('불러오는 중'), findsOneWidget);
-      handle.dispose();
     });
 
     testWidgets('tappable card calls onTap and is a named button', (tester) async {
-      final handle = tester.ensureSemantics();
       var taps = 0;
       await tester.pumpWidget(host(IlchonCard(semanticLabel: '복구하기', onTap: () => taps++, child: const Text('복구'))));
       await tester.tap(find.byType(IlchonCard));
       expect(taps, 1);
       expect(find.bySemanticsLabel('복구하기'), findsOneWidget);
-      handle.dispose();
     });
 
     testWidgets('list row calls onTap, is at least the row height and merges title and subtitle', (tester) async {
-      final handle = tester.ensureSemantics();
       var taps = 0;
       await tester.pumpWidget(
         host(IlchonListRow(title: '민지', subtitle: '연결됨', trailing: const Text('오늘'), onTap: () => taps++)),
@@ -418,11 +402,9 @@ void main() {
         tester.getSemantics(find.byType(IlchonListRow)),
         matchesSemantics(label: '민지\n연결됨\n오늘', isFocusable: true, hasFocusAction: true, hasTapAction: true),
       );
-      handle.dispose();
     });
 
     testWidgets('list row focus names and activates the offer separately from its trailing action', (tester) async {
-      final handle = tester.ensureSemantics();
       var opened = 0;
       var bought = 0;
       await tester.pumpWidget(
@@ -480,14 +462,11 @@ void main() {
       await tester.tap(find.byType(IlchonButton));
       expect(bought, 1);
       expect(opened, 3);
-      handle.dispose();
     });
 
     testWidgets('icon is decorative unless labelled', (tester) async {
-      final handle = tester.ensureSemantics();
       await tester.pumpWidget(host(const IlchonIcon(IlchonIconKind.copy, semanticLabel: '복사')));
       expect(find.bySemanticsLabel('복사'), findsOneWidget);
-      handle.dispose();
     });
   });
 
@@ -560,7 +539,6 @@ void main() {
     });
 
     testWidgets('digit, delete and clear keys call their callbacks', (tester) async {
-      final handle = tester.ensureSemantics();
       final digits = <String>[];
       var deletes = 0;
       var clears = 0;
@@ -575,7 +553,6 @@ void main() {
       expect(deletes, 1);
       await tester.tap(find.text('전체 지우기'));
       expect(clears, 1);
-      handle.dispose();
     });
 
     testWidgets('a key responds once on pointer down without waiting for release', (tester) async {
@@ -648,7 +625,6 @@ void main() {
     });
 
     testWidgets('busy and disabled pads ignore taps and keys', (tester) async {
-      final handle = tester.ensureSemantics();
       for (final (enabled, busy) in [(false, false), (true, true)]) {
         final digits = <String>[];
         var deletes = 0;
@@ -664,7 +640,6 @@ void main() {
         expect(digits, isEmpty, reason: 'enabled=$enabled busy=$busy');
         expect(deletes, 0, reason: 'enabled=$enabled busy=$busy');
       }
-      handle.dispose();
     });
 
     testWidgets('the error slot keeps the keypad in place', (tester) async {
@@ -698,7 +673,6 @@ void main() {
     testWidgets('title stays an isolated header semantics node separate from subtitle, boxes and progress', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
       try {
         await tester.pumpWidget(
           themed(
@@ -716,15 +690,12 @@ void main() {
         final node = tester.getSemantics(find.text('PIN 6자리를 입력해 주세요'));
         expect(node, matchesSemantics(isHeader: true, label: 'PIN 6자리를 입력해 주세요'));
         expect(find.bySemanticsLabel('PIN 6자리를 입력해 주세요'), findsOneWidget);
-      } finally {
-        handle.dispose();
-      }
+      } finally {}
     });
   });
 
   group('light and dark themes', () {
     testWidgets('segmented control slides its selection and keeps segment semantics', (tester) async {
-      final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {
         var selected = 'buy';
         await tester.pumpWidget(
@@ -749,19 +720,20 @@ void main() {
         expect(tester.getSemantics(find.bySemanticsLabel('판매')).flagsCollection.isSelected, Tristate.isTrue);
         expect(tester.takeException(), isNull);
       }
-      handle.dispose();
     });
 
     testWidgets('confirm dialog lays both actions side by side without overflow', (tester) async {
       for (final brightness in Brightness.values) {
         await tester.pumpWidget(
           themed(
-            const IlchonConfirmDialog(
+            IlchonConfirmDialog(
               title: '삭제할까요?',
               message: '되돌릴 수 없어요',
               confirmLabel: '삭제',
               cancelLabel: '취소',
               destructive: true,
+              onConfirm: () {},
+              onCancel: () {},
             ),
             brightness: brightness,
           ),
@@ -782,11 +754,46 @@ void main() {
         );
       }
     });
+
+    testWidgets('IlchonTabBar highlights selected tab, keeps exclusive semantics, and shows badge counts', (
+      tester,
+    ) async {
+      for (final brightness in Brightness.values) {
+        var selected = 1;
+        await tester.pumpWidget(
+          themed(
+            StatefulBuilder(
+              builder: (context, setState) => IlchonTabBar(
+                items: const [
+                  IlchonTabItem(icon: IlchonIconKind.person, label: '일촌'),
+                  IlchonTabItem(icon: IlchonIconKind.swap, label: '매물'),
+                  IlchonTabItem(icon: IlchonIconKind.chat, label: '채팅', badgeCount: 3),
+                ],
+                selectedIndex: selected,
+                onSelected: (next) => setState(() => selected = next),
+              ),
+            ),
+            brightness: brightness,
+          ),
+        );
+
+        expect(tester.takeException(), isNull, reason: '$brightness');
+        expect(find.text('일촌'), findsOneWidget);
+        expect(find.text('매물'), findsOneWidget);
+        expect(find.text('채팅'), findsOneWidget);
+        expect(find.text('3'), findsOneWidget);
+        expect(tester.getSemantics(find.bySemanticsLabel('매물')).flagsCollection.isSelected, Tristate.isTrue);
+
+        await tester.tap(find.text('채팅'));
+        await tester.pumpAndSettle();
+        expect(selected, 2);
+        expect(tester.getSemantics(find.bySemanticsLabel('채팅 3')).flagsCollection.isSelected, Tristate.isTrue);
+      }
+    });
   });
 
   group('Coconut components', () {
     testWidgets('IlchonShrinkButton handles taps and semantics in both themes', (tester) async {
-      final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {
         var taps = 0;
         await tester.pumpWidget(
@@ -806,11 +813,9 @@ void main() {
         expect(taps, 1, reason: '$brightness');
         expect(tester.takeException(), isNull);
       }
-      handle.dispose();
     });
 
     testWidgets('IlchonButtonGroup and IlchonGroupRow render dividers and handle taps in both themes', (tester) async {
-      final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {
         var taps = 0;
         await tester.pumpWidget(
@@ -840,7 +845,6 @@ void main() {
         expect(taps, 1, reason: '$brightness');
         expect(tester.takeException(), isNull);
       }
-      handle.dispose();
     });
 
     testWidgets('IlchonFixedBottomBar lays out subWidget above child in both themes', (tester) async {
@@ -865,7 +869,6 @@ void main() {
     });
 
     testWidgets('IlchonFixedBottomBar excludes semantics, focus, and pointer when isVisible is false', (tester) async {
-      final handle = tester.ensureSemantics();
       var pressed = 0;
       await tester.pumpWidget(
         themed(
@@ -884,11 +887,9 @@ void main() {
       expect(pressed, 0);
       final focus = tester.widget<ExcludeFocus>(find.byType(ExcludeFocus).first);
       expect(focus.excluding, isTrue);
-      handle.dispose();
     });
 
     testWidgets('IlchonAppBar supports centerTitle, subLabel, onBackAsClose and nav-close semantics', (tester) async {
-      final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {
         var closed = 0;
         await tester.pumpWidget(
@@ -914,11 +915,9 @@ void main() {
         expect(closed, 1, reason: '$brightness');
         expect(tester.takeException(), isNull);
       }
-      handle.dispose();
     });
 
     testWidgets('IlchonWordmark picks light/dark artwork and exposes header semantics', (tester) async {
-      final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {
         await tester.pumpWidget(
           themed(
@@ -942,11 +941,9 @@ void main() {
         expect(semantics.flagsCollection.isHeader, isTrue);
         expect(tester.takeException(), isNull);
       }
-      handle.dispose();
     });
 
     testWidgets('IlchonBrandMark renders the candy symbol in both themes', (tester) async {
-      final handle = tester.ensureSemantics();
       for (final brightness in Brightness.values) {
         await tester.pumpWidget(
           themed(
@@ -965,7 +962,6 @@ void main() {
         expect(find.bySemanticsLabel('ilchon candy'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
-      handle.dispose();
     });
   });
 

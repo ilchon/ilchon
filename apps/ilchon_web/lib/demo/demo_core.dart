@@ -63,6 +63,7 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
   final _Stream<MyOfferView?> _myOffer = _Stream(null);
   final _Stream<List<ContactOfferView>> _contactOffers = _Stream(const []);
   final _Stream<Map<PeerId, bool>> _audience = _Stream(const {});
+  final _Stream<Map<PeerId, bool>> _defaultAudience = _Stream(const {});
   final _Stream<OfferSendState> _offerSendState = _Stream(const OfferSent());
   final _Stream<ConnectView> _connect = _Stream(const ConnectIdle());
   final _Stream<List<String>?> _secretWords = _Stream(null);
@@ -88,6 +89,7 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
       _myOffer,
       _contactOffers,
       _audience,
+      _defaultAudience,
       _offerSendState,
       _connect,
       _secretWords,
@@ -131,7 +133,9 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
     final yuna = contact(0x54, '최유나', const Duration(days: 21), restored: true);
     final useong = contact(0x65, '정우성', const Duration(days: 30), restored: true);
     _contacts.set([jiho, seoyeon, minjun, yuna, useong]);
-    _audience.set({for (final c in _contacts.current) c.peer: !c.restored});
+    final initialAudience = {for (final c in _contacts.current) c.peer: !c.restored};
+    _defaultAudience.set(initialAudience);
+    _audience.set(initialAudience);
 
     Instant ago(int minutes) => Instant(now - minutes * Duration.millisecondsPerMinute);
     ChatLine theirs(int minutes, String text) => ChatLine(id: _nextId(), at: ago(minutes), mine: false, text: text);
@@ -139,7 +143,7 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
         ChatLine(id: _nextId(), at: ago(minutes), mine: true, text: text, delivery: delivery);
 
     _rooms[minjun.peer] = [
-      theirs(190, '안녕하세요! 올려주신 조건 보고 연락드렸어요.'),
+      theirs(190, '안녕하세요! 올려주신 매물 보고 연락드렸어요.'),
       mine(186, '네 안녕하세요. 30만원어치 가능할까요?'),
       theirs(182, '가능합니다. 라이트닝으로 받으시나요?'),
       mine(180, '네 라이트닝이요. 인보이스 부탁드려요.'),
@@ -241,6 +245,9 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
   ViewStream<Map<PeerId, bool>> get audience => _audience;
 
   @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => _defaultAudience;
+
+  @override
   ViewStream<OfferSendState> get offerSendState => _offerSendState;
 
   @override
@@ -266,8 +273,9 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
 
   // ---- offers ----
 
-  // Demo-only limit so the out-of-range wording is reachable: more than 100,000,000 KRW or 100,000 USD.
+  // Demo-only limit so the out-of-range wording is reachable: more than 100,000,000 KRW/sats or 100,000 USD.
   bool _amountOutOfDemoRange(OfferInput input) {
+    if (input.unit == OfferUnit.sats) return input.amount.minor > 100000000;
     final limitMajor = input.currency == Currency.krw ? 100000000 : 100000;
     return input.amount.minor > limitMajor * input.currency.minorPerUnit;
   }
@@ -296,10 +304,12 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
           feePct: input.feePct,
           methods: input.methods,
           createdAt: now,
+          unit: input.unit,
         ),
         postedAt: now,
       ),
     );
+    _audience.set(Map.unmodifiable(_defaultAudience.current));
     _publishAllTrades();
     _showOfferSending(_audience.current.values.where((on) => on).length);
     return const Ok(null);
@@ -308,6 +318,7 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
   @override
   Future<Result<void, IlchonFailure>> withdrawOffer() async {
     _myOffer.set(null);
+    _audience.set(Map.unmodifiable(_defaultAudience.current));
     _showOfferSending(_audience.current.values.where((on) => on).length);
     _publishAllTrades();
     return const Ok(null);
@@ -321,6 +332,7 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
 
   Future<Result<void, IlchonFailure>> _setAudience(PeerId peer, bool on) async {
     if (!_isContact(peer)) return const Err(IlchonFailure.noContact);
+    _defaultAudience.set({..._defaultAudience.current, peer: on});
     _audience.set({..._audience.current, peer: on});
     _publishTrade(peer);
     return const Ok(null);
@@ -396,7 +408,8 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
     final contact = ContactView(peer: peer, name: '새 일촌 $index', since: _clock.now());
     _rooms[peer] = [];
     _contacts.set([contact, ..._contacts.current]);
-    _audience.set({..._audience.current, peer: true});
+    _defaultAudience.set({..._defaultAudience.current, peer: true});
+    _audience.set({..._audience.current, peer: _myOffer.current == null});
     _publishTrade(peer);
     _connect.set(ConnectDone(contact));
   }
@@ -502,12 +515,13 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
   }
 
   @override
-  Future<Result<void, IlchonFailure>> markDone(PeerId peer, Money amount) async {
+  Future<Result<void, IlchonFailure>> markDone(PeerId peer, Money amount, {OfferUnit? unit}) async {
     final room = _rooms[peer];
     if (room == null) return const Err(IlchonFailure.noContact);
     final trade = _buildTrade(peer);
     final offer = trade?.basis?.offer;
     if (offer == null) return const Err(IlchonFailure.notSaved);
+    if (unit != null && unit != offer.unit) return const Err(IlchonFailure.invalidAmount);
     final theirMarks = room.whereType<DoneLine>().where((l) => !l.mine).length;
     final myMarks = room.whereType<DoneLine>().where((l) => l.mine).length;
     room.add(
@@ -517,10 +531,38 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
         mine: true,
         amount: amount,
         currency: offer.currency,
+        unit: offer.unit,
         isForCurrentTrade: true,
       ),
     );
-    _publishTrade(peer);
+    final mine = _myOffer.current;
+    if (mine != null && offer.id == mine.offer.id) {
+      final left = mine.offer.amount.minor - amount.minor;
+      if (left <= 0) {
+        _myOffer.set(null);
+        _audience.set(Map.unmodifiable(_defaultAudience.current));
+      } else {
+        _myOffer.set(
+          MyOfferView(
+            offer: OfferNotice(
+              id: mine.offer.id,
+              n: mine.offer.n + 1,
+              side: mine.offer.side,
+              currency: mine.offer.currency,
+              amount: Money.fromMinor(left)!,
+              feePct: mine.offer.feePct,
+              methods: mine.offer.methods,
+              createdAt: mine.offer.createdAt,
+              unit: mine.offer.unit,
+            ),
+            postedAt: mine.postedAt,
+          ),
+        );
+      }
+      _publishAllTrades();
+    } else {
+      _publishTrade(peer);
+    }
     if (theirMarks <= myMarks) {
       _timers.add(
         _after(demoCounterpartMarkDelay, () {
@@ -531,6 +573,7 @@ final class DemoCore implements IlchonCore, ContactRenaming, ContactDeleting {
               mine: false,
               amount: amount,
               currency: offer.currency,
+              unit: offer.unit,
               isForCurrentTrade: true,
             ),
           );

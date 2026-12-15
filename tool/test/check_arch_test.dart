@@ -194,6 +194,8 @@ void run(flutter.BuildContext context, flutter.Widget child) {
     const ids = {
       'decision number': '결정 12',
       'decision number without space': '결정12',
+      'English decision number': 'Decision 299',
+      'lower-case English decision number': 'decision #12',
       'open item': 'OD-7',
       'short open item': 'O-3',
       'check name': 'V-SYNC-A1',
@@ -236,6 +238,23 @@ void run(flutter.BuildContext context, flutter.Widget child) {
       expect(violations.where((v) => v.rule == 'internal-id'), isEmpty);
     });
 
+    test('rejects a decision number in a file name', () async {
+      const named = 'packages/ilchon_core/test/core/offer_sharing_d299_test.dart';
+      final violations = await violationsAfter({named: 'void main() {}\n', 'tool/d12.dart': 'void main() {}\n'});
+      final hits = violations.where((v) => v.rule == 'internal-id');
+      expect({for (final v in hits) v.path}, {named, 'tool/d12.dart'});
+      expect(hits.every((v) => v.message.contains('file name')), isTrue);
+    });
+
+    test('allows file names with ordinary numbers', () async {
+      final violations = await violationsAfter({
+        'tool/ed25519_probe.dart': 'void main() {}\n',
+        'tool/sha256_probe.dart': 'void main() {}\n',
+        'tool/d_pad.dart': 'void main() {}\n',
+      });
+      expect(violations.where((v) => v.rule == 'internal-id'), isEmpty);
+    });
+
     test('skips generated files', () async {
       final violations = await violationsAfter({'$domain/payments/ids.g.dart': '// O-3 and OD-7\nfinal a = 1;'});
       expect(violations.where((v) => v.rule == 'internal-id'), isEmpty);
@@ -243,6 +262,44 @@ void run(flutter.BuildContext context, flutter.Widget child) {
 
     test('the repository itself has none', () async {
       expect((await violationsAfter({})).where((v) => v.rule == 'internal-id'), isEmpty);
+    });
+  });
+
+  group('semantics handle', () {
+    const probe = 'packages/ilchon_design/test/probe_test.dart';
+
+    test('rejects a hand-taken handle with a tear-down, the past mistake', () async {
+      final violations = await violationsAfter({
+        probe: '''
+void main() {
+  testWidgets('x', (tester) async {
+    final handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
+  });
+}
+''',
+      });
+      final hits = violations.where((v) => v.rule == 'semantics-handle');
+      expect({for (final v in hits) v.path}, {probe});
+      expect(hits.map((v) => v.line), [3]);
+      expect(hits.single.message, contains('delete the handle'));
+    });
+
+    test('allows a test body without one', () async {
+      final violations = await violationsAfter({
+        probe: '''
+void main() {
+  testWidgets('x', (tester) async {
+    tester.getSemantics(find.text('a'));
+  });
+}
+''',
+      });
+      expect(violations.where((v) => v.rule == 'semantics-handle'), isEmpty);
+    });
+
+    test('the repository itself has none', () async {
+      expect((await violationsAfter({})).where((v) => v.rule == 'semantics-handle'), isEmpty);
     });
   });
 }

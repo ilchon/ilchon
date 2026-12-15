@@ -47,6 +47,8 @@ List<String> _placeholdersInOrder(String message) {
 
 /// Exercises every parameterized localization accessor with representative values and verifies substitution.
 Map<String, ({String text, List<String> expectedSubstrings})> _renderAllParameterized(IlchonLocalizations l10n) => {
+  'boardExpiresDays': (text: l10n.boardExpiresDays(5), expectedSubstrings: const ['5']),
+  'boardExpiresHours': (text: l10n.boardExpiresHours(4), expectedSubstrings: const ['4']),
   'boardOfferMeta': (text: l10n.boardOfferMeta('Buy', 'KRW'), expectedSubstrings: const ['Buy', 'KRW']),
   'boardOfferMetaMethod': (
     text: l10n.boardOfferMetaMethod('Buy', 'KRW', 'Lightning'),
@@ -54,6 +56,8 @@ Map<String, ({String text, List<String> expectedSubstrings})> _renderAllParamete
   ),
   'boardOpeningBuy': (text: l10n.boardOpeningBuy('₩100,000'), expectedSubstrings: const ['₩100,000']),
   'boardOpeningSell': (text: l10n.boardOpeningSell('₩100,000'), expectedSubstrings: const ['₩100,000']),
+  'boardPostedDaysAgo': (text: l10n.boardPostedDaysAgo(2), expectedSubstrings: const ['2']),
+  'boardPostedHoursAgo': (text: l10n.boardPostedHoursAgo(3), expectedSubstrings: const ['3']),
   'boardPreviewBuy': (text: l10n.boardPreviewBuy('100,000', '+1%'), expectedSubstrings: const ['100,000', '+1%']),
   'boardPreviewBuyFlat': (text: l10n.boardPreviewBuyFlat('100,000'), expectedSubstrings: const ['100,000']),
   'boardPreviewSats': (text: l10n.boardPreviewSats('75,000'), expectedSubstrings: const ['75,000']),
@@ -62,15 +66,20 @@ Map<String, ({String text, List<String> expectedSubstrings})> _renderAllParamete
   'boardProgress': (text: l10n.boardProgress(5, 3), expectedSubstrings: const ['5', '3']),
   'boardProgressAll': (text: l10n.boardProgressAll(5), expectedSubstrings: const ['5']),
   'boardProgressOne': (text: l10n.boardProgressOne(1, 1), expectedSubstrings: const ['1']),
+  'boardRateLabel': (text: l10n.boardRateLabel('₩100,000,000'), expectedSubstrings: const ['₩100,000,000']),
   'boardRates': (text: l10n.boardRates('140,000,000 KRW'), expectedSubstrings: const ['140,000,000 KRW']),
+  'boardRefKrw': (text: l10n.boardRefKrw('₩50,000'), expectedSubstrings: const ['₩50,000']),
+  'boardRefSats': (text: l10n.boardRefSats('50,000'), expectedSubstrings: const ['50,000']),
   'boardSendSending': (text: l10n.boardSendSending(4), expectedSubstrings: const ['4']),
   'boardSats': (text: l10n.boardSats('50,000'), expectedSubstrings: const ['50,000']),
+  'boardSatsUnit': (text: l10n.boardSatsUnit('50,000'), expectedSubstrings: const ['50,000']),
   'boardSideBuy': (text: l10n.boardSideBuy('KRW'), expectedSubstrings: const ['KRW']),
   'boardSideSell': (text: l10n.boardSideSell('KRW'), expectedSubstrings: const ['KRW']),
   'boardStatusChecking': (text: l10n.boardStatusChecking(2, 4), expectedSubstrings: const ['2', '4']),
   'boardStatusMatchOne': (text: l10n.boardStatusMatchOne(1), expectedSubstrings: const ['1']),
   'boardStatusMatches': (text: l10n.boardStatusMatches(3), expectedSubstrings: const ['3']),
   'boardViewersCount': (text: l10n.boardViewersCount(5), expectedSubstrings: const ['5']),
+  'chatsDonePreview': (text: l10n.chatsDonePreview('₩50,000'), expectedSubstrings: const ['₩50,000']),
   'connectRotatesIn': (text: l10n.connectRotatesIn(45), expectedSubstrings: const ['45']),
   'contactsCount': (text: l10n.contactsCount(7), expectedSubstrings: const ['7']),
   'contactsSince': (text: l10n.contactsSince('2026-12-01'), expectedSubstrings: const ['2026-12-01']),

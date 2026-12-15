@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 
 import '../app/peer_focus.dart';
+import '../board/board_parts.dart' show offerInputText;
 import '../navigation/nav_reducer.dart';
 import '../navigation/route_table.dart';
 import '../setup/setup_view_models.dart' show CopyText, NavDispatch;
@@ -78,7 +79,7 @@ DoneProgress doneProgressOf(List<RoomLine> entries) {
   return (stage: stage, mine: mine, theirs: theirs);
 }
 
-bool _agree(DoneLine a, DoneLine b) => a.currency == b.currency && a.amount.minor == b.amount.minor;
+bool _agree(DoneLine a, DoneLine b) => a.unit == b.unit && a.currency == b.currency && a.amount.minor == b.amount.minor;
 
 /// The trade room with one contact.
 final class RoomViewModel extends ChangeNotifier {
@@ -321,11 +322,17 @@ final class ReceiveViewModel extends ChangeNotifier {
   /// The offer selected by the core for this purchase.
   OfferNotice? get basis => _basis;
 
+  /// Whether the room's offer is denominated in fiat or satoshis.
+  OfferUnit get unit => _basis?.unit ?? OfferUnit.fiat;
+
   /// The currency of the amount field.
   Currency get currency => _basis?.currency ?? Currency.krw;
 
+  /// The current rate freshness snapshot for [currency].
+  RateSnapshot get rateSnapshot => _rates.snapshotOf(currency);
+
   /// The agreed amount as the amount field would hold it, or null without an offer.
-  String? get presetText => _basis == null ? null : minorToInput(_basis!.amount.minor, _basis!.currency);
+  String? get presetText => _basis == null ? null : offerInputText(_basis!.amount, _basis!.currency, _basis!.unit);
 
   /// The payment request that would go out, or null.
   PaymentRequest? get request => _request;
@@ -386,7 +393,11 @@ final class ReceiveViewModel extends ChangeNotifier {
     final previous = _rates;
     _rates = rates;
     final basis = _basis;
-    if (basis != null && rates.of(basis.currency) != previous.of(basis.currency)) _recompute();
+    if (basis != null &&
+        (rates.of(basis.currency) != previous.of(basis.currency) ||
+            rates.snapshotOf(basis.currency).freshness != previous.snapshotOf(basis.currency).freshness)) {
+      _recompute();
+    }
   }
 
   void _recompute() {
@@ -442,21 +453,27 @@ final class ReceiveViewModel extends ChangeNotifier {
 
   bool _over(BigInt? sats) {
     final basis = _basis!;
-    return sats != null &&
-        (sats > BigInt.from(0x1fffffffffffff) ||
-            asksOver(sats.toInt(), basis.amount, basis.currency, _rates.of(basis.currency), basis.feePct));
+    if (sats == null) return false;
+    return basis.unit == OfferUnit.sats
+        ? asksOverSats(sats, basis.amount)
+        : asksOverBigInt(sats, basis.amount, basis.currency, _rates.of(basis.currency), basis.feePct);
   }
 
   ReceiveProblem? _fromAmount(String address) {
     if (_amount.isEmpty) return null;
     final basis = _basis;
     if (basis == null) return ReceiveProblem.basisGone;
-    final money = parseMinor(_amount, basis.currency);
+    final money = parseMinor(_amount, basis.unit == OfferUnit.sats ? Currency.krw : basis.currency);
     if (money == null) return ReceiveProblem.amountInvalid;
     if (money.minor > basis.amount.minor) return ReceiveProblem.tooMuch;
-    final rate = _rates.of(basis.currency);
-    if (rate == null) return ReceiveProblem.noRate;
-    final sats = requestSats(money, basis.currency, rate, basis.feePct);
+    final int? sats;
+    if (basis.unit == OfferUnit.sats) {
+      sats = money.minor;
+    } else {
+      final rate = _rates.of(basis.currency);
+      if (rate == null) return ReceiveProblem.noRate;
+      sats = requestSats(money, basis.currency, rate, basis.feePct);
+    }
     final value = sats == null ? null : Sats.fromInt(sats);
     if (sats == null || value == null) return ReceiveProblem.amountInvalid;
     final link = bip21(address, value);
@@ -499,6 +516,7 @@ final class ReceiveViewModel extends ChangeNotifier {
 
   bool _sameTerms(OfferNotice a, OfferNotice b) =>
       a.id == b.id &&
+      a.unit == b.unit &&
       a.currency == b.currency &&
       a.amount.minor == b.amount.minor &&
       a.feePct == b.feePct &&
@@ -541,6 +559,9 @@ final class DoneViewModel extends ChangeNotifier {
 
   bool get deductsMine => offer != null && offer!.id == _view?.myOffer?.id;
 
+  /// Whether the room's offer is denominated in fiat or satoshis.
+  OfferUnit get unit => offer?.unit ?? OfferUnit.fiat;
+
   /// The currency of the amount field.
   Currency get currency => offer?.currency ?? Currency.krw;
 
@@ -551,6 +572,7 @@ final class DoneViewModel extends ChangeNotifier {
     if (basis != null &&
         _view?.basis?.mySide != basis.side &&
         mark != null &&
+        mark.unit == basis.unit &&
         mark.currency == basis.currency &&
         mark.amount.minor > basis.amount.minor) {
       return mark.amount;
@@ -567,9 +589,11 @@ final class DoneViewModel extends ChangeNotifier {
   /// What the amount field starts with: the contact's marked amount, else the offer's amount.
   String get initialAmount {
     final theirs = theirMark;
-    if (theirs != null && theirs.currency == currency) return minorToInput(theirs.amount.minor, currency);
+    if (theirs != null && theirs.unit == unit && theirs.currency == currency) {
+      return offerInputText(theirs.amount, currency, unit);
+    }
     final open = remaining;
-    return open == null ? '' : minorToInput(open.minor, currency);
+    return open == null ? '' : offerInputText(open, currency, unit);
   }
 
   /// What the typed amount lacks, or null.
@@ -580,7 +604,7 @@ final class DoneViewModel extends ChangeNotifier {
 
   /// Reads the amount [text], and says what is wrong with it. Does not send.
   Money? parse(String text) {
-    final money = parseMinor(text, currency);
+    final money = parseMinor(text, unit == OfferUnit.sats ? Currency.krw : currency);
     final limit = remaining;
     if (money == null) {
       _problem = DoneProblem.notPositive;
@@ -615,7 +639,10 @@ final class DoneViewModel extends ChangeNotifier {
     final previous = offer;
     _view = _core.tradeView(peer).current;
     final selected = offer;
-    if (selected == null || previous?.id != selected.id || previous?.currency != selected.currency) {
+    if (selected == null ||
+        previous?.id != selected.id ||
+        previous?.unit != selected.unit ||
+        previous?.currency != selected.currency) {
       _problem = DoneProblem.failed;
       notifyListeners();
       return false;
@@ -627,7 +654,7 @@ final class DoneViewModel extends ChangeNotifier {
     }
     _busy = true;
     notifyListeners();
-    final result = await _core.markDone(peer, money);
+    final result = await _core.markDone(peer, money, unit: selected.unit);
     _busy = false;
     if (_disposed) return false;
     switch (result) {

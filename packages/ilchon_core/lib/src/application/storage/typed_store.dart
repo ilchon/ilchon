@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../../domain/offer/offer.dart';
+import '../../domain/shared/currency.dart';
 import '../../domain/shared/ids.dart';
 import '../../domain/shared/instant.dart';
 import '../../domain/wire/messages.dart';
@@ -129,19 +130,23 @@ Map<String, Object?> _contactOfferRecord(ContactOffer offer) => switch (offer) {
   },
 };
 
-Map<String, Object?> _noticeRecord(OfferNotice notice) => {
-  'id': notice.id,
-  'n': notice.n,
-  'side': notice.side.name,
-  'currency': notice.currency.code,
-  'amountMinor': notice.amount.minor,
-  'feePct': notice.feePct,
-  'methods': [
-    for (final method in PayMethod.values)
-      if (notice.methods.contains(method)) method.name,
-  ],
-  'createdAt': notice.createdAt.epochMs,
-};
+Map<String, Object?> _noticeRecord(OfferNotice notice) {
+  final quote = storedQuoteCurrencyCode(notice.unit, notice.currency);
+  return {
+    'id': notice.id,
+    'n': notice.n,
+    'side': notice.side.name,
+    'currency': storedCurrencyCode(notice.unit, notice.currency),
+    'quoteCurrency': ?quote,
+    'amountMinor': notice.amount.minor,
+    'feePct': notice.feePct,
+    'methods': [
+      for (final method in PayMethod.values)
+        if (notice.methods.contains(method)) method.name,
+    ],
+    'createdAt': notice.createdAt.epochMs,
+  };
+}
 
 ContactOffer _contactOfferFrom(Object? value) {
   if (value is! Map<String, Object?>) throw _damaged;

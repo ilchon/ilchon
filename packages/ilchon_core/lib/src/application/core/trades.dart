@@ -49,8 +49,11 @@ final class CoreTrades {
       final id = entry['offerId']! as String;
       if (entry['owner'] == 'me') {
         final mine = s.record('of:mine');
-        if (mine?['id'] == id && s.record('of:aud:$id:$peer')?['state'] == 'active') {
-          return (id: id, owner: 'me', offer: mine!);
+        if (mine != null &&
+            mine['id'] == id &&
+            s.now - (mine['postedAt']! as num) < 604800000 &&
+            s.record('of:aud:$id:$peer')?['state'] == 'active') {
+          return (id: id, owner: 'me', offer: mine);
         }
       } else {
         final received = s.record('of:in:$peer');
@@ -92,9 +95,11 @@ final class CoreTrades {
   }
 
   /// Stages completion and any local offer deduction in the same transaction.
-  bool done(Map<String, Object?> next, String peer, Money amount) {
+  bool done(Map<String, Object?> next, String peer, Money amount, {OfferUnit? unit}) {
     final b = basis(peer);
     if (b == null || amount.minor <= 0) return false;
+    final parsedOffer = parseStoredUnitCurrency(b.offer['currency'], b.offer['quoteCurrency']);
+    if (parsedOffer == null || (unit != null && unit != parsedOffer.unit)) return false;
     final history = s.history(peer);
     final start = history.lastIndexWhere(
       (e) => e['kind'] == 'offerRef' && e['offerId'] == b.id && e['owner'] == b.owner,
@@ -103,7 +108,12 @@ final class CoreTrades {
     final pendingMine = <int>[];
     int? pendingPeer;
     for (final e in history.skip(start + 1)) {
-      if (e['kind'] != 'done' || e['offerId'] != b.id || e['currency'] != b.offer['currency']) continue;
+      if (e['kind'] != 'done' ||
+          e['offerId'] != b.id ||
+          e['currency'] != b.offer['currency'] ||
+          (e['quoteCurrency'] as String?) != (b.offer['quoteCurrency'] as String?)) {
+        continue;
+      }
       final completed = (e['amountMinor']! as num).toInt();
       if (e['mine'] == true) {
         if (pendingPeer != completed) pendingMine.add(completed);
@@ -124,6 +134,7 @@ final class CoreTrades {
       ...s.line(peer, 'done'),
       'offerId': b.id,
       'currency': b.offer['currency'],
+      if (b.offer['quoteCurrency'] != null) 'quoteCurrency': b.offer['quoteCurrency'],
       'amountMinor': amount.minor,
       'status': 'sending',
     };
@@ -193,14 +204,17 @@ final class CoreTrades {
     return s.history(fields[1]).any((entry) => entry['mine'] == true && entry['id'] == fields[2]);
   }
 
-  WireMessage _message(String id, Record entry) => entry['kind'] == 'text'
-      ? Chat(id: id, text: entry['text']! as String)
-      : Done(
-          id: id,
-          offerId: entry['offerId']! as String,
-          amountMinor: entry['amountMinor']! as num,
-          currency: Currency.values.firstWhere((v) => v.code == entry['currency']),
-        );
+  WireMessage _message(String id, Record entry) {
+    if (entry['kind'] == 'text') return Chat(id: id, text: entry['text']! as String);
+    final parsed = parseStoredUnitCurrency(entry['currency'], entry['quoteCurrency'])!;
+    return Done(
+      id: id,
+      offerId: entry['offerId']! as String,
+      amountMinor: entry['amountMinor']! as num,
+      currency: parsed.currency,
+      unit: parsed.unit,
+    );
+  }
 
   Future<bool> _handoff(
     String peer,
@@ -331,16 +345,23 @@ final class CoreTrades {
       final mine = s.record('of:mine');
       final incoming = s.record('of:in:$peer');
       final notice = (incoming?['notice'] ?? incoming?['lastNotice']) as Record?;
+      final storedCurrency = storedCurrencyCode(done.unit, done.currency);
+      final storedQuote = storedQuoteCurrencyCode(done.unit, done.currency);
       final validMine =
           mine?['id'] == done.offerId &&
-          mine?['currency'] == done.currency.code &&
+          mine?['currency'] == storedCurrency &&
+          (mine?['quoteCurrency'] as String?) == storedQuote &&
           s.record('of:aud:${done.offerId}:$peer')?['state'] == 'active';
-      final validTheirs = notice?['id'] == done.offerId && notice?['currency'] == done.currency.code;
+      final validTheirs =
+          notice?['id'] == done.offerId &&
+          notice?['currency'] == storedCurrency &&
+          (notice?['quoteCurrency'] as String?) == storedQuote;
       line = {
         ...s.line(peer, 'done', mine: false, at: at),
         'id': id,
         'amountMinor': done.amountMinor,
-        'currency': done.currency.code,
+        'currency': storedCurrency,
+        'quoteCurrency': ?storedQuote,
         'offerId': done.offerId,
         'basisOfferId': validMine || validTheirs ? done.offerId : null,
       };

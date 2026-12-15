@@ -160,7 +160,7 @@ final class OfferRefRoomEntry extends TradeRoomEntry {
 /// Only the contact's completion may name the offer of theirs it was based on: mine never carries one, and the
 /// two constructors make that the only shape there is.
 final class DoneRoomEntry extends TradeRoomEntry {
-  /// My completion of [amount] in [currency] against my offer [offerId].
+  /// My completion of [amount] in [currency] (or satoshis when [unit] is [OfferUnit.sats]) against my offer [offerId].
   const DoneRoomEntry.mine({
     required super.id,
     required super.contactId,
@@ -169,11 +169,11 @@ final class DoneRoomEntry extends TradeRoomEntry {
     required this.currency,
     required this.offerId,
     this.status,
+    this.unit = OfferUnit.fiat,
   }) : basisOfferId = null,
        super(mine: true);
 
-  /// The contact's completion of [amount] in [currency] against their offer [offerId], based on my offer
-  /// [basisOfferId] when they say so.
+  /// The contact's completion of [amount] in [currency] (or satoshis when [unit] is [OfferUnit.sats]) against their offer [offerId].
   const DoneRoomEntry.theirs({
     required super.id,
     required super.contactId,
@@ -183,13 +183,17 @@ final class DoneRoomEntry extends TradeRoomEntry {
     required this.offerId,
     this.status,
     this.basisOfferId,
+    this.unit = OfferUnit.fiat,
   }) : super(mine: false);
 
   /// How much was traded.
   final Money amount;
 
-  /// The fiat currency of [amount].
+  /// The fiat currency of [amount], or the quote currency when [unit] is [OfferUnit.sats].
   final Currency currency;
+
+  /// Whether [amount] is denominated in fiat minor units or in satoshis.
+  final OfferUnit unit;
 
   /// How far my completion got; null for the contact's.
   final ChatSendStatus? status;
@@ -206,13 +210,14 @@ final class DoneRoomEntry extends TradeRoomEntry {
       _sameCommon(other) &&
       other.amount == amount &&
       other.currency == currency &&
+      other.unit == unit &&
       other.status == status &&
       other.offerId == offerId &&
       other.basisOfferId == basisOfferId;
 
   @override
   int get hashCode =>
-      Object.hash(DoneRoomEntry, id, contactId, mine, at, amount, currency, status, offerId, basisOfferId);
+      Object.hash(DoneRoomEntry, id, contactId, mine, at, amount, currency, unit, status, offerId, basisOfferId);
 
   @override
   String toString() => 'DoneRoomEntry(<redacted>)';

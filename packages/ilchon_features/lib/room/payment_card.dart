@@ -208,12 +208,18 @@ final class _PaymentCardState extends State<PaymentCard> {
     final offer = widget.offer;
     final amount = request.amountSats;
     if (offer == null || amount == null) return issues;
+    if (offer.unit == OfferUnit.sats) {
+      if (asksOverSats(amount, offer.amount)) {
+        issues.add(request is LightningPaymentRequest ? l10n.roomInvIssueOver : l10n.roomInvIssueOverOnchain);
+      } else if (amount * BigInt.from(100) < BigInt.from(offer.amount.minor) * BigInt.from(99)) {
+        issues.add(l10n.roomInvIssueDifferentAmount);
+      }
+      return issues;
+    }
     final rate = widget.rate;
     if (rate == null) return [...issues, l10n.roomReqNoRate];
     final expected = requestSats(offer.amount, offer.currency, rate, offer.feePct);
-    final over =
-        amount > BigInt.from(0x1fffffffffffff) ||
-        asksOver(amount.toInt(), offer.amount, offer.currency, rate, offer.feePct);
+    final over = asksOverBigInt(amount, offer.amount, offer.currency, rate, offer.feePct);
     if (over) {
       issues.add(request is LightningPaymentRequest ? l10n.roomInvIssueOver : l10n.roomInvIssueOverOnchain);
     } else if (expected != null && amount * BigInt.from(100) < BigInt.from(expected) * BigInt.from(99)) {

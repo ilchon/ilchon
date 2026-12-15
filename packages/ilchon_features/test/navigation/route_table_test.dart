@@ -58,6 +58,13 @@ void main() {
       LayerKind.contactSheet: ('contact', Presentation.sheet, RestoreSource.none, FallbackParent.contacts),
       LayerKind.receiveSheet: ('receive', Presentation.sheet, RestoreSource.none, FallbackParent.room),
       LayerKind.doneSheet: ('done', Presentation.sheet, RestoreSource.none, FallbackParent.room),
+      LayerKind.withdrawDialog: ('withdraw', Presentation.dialog, RestoreSource.none, FallbackParent.board),
+      LayerKind.deleteContactDialog: (
+        'delete-contact',
+        Presentation.dialog,
+        RestoreSource.none,
+        FallbackParent.contacts,
+      ),
       LayerKind.wordsSheet: ('words', Presentation.sheet, RestoreSource.none, FallbackParent.settings),
       LayerKind.lockChangeSheet: ('lock-change', Presentation.sheet, RestoreSource.none, FallbackParent.settings),
       LayerKind.lnAddressSheet: ('ln-address', Presentation.sheet, RestoreSource.none, FallbackParent.settings),
@@ -86,14 +93,16 @@ void main() {
           RootParent() => 'root',
         },
     };
-    const allTabs = {NavTab.board, NavTab.contacts, NavTab.settings};
+    const allTabs = {NavTab.board, NavTab.contacts, NavTab.chats, NavTab.settings};
     expect(parentsOf(LayerKind.room), {...allTabs, LayerKind.contactSheet});
-    expect(parentsOf(LayerKind.connect), {NavTab.board, NavTab.contacts});
+    expect(parentsOf(LayerKind.connect), {NavTab.board, NavTab.contacts, NavTab.chats});
     expect(parentsOf(LayerKind.offerSheet), {NavTab.board});
     expect(parentsOf(LayerKind.audienceSheet), {LayerKind.offerSheet, NavTab.board});
     expect(parentsOf(LayerKind.contactSheet), {NavTab.contacts});
     expect(parentsOf(LayerKind.receiveSheet), {LayerKind.room});
     expect(parentsOf(LayerKind.doneSheet), {LayerKind.room});
+    expect(parentsOf(LayerKind.withdrawDialog), {NavTab.board, LayerKind.offerSheet});
+    expect(parentsOf(LayerKind.deleteContactDialog), {LayerKind.contactSheet, NavTab.contacts});
     for (final kind in [
       LayerKind.wordsSheet,
       LayerKind.lockChangeSheet,
@@ -104,7 +113,7 @@ void main() {
     ]) {
       expect(parentsOf(kind), {LayerKind.settings, NavTab.settings}, reason: '$kind');
     }
-    expect(parentsOf(LayerKind.settings), {NavTab.board, NavTab.contacts});
+    expect(parentsOf(LayerKind.settings), {NavTab.board, NavTab.contacts, NavTab.chats});
     expect(parentsOf(LayerKind.scamCheckDialog), {LayerKind.room});
     expect(parentsOf(LayerKind.setupWords), {LayerKind.setupStart});
     expect(parentsOf(LayerKind.setupRestore), {LayerKind.setupStart});

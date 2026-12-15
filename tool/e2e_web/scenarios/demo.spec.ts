@@ -3,10 +3,10 @@ import { paymentAddress } from '../flows';
 
 const pin = '583927';
 
-test('DEMO-INSTALL 설치 → 12단어 확인 → PIN → 조건', async ({ profile }) => {
+test('DEMO-INSTALL 설치 → 12단어 확인 → PIN → 매물', async ({ profile }) => {
   const a = await profile('install');
   await a.install(pin);
-  const board = a.button('조건');
+  const board = a.button('매물');
   await expect(board).toBeVisible();
   await expect(board).toHaveAttribute('aria-current', 'true');
 });
@@ -42,12 +42,14 @@ test('DEMO-TRADE 한 프로필 대상 선택 → 매물 → 받은 매물 → �
   await a.selectAudience('김민준', true);
   await a.postOffer('120000', '구매');
   await expect(a.page.getByRole('group', {
-    name: /^내 조건(?: 일촌 \d+명에게 보내는 중이에요| 고른 일촌에게 모두 보냈어요)? ₩120,000 구매 · 원화 · /,
+    name: /^내 매물(?: 일촌 \d+명에게 보내는 중이에요| 고른 일촌에게 모두 보냈어요)? ₩120,000 구매 · 원화 · /,
   })).toBeVisible();
   await a.openReceived('김민준');
   await a.chat('화면 시험 대화 한 줄');
   await a.openReceive();
   await a.page.goBack();
+  await expect(a.field('비트코인 받을 곳')).toHaveCount(0);
+  await a.settleNavigation();
   await a.complete('10000');
 });
 

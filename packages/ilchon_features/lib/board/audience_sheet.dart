@@ -87,6 +87,8 @@ final class _Row extends StatelessWidget {
           ? l10n.audienceFailed
           : contact.restored && !on
           ? l10n.audienceRestoredNote
+          : model.hasActiveOffer && !on && model.isDefaultOn(contact)
+          ? l10n.audienceExcludedCurrentNote
           : null,
       leading: ContactAvatar(name: contact.name, peer: contact.peer),
       trailing: IlchonToggle(

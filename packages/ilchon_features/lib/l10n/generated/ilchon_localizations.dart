@@ -94,6 +94,12 @@ abstract class IlchonLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('ja'), Locale('ko')];
 
+  /// 새 일촌 기존 매물 미공유 상태 설명
+  ///
+  /// In ko, this message translates to:
+  /// **'현재 매물에는 포함되지 않았어요.\n다음 매물은 기본으로 공유해요.'**
+  String get audienceExcludedCurrentNote;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
@@ -103,25 +109,25 @@ abstract class IlchonLocalizations {
   /// 받는 일촌을 변경하는 시점 안내
   ///
   /// In ko, this message translates to:
-  /// **'스위치를 바꾸면 현재 올린 조건과 다음 조건에 바로 적용돼요.'**
+  /// **'스위치를 바꾸면 현재 올린 매물과 다음 매물에 바로 적용돼요.'**
   String get audienceImmediateNote;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'켜 둔 일촌에게만 내 조건 알림이 가요'**
+  /// **'켜 둔 일촌에게만 내 매물 알림이 가요'**
   String get audienceIntro;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'백업에서 돌아온 일촌이라 꺼져 있어요.\n켜면 내 조건이 가요.'**
+  /// **'백업에서 돌아온 일촌이라 꺼져 있어요.\n켜면 내 매물이 가요.'**
   String get audienceRestoredNote;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'내 조건을 받을 일촌'**
+  /// **'내 매물을 받을 일촌'**
   String get audienceTitle;
 
   /// 조건 목록, 조건 올리기
@@ -184,6 +190,30 @@ abstract class IlchonLocalizations {
   /// **'+100만'**
   String get boardAddKRW3;
 
+  /// 사토시 빠른 입력 버튼 1
+  ///
+  /// In ko, this message translates to:
+  /// **'+1만 sats'**
+  String get boardAddSats0;
+
+  /// 사토시 빠른 입력 버튼 2
+  ///
+  /// In ko, this message translates to:
+  /// **'+5만 sats'**
+  String get boardAddSats1;
+
+  /// 사토시 빠른 입력 버튼 3
+  ///
+  /// In ko, this message translates to:
+  /// **'+10만 sats'**
+  String get boardAddSats2;
+
+  /// 사토시 빠른 입력 버튼 4
+  ///
+  /// In ko, this message translates to:
+  /// **'+100만 sats'**
+  String get boardAddSats3;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
@@ -213,6 +243,12 @@ abstract class IlchonLocalizations {
   /// In ko, this message translates to:
   /// **'비트코인을 얼마어치 거래할지 적어요'**
   String get boardAmountHelper;
+
+  /// 사토시 수량 입력 도움말
+  ///
+  /// In ko, this message translates to:
+  /// **'거래할 비트코인 수량을 사토시(sats)로 적어요'**
+  String get boardAmountHelperSats;
 
   /// 조건 목록, 조건 올리기
   ///
@@ -247,7 +283,7 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'방향, 통화, 거래 방식을 바꾸면 바뀐 조건이 고른 일촌에게 다시 전달돼요.'**
+  /// **'방향, 단위, 거래 방식을 바꾸면 바뀐 매물이 고른 일촌에게 다시 전달돼요.'**
   String get boardChangeWarn;
 
   /// 조건 목록, 조건 올리기
@@ -304,6 +340,12 @@ abstract class IlchonLocalizations {
   /// **'원화'**
   String get boardCurKRW;
 
+  /// 사토시 단위 이름
+  ///
+  /// In ko, this message translates to:
+  /// **'사토시'**
+  String get boardCurSats;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
@@ -331,13 +373,13 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n조건을 올리면 고른 일촌에게 전달돼요.'**
+  /// **'직접 만나 서로의 QR을 찍어 일촌을 추가해요.\n매물을 올리면 고른 일촌에게 전달돼요.'**
   String get boardEmptyNoContacts;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건을 올리기 전에는 아무것도 보이지 않아요'**
+  /// **'매물을 올리기 전에는 아무것도 보이지 않아요'**
   String get boardEmptyTitle;
 
   /// 조건 목록, 조건 올리기
@@ -357,6 +399,24 @@ abstract class IlchonLocalizations {
   /// In ko, this message translates to:
   /// **'금액이나 프리미엄이 허용 범위를 벗어났어요.\n금액을 줄이고, 프리미엄은 −50%에서 +50% 사이로 적어 주세요.'**
   String get boardErrRange;
+
+  /// 매물 만료 일수 표시
+  ///
+  /// In ko, this message translates to:
+  /// **'{days}일 뒤 자동 만료'**
+  String boardExpiresDays(int days);
+
+  /// 매물 만료 시간 표시
+  ///
+  /// In ko, this message translates to:
+  /// **'{hours}시간 뒤 자동 만료'**
+  String boardExpiresHours(int hours);
+
+  /// 1시간 미만 만료 표시
+  ///
+  /// In ko, this message translates to:
+  /// **'곧 자동 만료돼요'**
+  String get boardExpiresSoon;
 
   /// 조건 목록, 조건 올리기
   ///
@@ -379,7 +439,7 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'내 조건은 내가 고른 일촌에게만 보내며, 일촌이 아닌 사람은 볼 수 없어요'**
+  /// **'내 매물은 내가 고른 일촌에게만 보내며, 일촌이 아닌 사람은 볼 수 없어요'**
   String get boardFootnote;
 
   /// 조건 목록, 조건 올리기
@@ -391,7 +451,7 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'금액·프리미엄만 바꿔도 바뀐 조건이 고른 일촌에게 바로 반영돼요'**
+  /// **'금액·프리미엄만 바꿔도 바뀐 매물이 고른 일촌에게 바로 반영돼요'**
   String get boardMatchesKept;
 
   /// 조건 목록, 조건 올리기
@@ -409,19 +469,19 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'내 조건'**
+  /// **'내 매물'**
   String get boardMine;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'올려 둔 조건이 없어요'**
+  /// **'올려 둔 매물이 없어요'**
   String get boardMyEmpty;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 조건을 보낼 수 있어요.'**
+  /// **'아직 일촌이 없어요.\n직접 만나 추가한 일촌에게 매물을 보낼 수 있어요.'**
   String get boardNoContacts;
 
   /// 조건 목록, 조건 올리기
@@ -433,7 +493,7 @@ abstract class IlchonLocalizations {
   /// 조건 수정 시 다시 전달되는 범위 안내
   ///
   /// In ko, this message translates to:
-  /// **'바뀐 조건은 내가 고른 일촌에게 다시 전달돼요.'**
+  /// **'바뀐 매물은 내가 고른 일촌에게 다시 전달돼요.'**
   String get boardOfferEditNotice;
 
   /// 조건 목록, 조건 올리기
@@ -502,6 +562,12 @@ abstract class IlchonLocalizations {
   /// **'온체인'**
   String get boardOptOnchain;
 
+  /// 사토시 선택지
+  ///
+  /// In ko, this message translates to:
+  /// **'사토시 (sats)'**
+  String get boardOptSats;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
@@ -511,20 +577,38 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건 올리기'**
+  /// **'매물 올리기'**
   String get boardPost;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건을 올리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.'**
+  /// **'매물을 올리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.'**
   String get boardPostFailed;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건을 올렸어요'**
+  /// **'매물을 올렸어요'**
   String get boardPosted;
+
+  /// 받은 매물 등록 경과 일수
+  ///
+  /// In ko, this message translates to:
+  /// **'{days}일 전 등록'**
+  String boardPostedDaysAgo(int days);
+
+  /// 받은 매물 등록 경과 시간
+  ///
+  /// In ko, this message translates to:
+  /// **'{hours}시간 전 등록'**
+  String boardPostedHoursAgo(int hours);
+
+  /// 방금 등록한 매물 표시
+  ///
+  /// In ko, this message translates to:
+  /// **'방금 등록'**
+  String get boardPostedJustNow;
 
   /// 조건 목록, 조건 올리기
   ///
@@ -592,6 +676,18 @@ abstract class IlchonLocalizations {
   /// **'일촌에게 조용히 물어보고 있어요'**
   String get boardProgressStarting;
 
+  /// 현재 참고 시세 표시
+  ///
+  /// In ko, this message translates to:
+  /// **'참고 시세 · 1 BTC ≈ {amount}'**
+  String boardRateLabel(String amount);
+
+  /// 시세 재시도 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'시세 다시 확인'**
+  String get boardRateRetry;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
@@ -607,14 +703,50 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'일촌이 올린 조건'**
+  /// **'일촌이 올린 매물'**
   String get boardReceivedTitle;
+
+  /// 참고 원화 환산 금액
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 시세로 약 {amount}'**
+  String boardRefKrw(String amount);
+
+  /// 시세 불러오는 중 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'시세를 불러오는 중이에요.'**
+  String get boardRefLoading;
+
+  /// 참고 사토시 환산 수량
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 시세로 약 {sats} sats'**
+  String boardRefSats(String sats);
+
+  /// 오래된 시세 경고
+  ///
+  /// In ko, this message translates to:
+  /// **'마지막으로 확인한 시세 기준이에요. 거래 전 최신 시세를 확인해 주세요.'**
+  String get boardRefStale;
+
+  /// 시세 조회 실패 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'시세를 불러오지 못했어요. 입력한 금액만 매물에 표시돼요.'**
+  String get boardRefUnavailable;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
   /// **'≈ {sats} sats'**
   String boardSats(String sats);
+
+  /// 사토시 수량 형식
+  ///
+  /// In ko, this message translates to:
+  /// **'{sats} sats'**
+  String boardSatsUnit(String sats);
 
   /// 조건 목록, 조건 올리기
   ///
@@ -649,19 +781,19 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건 수정하기'**
+  /// **'매물 수정하기'**
   String get boardSheetEdit;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건 올리기'**
+  /// **'매물 올리기'**
   String get boardSheetNew;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'올린 조건은 내가 고른 일촌에게만 암호화해 보내요'**
+  /// **'올린 매물은 내가 고른 일촌에게만 암호화해 보내요'**
   String get boardSheetPrivacy;
 
   /// 조건 목록, 조건 올리기
@@ -676,6 +808,12 @@ abstract class IlchonLocalizations {
   /// **'{currency}를 주고 비트코인을 받아요'**
   String boardSideBuy(String currency);
 
+  /// 사토시 구매 방향 설명
+  ///
+  /// In ko, this message translates to:
+  /// **'비트코인을 사고 원화를 보내요'**
+  String get boardSideBuySats;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
@@ -687,6 +825,12 @@ abstract class IlchonLocalizations {
   /// In ko, this message translates to:
   /// **'비트코인을 주고 {currency}를 받아요'**
   String boardSideSell(String currency);
+
+  /// 사토시 판매 방향 설명
+  ///
+  /// In ko, this message translates to:
+  /// **'비트코인을 보내고 원화를 받아요'**
+  String get boardSideSellSats;
 
   /// 조건 목록, 조건 올리기
   ///
@@ -745,13 +889,13 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건 올리기'**
+  /// **'매물 올리기'**
   String get boardSubmitNew;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건 목록'**
+  /// **'매물'**
   String get boardTitle;
 
   /// 조건 목록, 조건 올리기
@@ -760,16 +904,22 @@ abstract class IlchonLocalizations {
   /// **'거래 가능'**
   String get boardTradable;
 
+  /// 매물 올리기 단위 선택 라벨
+  ///
+  /// In ko, this message translates to:
+  /// **'거래 단위'**
+  String get boardUnitLabel;
+
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건을 수정했어요'**
+  /// **'매물을 수정했어요'**
   String get boardUpdated;
 
   /// 매물을 볼 일촌 안내
   ///
   /// In ko, this message translates to:
-  /// **'일촌을 추가하면 내 조건을 보낼 수 있어요.'**
+  /// **'일촌을 추가하면 내 매물을 보낼 수 있어요.'**
   String get boardViewersAdd;
 
   /// 매물을 볼 일촌 안내
@@ -787,13 +937,13 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'일촌이 조건을 올리면 여기에 나타나요'**
+  /// **'일촌이 매물을 올리면 여기에 나타나요'**
   String get boardWaitBody;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'아직 올라온 조건이 없어요'**
+  /// **'아직 올라온 매물이 없어요'**
   String get boardWaitTitle;
 
   /// 조건 목록, 조건 올리기
@@ -805,31 +955,31 @@ abstract class IlchonLocalizations {
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'내 조건을 받은 일촌의 조건 목록에서도 사라져요.'**
+  /// **'내 매물을 받은 일촌의 매물 목록에서도 사라져요.'**
   String get boardWithdrawBody;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건을 내리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.'**
+  /// **'매물을 내리지 못했어요.\n잠시 뒤에 다시 시도해 주세요.'**
   String get boardWithdrawFailed;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건을 내릴까요?'**
+  /// **'매물을 내릴까요?'**
   String get boardWithdrawTitle;
 
   /// 조건 목록, 조건 올리기
   ///
   /// In ko, this message translates to:
-  /// **'조건을 내렸어요'**
+  /// **'매물을 내렸어요'**
   String get boardWithdrawn;
 
   /// 조건 목록에서 일촌이 없을 때의 안내
   ///
   /// In ko, this message translates to:
-  /// **'직접 만나 QR을 찍어 일촌을 추가하면 서로 조건을 주고받고 거래할 수 있어요.'**
+  /// **'직접 만나 QR을 찍어 일촌을 추가하면 서로 매물을 주고받고 거래할 수 있어요.'**
   String get boardZeroContactsBody;
 
   /// 조건 목록에서 일촌이 없을 때의 제목
@@ -837,6 +987,30 @@ abstract class IlchonLocalizations {
   /// In ko, this message translates to:
   /// **'아직 추가한 일촌이 없어요'**
   String get boardZeroContactsTitle;
+
+  /// 채팅 목록 완료 미리보기
+  ///
+  /// In ko, this message translates to:
+  /// **'{amount} 거래 완료 표시'**
+  String chatsDonePreview(String amount);
+
+  /// 채팅 목록 빈 화면 안내
+  ///
+  /// In ko, this message translates to:
+  /// **'매물이나 일촌에서 대화를 시작해 보세요.'**
+  String get chatsEmptyBody;
+
+  /// 채팅 목록 기본 미리보기
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 주고받은 메시지가 없어요'**
+  String get chatsEmptyPreview;
+
+  /// 채팅 목록 빈 화면 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'진행 중인 대화가 없어요'**
+  String get chatsEmptyTitle;
 
   /// 연결(QR)
   ///
@@ -949,7 +1123,7 @@ abstract class IlchonLocalizations {
   /// 연결(QR)
   ///
   /// In ko, this message translates to:
-  /// **'이제 서로 조건을 주고받고 대화방에서 거래할 수 있어요.'**
+  /// **'이제 서로 매물을 주고받고 대화방에서 거래할 수 있어요.'**
   String get connectDoneBody;
 
   /// 연결(QR)
@@ -1171,13 +1345,13 @@ abstract class IlchonLocalizations {
   /// 일촌 추가 시 조건 공유 스위치 설명
   ///
   /// In ko, this message translates to:
-  /// **'켜면 방금 추가한 일촌에게 현재 내 조건을 바로 보내요. 나중에 ‘받는 일촌’에서도 바꿀 수 있어요.'**
+  /// **'켜면 방금 추가한 일촌에게 현재 내 매물을 바로 보내요.\n새 매물은 기본으로 공유해요.'**
   String get connectShareOfferHelp;
 
   /// 일촌을 추가할 때 현재 조건을 함께 보낼지 고르는 스위치
   ///
   /// In ko, this message translates to:
-  /// **'지금 올린 내 조건도 보내기'**
+  /// **'지금 올린 내 매물도 보내기'**
   String get connectShareOfferTitle;
 
   /// 연결(QR)
@@ -1267,7 +1441,7 @@ abstract class IlchonLocalizations {
   /// 일촌 상세에서 조건 공유 설정 변경 실패 안내
   ///
   /// In ko, this message translates to:
-  /// **'조건 공유 설정을 바꾸지 못했어요'**
+  /// **'매물 공유 설정을 바꾸지 못했어요'**
   String get contactsAudienceFailed;
 
   /// 일촌 목록
@@ -1327,7 +1501,7 @@ abstract class IlchonLocalizations {
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'상대에게 알리지 않고 앞으로 내 조건을 보내지 않아요. 이미 받은 조건은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.'**
+  /// **'상대에게 알리지 않고 앞으로 내 매물을 보내지 않아요. 이미 받은 매물은 상대에게 남아 있을 수 있어요.\n다시 일촌으로 추가하려면 직접 만나 서로의 QR을 찍어야 해요.'**
   String get contactsDeleteBody;
 
   /// 일촌 목록
@@ -1492,10 +1666,16 @@ abstract class IlchonLocalizations {
   /// **'대화방 열기'**
   String get contactsOpenRoom;
 
+  /// 일촌 상세에서 이번 매물만 제외된 상태 요약
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 매물 제외 · 다음 매물 받음'**
+  String get contactsReceivesCurrentExcluded;
+
   /// 일촌 목록
   ///
   /// In ko, this message translates to:
-  /// **'내 조건 받기'**
+  /// **'내 매물 공유'**
   String get contactsReceivesLabel;
 
   /// 일촌 목록
@@ -1582,6 +1762,12 @@ abstract class IlchonLocalizations {
   /// **'앱 설정'**
   String get homeActionSettings;
 
+  /// 하단 채팅 탭 이름
+  ///
+  /// In ko, this message translates to:
+  /// **'채팅'**
+  String get homeTabChats;
+
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
@@ -1591,7 +1777,7 @@ abstract class IlchonLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'조건'**
+  /// **'매물'**
   String get homeTabOffers;
 
   /// 설치 안내
@@ -1963,7 +2149,7 @@ abstract class IlchonLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'키와 백업한 일촌을 복구해요.\n대화와 조건은 돌아오지 않아요.'**
+  /// **'키와 백업한 일촌을 복구해요.\n대화와 매물은 돌아오지 않아요.'**
   String get lockPathRestoreHelp;
 
   /// 잠금, 키 만들기, 12단어
@@ -1999,7 +2185,7 @@ abstract class IlchonLocalizations {
   /// 잠금, 키 만들기, 12단어
   ///
   /// In ko, this message translates to:
-  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.'**
+  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 매물은 복구되지 않아요.'**
   String get lockResetBody;
 
   /// 잠금, 키 만들기, 12단어
@@ -2269,7 +2455,7 @@ abstract class IlchonLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'이전 조건 대신 금액과 가격을 다시 확인해요'**
+  /// **'이전 매물 대신 금액과 가격을 다시 확인해요'**
   String get roomAgreeAgain;
 
   /// 거래방
@@ -2443,7 +2629,7 @@ abstract class IlchonLocalizations {
   /// 내 조건으로 진행한 거래의 금액 차감 안내
   ///
   /// In ko, this message translates to:
-  /// **'확인하면 내 조건의 남은 금액에서 차감돼요.'**
+  /// **'확인하면 내 매물의 남은 금액에서 차감돼요.'**
   String get roomDoneDeductMine;
 
   /// 거래방
@@ -2467,7 +2653,7 @@ abstract class IlchonLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'일부만 거래했으면 실제 거래액만 입력해 주세요.\n내 남은 금액 {amount}에서 차감되고, 전액 차감되면 조건을 내려요.'**
+  /// **'일부만 거래했으면 실제 거래액만 입력해 주세요.\n내 남은 금액 {amount}에서 차감되고, 전액 차감되면 매물을 내려요.'**
   String roomDoneHelper(String amount);
 
   /// 서로 완료로 표시한 금액이 다를 때의 상태
@@ -2485,13 +2671,13 @@ abstract class IlchonLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.'**
+  /// **'이 앱은 돈을 옮기지 않아요.\n원화는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.'**
   String get roomDoneNotice1;
 
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'이 앱은 돈을 옮기지 않아요.\n원화·달러는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.'**
+  /// **'이 앱은 돈을 옮기지 않아요.\n원화는 계좌이체로, 비트코인은 각자의 지갑으로 직접 주고받아요.'**
   String get roomDoneNotice1Onchain;
 
   /// 거래방
@@ -2551,7 +2737,7 @@ abstract class IlchonLocalizations {
   /// 결제 방식을 고를 수 있는 거래의 빈 대화방 안내
   ///
   /// In ko, this message translates to:
-  /// **'대화를 시작해 보세요.\n조건에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.'**
+  /// **'대화를 시작해 보세요.\n매물에 맞는 라이트닝 인보이스나 온체인 주소를 주고받을 수 있어요.'**
   String get roomEmptyEither;
 
   /// 온체인만 허용하는 거래의 빈 대화방 안내
@@ -2875,7 +3061,7 @@ abstract class IlchonLocalizations {
   /// 거래에 사용할 조건이 정해지지 않은 경우의 안내
   ///
   /// In ko, this message translates to:
-  /// **'먼저 거래 기준 조건을 고르거나 채팅으로 금액과 방식을 합의해 주세요.'**
+  /// **'먼저 거래할 매물을 고르거나 채팅으로 금액과 방식을 합의해 주세요.'**
   String get roomNoBasisHint;
 
   /// 거래방
@@ -2887,7 +3073,7 @@ abstract class IlchonLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'지금은 이 일촌과 조건이 맞지 않아요.\n대화는 계속할 수 있어요.'**
+  /// **'지금은 이 일촌과 매물이 맞지 않아요.\n대화는 계속할 수 있어요.'**
   String get roomNotMatched;
 
   /// 거래방
@@ -2905,7 +3091,7 @@ abstract class IlchonLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'완료 금액을 차감했어요.\n남은 금액은 새로 조건을 맞춰 거래해 주세요.'**
+  /// **'완료 금액을 차감했어요.\n남은 금액은 새로 매물을 맞춰 거래해 주세요.'**
   String get roomPartialDone;
 
   /// 거래방
@@ -2962,6 +3148,18 @@ abstract class IlchonLocalizations {
   /// **'{name}님은 판매자'**
   String roomPeerSeller(String name);
 
+  /// 거래방 오래된 시세 경고
+  ///
+  /// In ko, this message translates to:
+  /// **'오래된 시세로 계산했어요. 송금 전 최신 시세를 확인해 주세요.'**
+  String get roomRateWarningStale;
+
+  /// 거래방 시세 불가 경고
+  ///
+  /// In ko, this message translates to:
+  /// **'시세를 불러오지 못해 환산 금액을 표시할 수 없어요. 대화로 합의해 주세요.'**
+  String get roomRateWarningUnavailable;
+
   /// 받을 곳을 공유할 때 붙여넣은 요청에 담긴 금액을 쓴다는 안내
   ///
   /// In ko, this message translates to:
@@ -2997,6 +3195,12 @@ abstract class IlchonLocalizations {
   /// In ko, this message translates to:
   /// **'지갑에서 만든 받을 온체인 주소를 붙여넣어 주세요.'**
   String get roomReceivePromptOnchain;
+
+  /// 거래방 참고 환산 제목
+  ///
+  /// In ko, this message translates to:
+  /// **'참고 시세 환산'**
+  String get roomRefLabel;
 
   /// 거래방
   ///
@@ -3037,7 +3241,7 @@ abstract class IlchonLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'그사이 조건이 바뀌어 보내지 않았어요.\n금액을 다시 확인해 주세요.'**
+  /// **'그사이 매물이 바뀌어 보내지 않았어요.\n금액을 다시 확인해 주세요.'**
   String get roomReqChanged;
 
   /// 거래방
@@ -3223,13 +3427,13 @@ abstract class IlchonLocalizations {
   /// 내 조건을 거래 기준으로 선택하는 버튼
   ///
   /// In ko, this message translates to:
-  /// **'내 조건으로 진행'**
+  /// **'내 매물로 진행'**
   String get roomSelectOfferMine;
 
   /// 일촌 조건을 거래 기준으로 선택하는 버튼
   ///
   /// In ko, this message translates to:
-  /// **'일촌 조건으로 진행'**
+  /// **'일촌 매물로 진행'**
   String get roomSelectOfferTheirs;
 
   /// 거래방
@@ -3397,19 +3601,19 @@ abstract class IlchonLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'상대가 조건을 바꿨어요: 금액 {from} → {to}'**
+  /// **'상대가 매물을 바꿨어요: 금액 {from} → {to}'**
   String roomSysChangedAmount(String from, String to);
 
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'상대가 조건을 바꿨어요: 금액 {amountFrom} → {amountTo}, 프리미엄 {feeFrom} → {feeTo}'**
+  /// **'상대가 매물을 바꿨어요: 금액 {amountFrom} → {amountTo}, 프리미엄 {feeFrom} → {feeTo}'**
   String roomSysChangedBoth(String amountFrom, String amountTo, String feeFrom, String feeTo);
 
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'상대가 조건을 바꿨어요: 프리미엄 {from} → {to}'**
+  /// **'상대가 매물을 바꿨어요: 프리미엄 {from} → {to}'**
   String roomSysChangedFee(String from, String to);
 
   /// 거래방
@@ -3427,7 +3631,7 @@ abstract class IlchonLocalizations {
   /// 거래방
   ///
   /// In ko, this message translates to:
-  /// **'서로 조건이 맞았어요.\n여기서 거래를 이야기해 보세요.'**
+  /// **'서로 매물이 맞았어요.\n여기서 거래를 이야기해 보세요.'**
   String get roomSysMatched;
 
   /// 거래방
@@ -3757,7 +3961,7 @@ abstract class IlchonLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'대화와 조건은 이 휴대폰에만 있어요.\n12단어로 복구해도 지난 대화는 돌아오지 않아요.'**
+  /// **'대화와 매물은 이 휴대폰에만 있어요.\n12단어로 복구해도 지난 대화는 돌아오지 않아요.'**
   String get settingsLimit4;
 
   /// 설정
@@ -4243,7 +4447,7 @@ abstract class IlchonLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 조건은 복구되지 않아요.'**
+  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.\n12단어를 준비해 주세요. 키와 백업된 일촌은 복구할 수 있고, 대화와 올린 매물은 복구되지 않아요.'**
   String get settingsResetBody;
 
   /// 설정
@@ -4267,7 +4471,7 @@ abstract class IlchonLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 조건을 삭제해요.'**
+  /// **'이 기기의 일촌 앱에서 키, 일촌 목록, 대화, 올린 매물을 삭제해요.'**
   String get settingsResetHelp;
 
   /// 설정
@@ -4351,7 +4555,7 @@ abstract class IlchonLocalizations {
   /// 설정
   ///
   /// In ko, this message translates to:
-  /// **'내가 고른 일촌만 내 조건을 볼 수 있어요.\n뺀 일촌과 삭제한 일촌에게는 이후 조건을 보내지 않아요.'**
+  /// **'내가 고른 일촌만 내 매물을 볼 수 있어요.\n뺀 일촌과 삭제한 일촌에게는 이후 매물을 보내지 않아요.'**
   String get settingsSee2;
 
   /// 설정
@@ -4477,7 +4681,7 @@ abstract class IlchonLocalizations {
   /// 설정(복원)
   ///
   /// In ko, this message translates to:
-  /// **'PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 조건 공유가 꺼져 있어요.'**
+  /// **'PIN을 정하면 백업한 일촌이 돌아와요.\n복구한 일촌에게는 매물 공유가 꺼져 있어요.'**
   String get setupRestoreFoundBody;
 
   /// 설정(복원)
@@ -4651,7 +4855,7 @@ abstract class IlchonLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'내가 올린 조건은 내가 고른 일촌에게만 보내요'**
+  /// **'내가 올린 매물은 내가 고른 일촌에게만 보내요'**
   String get shellIntro2;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)
@@ -4807,7 +5011,7 @@ abstract class IlchonLocalizations {
   /// 앱 틀(배너, 첫 안내, 시작 화면)
   ///
   /// In ko, this message translates to:
-  /// **'조건 목록'**
+  /// **'매물'**
   String get shellTabBoard;
 
   /// 앱 틀(배너, 첫 안내, 시작 화면)

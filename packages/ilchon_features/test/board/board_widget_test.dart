@@ -8,7 +8,9 @@ import 'package:ilchon_features/app/root_tabs.dart';
 import 'package:ilchon_features/board/audience_sheet.dart';
 import 'package:ilchon_features/board/board_tab.dart';
 import 'package:ilchon_features/board/offer_sheet.dart';
+import 'package:ilchon_features/board/withdraw_dialog.dart';
 import 'package:ilchon_features/ilchon_features.dart';
+import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:provider/provider.dart';
 
 final _l10n = lookupIlchonLocalizations(const Locale('ko'));
@@ -58,6 +60,7 @@ final class _FakeCore implements IlchonCore {
   final mine = _Stream<MyOfferView?>(null);
   final received = _Stream<List<ContactOfferView>>([]);
   final audienceMap = _Stream<Map<PeerId, bool>>({});
+  _Stream<Map<PeerId, bool>>? defaultAudienceMap;
   final sendState = _Stream<OfferSendState>(const OfferSent());
   final posted = <OfferInput>[];
   final included = <PeerId>[];
@@ -77,6 +80,8 @@ final class _FakeCore implements IlchonCore {
   ViewStream<List<ContactOfferView>> get contactOffers => received;
   @override
   ViewStream<Map<PeerId, bool>> get audience => audienceMap;
+  @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => defaultAudienceMap ?? audienceMap;
   @override
   ViewStream<OfferSendState> get offerSendState => sendState;
 
@@ -132,7 +137,15 @@ final class _Delegate extends RouterDelegate<Object> with ChangeNotifier {
   Future<bool> popRoute() async => false;
 }
 
-Future<PeerFocus> _host(WidgetTester tester, _FakeCore core, Widget child, {Locale? locale}) async {
+Future<PeerFocus> _host(
+  WidgetTester tester,
+  _FakeCore core,
+  Widget child, {
+  Locale? locale,
+  Clock? clock,
+  ReferenceRates? rates,
+  RateRefreshAction? refreshAction,
+}) async {
   tester.view.physicalSize = const Size(390, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -142,6 +155,9 @@ Future<PeerFocus> _host(WidgetTester tester, _FakeCore core, Widget child, {Loca
       providers: [
         Provider<IlchonCore>.value(value: core),
         ChangeNotifierProvider<PeerFocus>.value(value: focus),
+        if (clock != null) Provider<Clock>.value(value: clock),
+        if (rates != null) Provider<ReferenceRates>.value(value: rates),
+        if (refreshAction != null) Provider<RateRefreshAction>.value(value: refreshAction),
       ],
       child: IlchonApp.router(
         locale: locale ?? const Locale('ko'),
@@ -210,7 +226,7 @@ void main() {
     final events = <NavEvent>[];
     final focus = await _host(tester, core, BoardTab(dispatch: events.add));
     expect(find.text(_l10n.boardMyEmpty), findsOneWidget);
-    expect(find.text('₩50,000 · ${_l10n.boardMarket} +1%'), findsOneWidget);
+    expect(find.textContaining('₩50,000 · ${_l10n.boardMarket} +1%'), findsOneWidget);
     await tester.tap(find.ancestor(of: find.textContaining('Alice'), matching: find.byType(IlchonListRow)));
     await tester.pumpAndSettle();
     expect(core.openedTrades, [(_alice, _notice().id)]);
@@ -257,44 +273,63 @@ void main() {
     expect(find.text(_l10n.boardSendSent), findsOneWidget);
   });
 
-  testWidgets('withdrawing from the card requires confirmation', (tester) async {
+  testWidgets('withdrawing from the card opens withdraw dialog and WithdrawDialog cancels, fails, or confirms', (
+    tester,
+  ) async {
     final core = _FakeCore()
       ..contactList.set([_contact(_alice, 'Alice')])
       ..mine.set(MyOfferView(offer: _notice(), postedAt: const Instant(1)));
-    await _host(tester, core, BoardTab(dispatch: (_) {}));
+    final events = <NavEvent>[];
+    await _host(tester, core, BoardTab(dispatch: events.add), clock: VirtualClock(const Instant(1 + 2 * 86400000)));
+    expect(find.text(_l10n.boardEdit), findsNothing);
+    expect(find.text(_l10n.boardExpiresDays(5)), findsOneWidget);
     await tester.tap(find.text(_l10n.boardWithdraw));
     await tester.pumpAndSettle();
+    expect(events, [const TapOpen(LayerKind.withdrawDialog)]);
+
+    final dialogEvents = <NavEvent>[];
+    await _host(tester, core, WithdrawDialog(dispatch: dialogEvents.add));
     expect(find.text(_l10n.boardWithdrawBody), findsOneWidget);
     await tester.tap(find.text(_l10n.uiCancel));
     await tester.pumpAndSettle();
     expect(core.withdrawCalls, 0);
-    await tester.tap(find.text(_l10n.boardWithdraw));
-    await tester.pumpAndSettle();
+    expect(dialogEvents, [const Close(LayerKind.withdrawDialog)]);
+
+    dialogEvents.clear();
+    core.withdrawResult = const Err(IlchonFailure.notSaved);
     await tester.tap(find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.boardWithdraw)));
     await tester.pumpAndSettle();
     expect(core.withdrawCalls, 1);
+    expect(find.text(keepKoreanWords(_l10n.boardWithdrawFailed)), findsOneWidget);
+    expect(dialogEvents, isEmpty);
+
+    core.withdrawResult = const Ok(null);
+    await tester.tap(find.descendant(of: find.byType(IlchonConfirmDialog), matching: find.text(_l10n.boardWithdraw)));
+    await tester.pumpAndSettle();
+    expect(core.withdrawCalls, 2);
     expect(find.text(_l10n.boardWithdrawn), findsOneWidget);
+    expect(dialogEvents, [const Close(LayerKind.withdrawDialog)]);
   });
 
-  testWidgets('the home hub selects contacts and opens settings', (tester) async {
-    final handle = tester.ensureSemantics();
+  testWidgets('the home hub selects contacts and chats and opens settings', (tester) async {
     final events = <NavEvent>[];
     await _host(tester, _FakeCore(), RootTabs(tab: NavTab.board, dispatch: events.add, child: const SizedBox.expand()));
     await tester.tap(find.text(_l10n.homeTabContacts));
     expect(events.single, isA<TabSelect>().having((e) => e.tab, 'tab', NavTab.contacts));
+    await tester.tap(find.text(_l10n.homeTabChats));
+    expect(events.last, isA<TabSelect>().having((e) => e.tab, 'tab', NavTab.chats));
     await tester.tap(find.bySemanticsLabel(_l10n.homeActionSettings));
     expect(events.last, isA<TapOpen>().having((e) => e.kind, 'kind', LayerKind.settings));
-    handle.dispose();
   });
 
-  testWidgets('the home hub names its actions and offers tab', (tester) async {
-    final handle = tester.ensureSemantics();
+  testWidgets('the home hub names its actions and 3 bottom tabs', (tester) async {
     await _host(tester, _FakeCore(), RootTabs(tab: NavTab.board, dispatch: (_) {}, child: const SizedBox.expand()));
     expect(_l10n.homeActionConnect, '일촌 추가');
     expect(find.bySemanticsLabel(_l10n.homeActionConnect), findsWidgets);
     expect(find.bySemanticsLabel(_l10n.homeActionSettings), findsWidgets);
+    expect(find.text(_l10n.homeTabContacts), findsOneWidget);
     expect(find.text(_l10n.homeTabOffers), findsOneWidget);
-    handle.dispose();
+    expect(find.text(_l10n.homeTabChats), findsOneWidget);
   });
 
   testWidgets('home header hides relay indicator when connected and shows connecting badge at zero', (tester) async {
@@ -361,20 +396,44 @@ void main() {
     });
   }
 
-  testWidgets('Japanese starts in dollars with only won and dollars available', (tester) async {
-    const locale = Locale('ja');
-    final ja = lookupIlchonLocalizations(locale);
+  testWidgets('OfferSheet switches between KRW and sats without exposing USD and shows rate guards', (tester) async {
     final core = _FakeCore();
-    await _host(tester, core, OfferSheet(dispatch: (_) {}), locale: locale);
-    expect(find.text(ja.boardOptJPY), findsNothing);
-    expect(find.text(ja.boardAddJPY0), findsNothing);
-    expect(find.text(ja.boardOptKRW), findsOneWidget);
-    expect(find.text(ja.boardOptUSD), findsOneWidget);
-    await tester.tap(find.text(ja.boardAddUSD0));
+    var refreshed = 0;
+    await _host(
+      tester,
+      core,
+      OfferSheet(dispatch: (_) {}),
+      rates: const ReferenceRates(
+        {},
+        snapshots: {Currency.krw: RateSnapshot(freshness: RateFreshness.stale, price: 100000000)},
+      ),
+      refreshAction: RateRefreshAction(() => refreshed++),
+    );
+    expect(find.text(_l10n.boardOptUSD), findsNothing);
+    expect(find.text(_l10n.boardOptKRW), findsOneWidget);
+    expect(find.text(_l10n.boardOptSats), findsOneWidget);
+    expect(find.text(_l10n.boardRefStale), findsOneWidget);
+
+    await tester.tap(find.text(_l10n.boardRateRetry));
+    expect(refreshed, 1);
+
+    await tester.tap(find.text(_l10n.boardOptSats));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(ja.boardSubmitNew).last);
+    await tester.tap(find.text(_l10n.boardAddSats2));
     await tester.pumpAndSettle();
-    expect(core.posted.single.currency, Currency.usd);
+    expect(find.text(_l10n.boardRefKrw('₩100,000')), findsOneWidget);
+    await tester.tap(find.text(_l10n.boardSubmitNew).last);
+    await tester.pumpAndSettle();
+    expect(core.posted.single.unit, OfferUnit.sats);
+    expect(core.posted.single.currency, Currency.krw);
+    expect(core.posted.single.amount.minor, 100000);
+  });
+
+  testWidgets('OfferSheet distinguishes loading vs unavailable rate states', (tester) async {
+    await _host(tester, _FakeCore(), OfferSheet(dispatch: (_) {}), rates: const ReferenceRates.none(loading: true));
+    expect(find.text(_l10n.boardRefLoading), findsOneWidget);
+    await _host(tester, _FakeCore(), OfferSheet(dispatch: (_) {}), rates: const ReferenceRates.none());
+    expect(find.text(_l10n.boardRefUnavailable), findsOneWidget);
   });
 
   testWidgets('amount and premium use numeric and decimal keyboards', (tester) async {
@@ -477,19 +536,29 @@ void main() {
     expect(events.single, isA<Close>());
   });
 
-  testWidgets('the audience sheet switches contacts; a restored one starts off with its note', (tester) async {
+  testWidgets('the audience sheet switches contacts; a restored or current-excluded contact shows its note', (
+    tester,
+  ) async {
     final core = _FakeCore()
       ..contactList.set([_contact(_alice, 'Alice'), _contact(_bob, 'Bob', restored: true)])
-      ..audienceMap.set({_alice: true, _bob: false});
+      ..mine.set(MyOfferView(offer: _notice(), postedAt: const Instant(1)))
+      ..audienceMap.set({_alice: false, _bob: false})
+      ..defaultAudienceMap = _Stream<Map<PeerId, bool>>({_alice: true, _bob: false});
     await _host(tester, core, AudienceSheet(dispatch: (_) {}));
     expect(find.text(_l10n.audienceImmediateNote), findsOneWidget);
     expect(find.text(_l10n.audienceRestoredNote), findsOneWidget);
+    expect(find.text(_l10n.audienceExcludedCurrentNote), findsOneWidget);
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    expect(core.included, [_alice]);
+    core.audienceMap.set({_alice: true, _bob: false});
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bob'));
+    await tester.pumpAndSettle();
+    expect(core.included, [_alice, _bob]);
     await tester.tap(find.text('Alice'));
     await tester.pumpAndSettle();
     expect(core.excluded, [_alice]);
-    await tester.tap(find.text('Bob'));
-    await tester.pumpAndSettle();
-    expect(core.included, [_bob]);
   });
 
   testWidgets('a sharing failure stays on that row and retains the actual switch value', (tester) async {

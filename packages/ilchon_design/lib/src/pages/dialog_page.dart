@@ -1,5 +1,6 @@
 library;
 
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,11 +49,16 @@ final class DialogPage<T> extends Page<T> {
         final body = Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: IlchonSize.dialog),
-            child: Material(
-              color: IlchonTheme.of(context).colors.sheet,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(IlchonRadius.dialog)),
-              clipBehavior: Clip.antiAlias,
-              child: IlchonLayerBody(closeLabel: page.closeLabel, onClose: close, child: page.child),
+            child: Semantics(
+              role: SemanticsRole.dialog,
+              scopesRoute: true,
+              explicitChildNodes: true,
+              child: Material(
+                color: IlchonTheme.of(context).colors.sheet,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(IlchonRadius.dialog)),
+                clipBehavior: Clip.antiAlias,
+                child: IlchonLayerBody(closeLabel: page.closeLabel, onClose: close, child: page.child),
+              ),
             ),
           ),
         );

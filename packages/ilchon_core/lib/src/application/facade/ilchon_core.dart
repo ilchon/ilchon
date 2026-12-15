@@ -121,22 +121,24 @@ final class ContactView {
 
 /// What I enter to post an offer.
 final class OfferInput {
-  /// An offer to [side] [amount] of [currency] at [feePct] by [methods].
+  /// An offer to [side] [amount] of [currency] (or satoshis when [unit] is [OfferUnit.sats]) at [feePct] by
+  /// [methods].
   const OfferInput({
     required this.side,
     required this.currency,
     required this.amount,
     required this.feePct,
     required this.methods,
+    this.unit = OfferUnit.fiat,
   });
 
   /// Whether I buy or sell bitcoin.
   final Side side;
 
-  /// The fiat currency of [amount].
+  /// The fiat currency of [amount], or the quote currency when [unit] is [OfferUnit.sats].
   final Currency currency;
 
-  /// The amount in minor units of [currency].
+  /// The amount in minor units of [currency], or in satoshis when [unit] is [OfferUnit.sats].
   final Money amount;
 
   /// The premium over the market price in percent, -50 to 50.
@@ -144,6 +146,9 @@ final class OfferInput {
 
   /// How I can pay or be paid. Not empty.
   final MethodSet methods;
+
+  /// Whether [amount] is denominated in fiat minor units or in satoshis.
+  final OfferUnit unit;
 }
 
 /// My offer on show.
@@ -234,7 +239,7 @@ final class ChatLine extends RoomLine {
 
 /// A trade marked done.
 final class DoneLine extends RoomLine {
-  /// [amount] of [currency] marked done.
+  /// [amount] of [currency] (or satoshis when [unit] is [OfferUnit.sats]) marked done.
   const DoneLine({
     required super.id,
     required super.at,
@@ -242,13 +247,17 @@ final class DoneLine extends RoomLine {
     required this.amount,
     required this.currency,
     required this.isForCurrentTrade,
+    this.unit = OfferUnit.fiat,
   });
 
   /// How much was traded.
   final Money amount;
 
-  /// Its currency.
+  /// Its currency, or the quote currency when [unit] is [OfferUnit.sats].
   final Currency currency;
+
+  /// Whether [amount] is denominated in fiat minor units or in satoshis.
+  final OfferUnit unit;
 
   /// Whether this mark belongs to the room's current trade.
   final bool isForCurrentTrade;
@@ -391,8 +400,11 @@ abstract interface class IlchonCore {
   /// Offers contacts sent me, newest first.
   ViewStream<List<ContactOfferView>> get contactOffers;
 
-  /// Per contact: true when it receives my offer news.
+  /// Per contact: true when it receives my offer news right now.
   ViewStream<Map<PeerId, bool>> get audience;
+
+  /// Per contact: true when a newly posted offer will share with it by default (not excluded).
+  ViewStream<Map<PeerId, bool>> get defaultAudience;
 
   /// Whether my offer news has gone out.
   ViewStream<OfferSendState> get offerSendState;
@@ -445,8 +457,8 @@ abstract interface class IlchonCore {
   /// Sends my failed text [entryId] again.
   Future<Result<void, IlchonFailure>> retryChat(PeerId peer, String entryId);
 
-  /// Marks a trade of [amount] done with [peer].
-  Future<Result<void, IlchonFailure>> markDone(PeerId peer, Money amount);
+  /// Marks a trade of [amount] done with [peer], optionally specifying [unit].
+  Future<Result<void, IlchonFailure>> markDone(PeerId peer, Money amount, {OfferUnit? unit});
 
   /// Opens [secretWords], checking [pin].
   Future<Result<void, IlchonFailure>> openSecretView({required String pin});

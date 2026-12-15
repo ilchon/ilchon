@@ -32,6 +32,9 @@ enum OfferValidationProblem {
   invalidVersion,
 }
 
+/// How long an active offer stays live before automatic withdrawal (7 days).
+const int offerTtlMs = 604800000;
+
 /// My own offer, as stored under `of:mine`. Only [create] makes one, so every offer holds valid values.
 final class MyOffer {
   const MyOffer._({
@@ -44,6 +47,7 @@ final class MyOffer {
     required this.createdAt,
     required this.version,
     required this.postedAt,
+    this.unit = OfferUnit.fiat,
   });
 
   /// Which offer this is: 32 lowercase hex characters.
@@ -52,7 +56,7 @@ final class MyOffer {
   /// Whether I buy or sell bitcoin.
   final Side side;
 
-  /// The fiat currency of [amount].
+  /// The fiat currency of [amount], or the quote currency when [unit] is [OfferUnit.sats].
   final Currency currency;
 
   /// How much is still open to trade.
@@ -73,6 +77,12 @@ final class MyOffer {
   /// When this version was posted.
   final Instant postedAt;
 
+  /// Whether [amount] is denominated in fiat minor units or in satoshis.
+  final OfferUnit unit;
+
+  /// When this offer automatically expires (7 days after [postedAt]).
+  Instant get expiresAt => Instant(postedAt.epochMs + offerTtlMs);
+
   /// An offer of these values, or the first problem with them. A `-0.0` premium becomes `0.0` and [methods]
   /// are put in the order of [PayMethod.values].
   static ({MyOffer? offer, OfferValidationProblem? problem}) create({
@@ -85,6 +95,7 @@ final class MyOffer {
     required Instant createdAt,
     required int version,
     required Instant postedAt,
+    OfferUnit unit = OfferUnit.fiat,
   }) {
     final problem = _problemOf(id: id, currency: currency, premium: premium, methods: methods, version: version);
     if (problem != null) return (offer: null, problem: problem);
@@ -98,6 +109,7 @@ final class MyOffer {
       createdAt: createdAt,
       version: version,
       postedAt: postedAt,
+      unit: unit,
     );
     return (offer: offer, problem: null);
   }
@@ -120,6 +132,7 @@ final class MyOffer {
     double? premium,
     MethodSet? methods,
     Instant? postedAt,
+    OfferUnit? unit,
   }) {
     final nextCurrency = currency ?? this.currency;
     final nextPremium = premium ?? this.premium;
@@ -142,6 +155,7 @@ final class MyOffer {
       createdAt: createdAt,
       version: version + 1,
       postedAt: postedAt ?? this.postedAt,
+      unit: unit ?? this.unit,
     );
   }
 
@@ -155,6 +169,7 @@ final class MyOffer {
     createdAt: createdAt,
     version: version,
     postedAt: postedAt,
+    unit: unit,
   );
 
   @override
@@ -168,11 +183,12 @@ final class MyOffer {
       _sameMethods(other.methods, methods) &&
       other.createdAt == createdAt &&
       other.version == version &&
-      other.postedAt == postedAt;
+      other.postedAt == postedAt &&
+      other.unit == unit;
 
   @override
   int get hashCode =>
-      Object.hash(id, side, currency, amount, premium, Object.hashAll(methods), createdAt, version, postedAt);
+      Object.hash(id, side, currency, amount, premium, Object.hashAll(methods), createdAt, version, postedAt, unit);
 
   @override
   String toString() => 'MyOffer(<redacted>)';
@@ -216,6 +232,7 @@ enum OfferEditImpact {
 OfferEditImpact classifyOfferEdit(MyOffer previous, MyOffer next) {
   if (previous.side != next.side ||
       previous.currency != next.currency ||
+      previous.unit != next.unit ||
       !_sameMethods(previous.methods, next.methods)) {
     return OfferEditImpact.identityChanged;
   }

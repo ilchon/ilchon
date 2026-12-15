@@ -40,6 +40,7 @@ final class WireOfferNotice {
     required this.feePct,
     required this.methods,
     required this.createdAt,
+    this.unit = OfferUnit.fiat,
   });
 
   /// Which offer this is.
@@ -51,10 +52,10 @@ final class WireOfferNotice {
   /// Whether the sender buys or sells.
   final Side side;
 
-  /// The fiat currency of the amount.
+  /// The fiat currency of the amount, or the quote currency when [unit] is [OfferUnit.sats].
   final Currency currency;
 
-  /// The amount in minor units of [currency].
+  /// The amount in minor units of [currency], or in satoshis when [unit] is [OfferUnit.sats].
   final num amountMinor;
 
   /// The premium over the market price, in percent.
@@ -66,6 +67,9 @@ final class WireOfferNotice {
   /// When the offer was made, as the sender says.
   final num createdAt;
 
+  /// Whether [amountMinor] is in fiat minor units or in satoshis.
+  final OfferUnit unit;
+
   @override
   bool operator ==(Object other) =>
       other is WireOfferNotice &&
@@ -76,11 +80,12 @@ final class WireOfferNotice {
       other.amountMinor == amountMinor &&
       other.feePct == feePct &&
       _sameMembers(other.methods, methods) &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.unit == unit;
 
   @override
   int get hashCode =>
-      Object.hash(id, n, side, currency, amountMinor, feePct, Object.hashAllUnordered(methods), createdAt);
+      Object.hash(id, n, side, currency, amountMinor, feePct, Object.hashAllUnordered(methods), createdAt, unit);
 }
 
 /// One message between two connected people. Two messages with the same fields are equal.
@@ -172,8 +177,14 @@ final class Chat extends WireMessage {
 
 /// A trade between the two was completed.
 final class Done extends WireMessage {
-  /// The trade of [amountMinor] in [currency] on the offer [offerId], recorded as [id].
-  const Done({required this.id, required this.offerId, required this.amountMinor, required this.currency});
+  /// The trade of [amountMinor] in [currency] (or satoshis when [unit] is [OfferUnit.sats]) on [offerId].
+  const Done({
+    required this.id,
+    required this.offerId,
+    required this.amountMinor,
+    required this.currency,
+    this.unit = OfferUnit.fiat,
+  });
 
   /// The sender's record of this completion.
   final RecordId id;
@@ -181,11 +192,14 @@ final class Done extends WireMessage {
   /// The offer that was traded.
   final RecordId offerId;
 
-  /// The traded amount in minor units of [currency].
+  /// The traded amount in minor units of [currency], or in satoshis when [unit] is [OfferUnit.sats].
   final num amountMinor;
 
-  /// The fiat currency of the amount.
+  /// The fiat currency of the amount, or the quote currency when [unit] is [OfferUnit.sats].
   final Currency currency;
+
+  /// Whether [amountMinor] is in fiat minor units or in satoshis.
+  final OfferUnit unit;
 
   @override
   bool operator ==(Object other) =>
@@ -193,10 +207,11 @@ final class Done extends WireMessage {
       other.id == id &&
       other.offerId == offerId &&
       other.amountMinor == amountMinor &&
-      other.currency == currency;
+      other.currency == currency &&
+      other.unit == unit;
 
   @override
-  int get hashCode => Object.hash(Done, id, offerId, amountMinor, currency);
+  int get hashCode => Object.hash(Done, id, offerId, amountMinor, currency, unit);
 }
 
 /// A message a newer app sent. Nothing but its kind, and the version of a newer [Hello], is read.

@@ -41,7 +41,7 @@ export async function pair(profile: Profiles, real = true) {
 
 export async function openTrade(a: Profile, b: Profile, amount = '100000') {
   await a.board();
-  if (await a.button('수정').isVisible()) {
+  if (await a.button('내리기').isVisible()) {
     await a.withdraw();
     await b.board();
     await expect(b.receivedOffer('A')).toHaveCount(0);

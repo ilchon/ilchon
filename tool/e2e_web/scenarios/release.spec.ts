@@ -62,7 +62,7 @@ test('R1 서로 등록 → 매물 수신 → 거래방 대화 → 받을 곳 →
       if (message.text() === 'ILCHON_TEST_MDK_SIGNED_450') signedProofs++;
     });
     await peer.install(peer === a ? pins.A : pins.B);
-    await expect(peer.button('조건')).toBeVisible();
+    await expect(peer.button('매물')).toBeVisible();
     await writeEvidence(`R1-ready-${peer.name}`, { coreReadyAfterPin: true, signedKind450: signedProofs });
     expect(signedProofs, '첫 PIN 설치 중 실제 계정이 kind 450 신원 증명을 서명').toBe(1);
   }
@@ -230,7 +230,7 @@ test('R7 지운 프로필의 12단어 복구와 수신자 재선택', async ({ s
   await a.postOffer('160000');
   await expect(a.button('받을 일촌 선택')).toBeVisible();
   // A negative delivery assertion needs an observation window after the send state has settled.
-  await a.page.waitForTimeout(2000);
+  await a.observeQuietly(2000);
   const afterNoAudience = await relayEvents(session);
   const noAudienceEnd = profiles.map(peer => peer.wire.published.length);
   const groupEvents = a.wire.published.slice(sentBefore[0], noAudienceEnd[0]).filter(event => event.kind === 445);

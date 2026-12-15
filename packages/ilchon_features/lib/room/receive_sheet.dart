@@ -6,6 +6,8 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
+import '../board/board_parts.dart'
+    show RateStatusBanner, formatOfferAmount, readRateRefreshAction, referenceConversionText;
 import '../l10n/generated/ilchon_localizations.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'payment_card.dart';
@@ -68,7 +70,7 @@ final class _ReceiveViewState extends State<_ReceiveView> {
     ReceiveProblem.expired => l10n.roomPasteExpired,
     ReceiveProblem.notMainnet => l10n.roomPasteNetwork,
     ReceiveProblem.amountInvalid => l10n.roomDoneErrPositive,
-    ReceiveProblem.tooMuch => l10n.roomReqTooMuch(formatMoney(model.basis!.amount.minor, model.currency)),
+    ReceiveProblem.tooMuch => l10n.roomReqTooMuch(formatOfferAmount(model.basis!.amount, model.currency, model.unit)),
     ReceiveProblem.noRate => l10n.roomReqNoRate,
     ReceiveProblem.basisGone => l10n.roomReqChanged,
     ReceiveProblem.tooLong => l10n.roomTooLong(roomChatMax),
@@ -131,7 +133,7 @@ final class _ReceiveViewState extends State<_ReceiveView> {
                     child: IlchonTextField(
                       label: l10n.roomReqAmountLabel,
                       kind: IlchonTextFieldKind.number,
-                      hintText: model.currency.code,
+                      hintText: model.unit == OfferUnit.sats ? 'sats' : model.currency.code,
                       controller: _amount,
                       enabled: !model.busy,
                       errorText: amountProblem == null ? null : _problemText(l10n, model, amountProblem),
@@ -140,14 +142,37 @@ final class _ReceiveViewState extends State<_ReceiveView> {
                   ),
                   if (preset != null)
                     IlchonButton(
-                      label: l10n.roomReqPreset(formatMoney(model.basis!.amount.minor, model.currency)),
+                      label: l10n.roomReqPreset(formatOfferAmount(model.basis!.amount, model.currency, model.unit)),
                       variant: IlchonButtonVariant.text,
                       expand: false,
                       onPressed: model.busy ? null : () => _usePreset(model),
                     ),
-                  if (sats != null) ...[
+                  if (model.unit == OfferUnit.fiat && sats != null) ...[
                     const SizedBox(height: IlchonSpace.space4),
                     Text(l10n.roomReqSats(_grouped(sats)), style: theme.text.body3.copyWith(color: colors.textDim)),
+                  ] else if (model.unit == OfferUnit.sats && sats != null) ...[
+                    if (referenceConversionText(
+                          l10n,
+                          amount: Money.fromMinor(sats)!,
+                          currency: model.currency,
+                          unit: OfferUnit.sats,
+                          feePct: model.basis?.feePct ?? 0,
+                          rate: model.rateSnapshot.price,
+                        )
+                        case final fiatRef?) ...[
+                      const SizedBox(height: IlchonSpace.space4),
+                      Text(fiatRef, style: theme.text.body3.copyWith(color: colors.textDim)),
+                    ],
+                  ],
+                  if ((model.unit == OfferUnit.fiat && model.rateSnapshot.freshness != RateFreshness.fresh) ||
+                      (model.unit == OfferUnit.sats && model.rateSnapshot.freshness == RateFreshness.stale)) ...[
+                    const SizedBox(height: IlchonSpace.space8),
+                    RateStatusBanner(
+                      snapshot: model.rateSnapshot,
+                      currency: model.currency,
+                      showRateLine: false,
+                      onRetry: readRateRefreshAction(context)?.refresh,
+                    ),
                   ],
                   const SizedBox(height: IlchonSpace.space12),
                 ],

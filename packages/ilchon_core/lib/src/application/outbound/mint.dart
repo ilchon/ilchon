@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import '../../domain/payments/payments.dart';
+import '../../domain/shared/currency.dart';
 import '../../domain/wire/messages.dart';
 import '../../domain/wire/padding.dart';
 import '../core/state.dart';
@@ -279,13 +280,16 @@ final class OutboundGate {
       case OfferMsg(:final notice):
         final mine = state.record('of:mine');
         final aud = state.record('of:aud:${notice.id}:$peer');
+        final storedCurrency = storedCurrencyCode(notice.unit, notice.currency);
+        final storedQuote = storedQuoteCurrencyCode(notice.unit, notice.currency);
         return mine != null &&
             mine['id'] == notice.id &&
             aud?['state'] == 'active' &&
             !state.data.containsKey('of:ex:$peer') &&
             mine['amountMinor'] == notice.amountMinor &&
             mine['side'] == notice.side.name &&
-            mine['currency'] == notice.currency.code &&
+            mine['currency'] == storedCurrency &&
+            (mine['quoteCurrency'] as String?) == storedQuote &&
             mine['premium'] == notice.feePct &&
             mine['createdAt'] == notice.createdAt &&
             jsonEncode(mine['methods']) ==
@@ -298,12 +302,17 @@ final class OutboundGate {
         return aud?['room'] == room &&
             aud?['handedN'] != null &&
             (aud?['state'] == 'revoked' || state.record('of:mine')?['id'] != id);
-      case Done(:final id, :final offerId, :final currency, :final amountMinor):
+      case Done(:final id, :final offerId, :final currency, :final unit, :final amountMinor):
         final entries = state.history(peer);
         final matching = entries.where((e) => e['id'] == id && e['mine'] == true && e['kind'] == 'done');
         if (matching.isEmpty) return false;
         final rec = matching.first;
-        if (rec['offerId'] != offerId || rec['currency'] != currency.code || rec['amountMinor'] != amountMinor) {
+        final storedCurrency = storedCurrencyCode(unit, currency);
+        final storedQuote = storedQuoteCurrencyCode(unit, currency);
+        if (rec['offerId'] != offerId ||
+            rec['currency'] != storedCurrency ||
+            (rec['quoteCurrency'] as String?) != storedQuote ||
+            rec['amountMinor'] != amountMinor) {
           return false;
         }
         final refs = entries.where((e) => e['kind'] == 'offerRef' && e['offerId'] == offerId).toList();

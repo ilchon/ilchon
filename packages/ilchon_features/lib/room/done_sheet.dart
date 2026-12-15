@@ -6,6 +6,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
+import '../board/board_parts.dart' show formatOfferAmount;
 import '../l10n/generated/ilchon_localizations.dart';
 import '../setup/setup_view_models.dart' show NavDispatch;
 import 'room_view_models.dart';
@@ -71,9 +72,9 @@ final class _DoneViewState extends State<_DoneView> {
     null => null,
     DoneProblem.notPositive => l10n.roomDoneErrPositive,
     DoneProblem.tooMuch when model.deductsMine => l10n.roomDoneErrTooMuch(
-      formatMoney(model.remaining!.minor, model.currency),
+      formatOfferAmount(model.remaining!, model.currency, model.unit),
     ),
-    DoneProblem.tooMuch => l10n.roomTradableShort(formatMoney(model.remaining!.minor, model.currency)),
+    DoneProblem.tooMuch => l10n.roomTradableShort(formatOfferAmount(model.remaining!, model.currency, model.unit)),
     DoneProblem.failed => l10n.roomDoneFailed,
   };
 
@@ -118,7 +119,7 @@ final class _DoneViewState extends State<_DoneView> {
                 if (theirs != null) ...[
                   const SizedBox(height: IlchonSpace.space16),
                   Text(
-                    l10n.roomDonePeerMarkedLabel(formatMoney(theirs.amount.minor, theirs.currency)),
+                    l10n.roomDonePeerMarkedLabel(formatOfferAmount(theirs.amount, theirs.currency, theirs.unit)),
                     style: theme.text.body2.copyWith(color: colors.text),
                   ),
                 ],
@@ -128,7 +129,7 @@ final class _DoneViewState extends State<_DoneView> {
                   child: IlchonTextField(
                     label: l10n.roomDoneMyConfirmedLabel,
                     kind: IlchonTextFieldKind.number,
-                    hintText: model.currency.code,
+                    hintText: model.unit == OfferUnit.sats ? 'sats' : model.currency.code,
                     controller: _controller,
                     enabled: !model.busy && asking == null,
                     errorText: _problemText(l10n, model),
@@ -158,7 +159,7 @@ final class _DoneViewState extends State<_DoneView> {
                   child: Semantics(
                     liveRegion: true,
                     child: Text(
-                      l10n.roomDoneAsk(formatMoney(asking.minor, model.currency)),
+                      l10n.roomDoneAsk(formatOfferAmount(asking, model.currency, model.unit)),
                       style: theme.text.body1.copyWith(color: colors.text),
                     ),
                   ),

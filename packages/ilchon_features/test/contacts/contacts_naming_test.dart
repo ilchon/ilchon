@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/app/root_tabs.dart';
+import 'package:ilchon_features/chats/chats_tab.dart';
 import 'package:ilchon_features/connect/connect_screen.dart';
 import 'package:ilchon_features/contacts/contact_sheet.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
+import 'package:ilchon_features/contacts/delete_contact_dialog.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_testkit/ilchon_testkit.dart';
 import 'package:provider/provider.dart';
@@ -88,6 +90,7 @@ final class _FakeCore implements IlchonCore, ContactRenaming, ContactDeleting {
   final connectStream = _Stream<ConnectView>(const ConnectIdle());
   final contactsStream = _Stream<List<ContactView>>(const []);
   final audienceStream = _Stream<Map<PeerId, bool>>(const {});
+  _Stream<Map<PeerId, bool>>? customDefaultAudience;
   final myOfferStream = _Stream<MyOfferView?>(null);
   final calls = <String>[];
 
@@ -99,6 +102,9 @@ final class _FakeCore implements IlchonCore, ContactRenaming, ContactDeleting {
 
   @override
   ViewStream<Map<PeerId, bool>> get audience => audienceStream;
+
+  @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => customDefaultAudience ?? audienceStream;
 
   @override
   ViewStream<MyOfferView?> get myOffer => myOfferStream;
@@ -205,7 +211,9 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('rooms sort by latest activity and open directly with local unread state', (tester) async {
+  testWidgets('chats tab sorts rooms by latest activity with unread badge and contacts tab stays contacts-only', (
+    tester,
+  ) async {
     final core = _FakeCore();
     final ana = _contact(_ana, 'Ana');
     final bo = _contact(_bo, 'Bo');
@@ -234,25 +242,27 @@ void main() {
       focus: focus,
       events: events,
       screen: (d) => RootTabs(
-        tab: NavTab.contacts,
+        tab: NavTab.chats,
         dispatch: d,
-        child: ContactsTab(dispatch: d),
+        child: ChatsTab(dispatch: d),
       ),
     );
-    expect(find.text(_l10n.contactsActiveTradesTitle), findsOneWidget);
-    expect(find.text(_l10n.contactsConnect), findsOneWidget);
-    expect(find.text('Ana'), findsNWidgets(2));
-    expect(find.text('Bo'), findsNWidgets(2));
-    expect(tester.getTopLeft(find.text('Bo').first).dy, lessThan(tester.getTopLeft(find.text('Ana').first).dy));
+    expect(find.text(_l10n.contactsActiveTradesTitle), findsNothing);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('Bo'), findsOneWidget);
+    expect(find.textContaining('Hello'), findsOneWidget);
+    expect(find.textContaining(_l10n.chatsDonePreview('₩50,000')), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Bo')).dy, lessThan(tester.getTopLeft(find.text('Ana')).dy));
     expect(find.text(_l10n.contactsUnreadBadge), findsOneWidget);
-    expect(find.textContaining(_l10n.contactsUnreadBadge), findsNWidgets(2));
-    await tester.tap(find.text('Bo').first);
+    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('Bo'));
     expect(focus.peer, _bo);
     expect(events.single, isA<TapOpen>().having((e) => e.kind, 'kind', LayerKind.room));
 
     focus.markSeen(_bo, 'in');
     await tester.pumpAndSettle();
-    expect(find.textContaining(_l10n.contactsUnreadBadge), findsNothing);
+    expect(find.text(_l10n.contactsUnreadBadge), findsNothing);
+    expect(find.text('1'), findsNothing);
     core
         .tradeView(_ana)
         .push(
@@ -265,16 +275,25 @@ void main() {
           ),
         );
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('Ana').first).dy, lessThan(tester.getTopLeft(find.text('Bo').first).dy));
+    expect(tester.getTopLeft(find.text('Ana')).dy, lessThan(tester.getTopLeft(find.text('Bo')).dy));
     expect(find.text(_l10n.contactsUnreadBadge), findsOneWidget);
 
     core.contactsStream.push([bo]);
     await tester.pumpAndSettle();
     expect(core.tradeView(_ana).hasListener, isFalse);
     expect(find.text('Ana'), findsNothing);
-    expect(find.textContaining(_l10n.contactsUnreadBadge), findsNothing);
+    expect(find.text(_l10n.contactsUnreadBadge), findsNothing);
     core.tradeView(_bo).push(TradeView(peer: bo, entries: const []));
     await tester.pumpAndSettle();
+    expect(find.text(_l10n.chatsEmptyTitle), findsOneWidget);
+
+    await _host(
+      tester,
+      core: core,
+      focus: focus,
+      events: events,
+      screen: (d) => ContactsTab(dispatch: d),
+    );
     expect(find.text(_l10n.contactsActiveTradesTitle), findsNothing);
     expect(find.text('Bo'), findsOneWidget);
     await _unmount(tester);
@@ -312,39 +331,78 @@ void main() {
     await _unmount(tester);
   });
 
+  testWidgets('contact sheet distinguishes current-excluded vs default-on sharing state', (tester) async {
+    final core = _FakeCore()
+      ..contactsStream.current = [_contact(_ana, 'Ana')]
+      ..myOfferStream.current = MyOfferView(
+        offer: OfferNotice(
+          id: 'a' * 32,
+          n: 1,
+          side: Side.buy,
+          currency: Currency.krw,
+          amount: Money.fromMinor(50000)!,
+          feePct: 0,
+          methods: const {PayMethod.lightning},
+          createdAt: _now,
+        ),
+        postedAt: _now,
+      )
+      ..audienceStream.current = {_ana: false}
+      ..customDefaultAudience = _Stream<Map<PeerId, bool>>({_ana: true});
+    await _host(
+      tester,
+      core: core,
+      focus: PeerFocus()..choose(_ana),
+      events: [],
+      screen: (d) => ContactSheet(dispatch: d),
+    );
+    expect(find.text(_l10n.contactsReceivesCurrentExcluded), findsOneWidget);
+    await _unmount(tester);
+  });
+
   for (final success in [true, false]) {
-    testWidgets('deleting requires confirmation and closes only on success ($success)', (tester) async {
+    testWidgets('deleting opens DeleteContactDialog and dialog closes only on success ($success)', (tester) async {
       final core = _FakeCore()..deleteResult = success;
       core.contactsStream.current = [_contact(_ana, 'Ana')];
-      final events = <NavEvent>[];
+      final focus = PeerFocus()..choose(_ana);
+      final sheetEvents = <NavEvent>[];
       await _host(
         tester,
         core: core,
-        focus: PeerFocus()..choose(_ana),
-        events: events,
+        focus: focus,
+        events: sheetEvents,
         screen: (d) => ContactSheet(dispatch: d),
       );
       await tester.tap(find.text(_l10n.contactsDeleteAction));
       await tester.pumpAndSettle();
+      expect(sheetEvents, [const TapOpen(LayerKind.deleteContactDialog)]);
+
+      final dialogEvents = <NavEvent>[];
+      await _host(
+        tester,
+        core: core,
+        focus: focus,
+        events: dialogEvents,
+        screen: (d) => DeleteContactDialog(dispatch: d),
+      );
       expect(find.text(_l10n.contactsDeleteBody), findsOneWidget);
       expect(tester.widget<IlchonConfirmDialog>(find.byType(IlchonConfirmDialog)).destructive, isTrue);
       await tester.tap(find.text(_l10n.uiCancel));
       await tester.pumpAndSettle();
       expect(core.deleted, isEmpty);
-      expect(events, isEmpty);
+      expect(dialogEvents, [const Close(LayerKind.deleteContactDialog)]);
 
-      await tester.tap(find.text(_l10n.contactsDeleteAction));
-      await tester.pumpAndSettle();
+      dialogEvents.clear();
       await tester.tap(find.text(_l10n.contactsDeleteConfirm));
       await tester.pumpAndSettle();
       expect(core.deleted, [_ana]);
       if (success) {
         expect(find.text(_l10n.contactsDeleteSuccess), findsOneWidget);
-        expect(events.single, isA<Close>().having((e) => e.kind, 'kind', LayerKind.contactSheet));
+        expect(dialogEvents, [const Close(LayerKind.deleteContactDialog)]);
       } else {
-        expect(find.text(_l10n.contactsDeleteFailed), findsOneWidget);
-        expect(find.byType(ContactSheet), findsOneWidget);
-        expect(events, isEmpty);
+        expect(find.text(keepKoreanWords(_l10n.contactsDeleteFailed)), findsOneWidget);
+        expect(find.byType(DeleteContactDialog), findsOneWidget);
+        expect(dialogEvents, isEmpty);
       }
       await _unmount(tester);
     });

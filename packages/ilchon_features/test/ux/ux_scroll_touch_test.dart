@@ -7,6 +7,7 @@ import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/app/root_tabs.dart';
 import 'package:ilchon_features/board/board_tab.dart';
 import 'package:ilchon_features/board/offer_sheet.dart';
+import 'package:ilchon_features/chats/chats_tab.dart';
 import 'package:ilchon_features/connect/connect_screen.dart';
 import 'package:ilchon_features/connect/qr_view.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
@@ -140,6 +141,9 @@ final class _UxFakeCore implements IlchonCore, ContactBackupControl {
 
   @override
   ViewStream<Map<PeerId, bool>> get audience => audienceStream;
+
+  @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => audienceStream;
 
   @override
   ViewStream<OfferSendState> get offerSendState => offerSendStream;
@@ -388,6 +392,7 @@ void main() {
               for (final (tab, body) in [
                 (NavTab.board, BoardTab(dispatch: (_) {})),
                 (NavTab.contacts, ContactsTab(dispatch: (_) {})),
+                (NavTab.chats, ChatsTab(dispatch: (_) {})),
                 (
                   NavTab.settings,
                   SettingsTab(
@@ -408,10 +413,11 @@ void main() {
                   transfer: _FakeTransfer(),
                   child: RootTabs(tab: tab, dispatch: (_) {}, child: body),
                 );
-                if (tab != NavTab.settings) {
-                  _expectMinTouchTargets(tester, find.byType(IlchonButton));
-                } else {
+                if (tab == NavTab.settings) {
                   _expectMinTouchTargets(tester, find.byType(IlchonSegmentedControl<RelockDelay>));
+                } else {
+                  expect(tester.getSize(find.byType(IlchonTabBar)).height, greaterThanOrEqualTo(IlchonSize.bottomNav));
+                  if (tab != NavTab.chats) _expectMinTouchTargets(tester, find.byType(IlchonButton));
                 }
                 await tester.drag(find.byType(ListView).first, const Offset(0, -320));
                 await tester.pumpAndSettle();

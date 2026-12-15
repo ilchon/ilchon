@@ -15,11 +15,11 @@ const _moduleFile = String.fromEnvironment('ILCHON_MDK_JS', defaultValue: 'ilcho
 const _wasmFile = String.fromEnvironment('ILCHON_MDK_WASM', defaultValue: 'ilchon_mdk_wasm_bg.wasm');
 const _testRelays = String.fromEnvironment('ILCHON_TEST_RELAYS');
 
-// Keep the values and order from DEFAULT_RELAYS and LOOKUP_RELAYS in src/contracts.ts.
+// Default Marmot message relays (distinct operators) and lookup relay.
 const _writeRelays = [
   'wss://relay.coinos.io',
   'wss://nostr.mom',
-  'wss://nostr.21crypto.ch',
+  'wss://nostr.self-determined.de',
   'wss://relay.us.whitenoise.chat',
 ];
 const _lookupRelays = ['wss://purplepag.es'];

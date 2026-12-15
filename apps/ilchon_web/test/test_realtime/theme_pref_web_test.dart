@@ -27,7 +27,7 @@ void main() {
   });
 
   for (final system in IlchonAppearance.values) {
-    test('uses $system only when no valid preference is saved', () {
+    test('defaults to light regardless of system $system when no preference is saved', () {
       final original = globalContext['matchMedia'];
       final yes = web.window.matchMedia('all');
       final no = web.window.matchMedia('not all');
@@ -36,9 +36,9 @@ void main() {
         JSString query,
       ) => query.toDart == '(prefers-color-scheme: dark)' && system == IlchonAppearance.dark ? yes : no).toJS;
 
-      expect(loadWebAppearance(), system);
+      expect(loadWebAppearance(), IlchonAppearance.light);
       store.setItem(key, 'invalid');
-      expect(loadWebAppearance(), system);
+      expect(loadWebAppearance(), IlchonAppearance.light);
       for (final saved in IlchonAppearance.values) {
         store.setItem(key, saved.name);
         expect(loadWebAppearance(), saved);

@@ -167,12 +167,13 @@ Future<Result<AppPorts, Widget>> _openWebPorts(
   if (acquired case Err<void, NetFailure>(:final error)) {
     return Err(
       error == NetFailure.profileOpenElsewhere
-          ? SingleTabBlockedApp(onReload: reloadPage, themeController: themeController)
+          ? SingleTabBlockedApp(onReload: reloadPage, themeController: themeController, locale: const Locale('ko'))
           : StartFailedApp(
               failure: StartFailure.engine,
               log: 'start-failure: ${error.name}',
               onReload: reloadPage,
               themeController: themeController,
+              locale: const Locale('ko'),
             ),
     );
   }
@@ -184,6 +185,7 @@ Future<Result<AppPorts, Widget>> _openWebPorts(
         log: 'start-failure: engine',
         onReload: reloadPage,
         themeController: themeController,
+        locale: const Locale('ko'),
       ),
     );
   }
@@ -194,6 +196,7 @@ Future<Result<AppPorts, Widget>> _openWebPorts(
         log: 'start-failure: lockLost',
         onReload: reloadPage,
         themeController: themeController,
+        locale: const Locale('ko'),
       ),
     );
   }
@@ -270,6 +273,7 @@ Future<Widget?> _previewApp(Uri page, IlchonThemeController themeController) asy
       onReload: reloadPage,
       onReset: () async {},
       themeController: themeController,
+      locale: const Locale('ko'),
     );
   }
   final gate = switch (query['gate']) {
@@ -287,8 +291,9 @@ Future<Widget?> _previewApp(Uri page, IlchonThemeController themeController) asy
       onInstall: () {},
       qrEncode: gate == InstallScreenKind.phoneOnly ? await _loadQrEncode() : null,
       themeController: themeController,
+      locale: const Locale('ko'),
     );
   }
-  if (query['crash'] == '1') return CrashPreviewApp(themeController: themeController);
+  if (query['crash'] == '1') return CrashPreviewApp(themeController: themeController, locale: const Locale('ko'));
   return null;
 }

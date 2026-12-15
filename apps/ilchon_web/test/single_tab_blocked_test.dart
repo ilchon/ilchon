@@ -14,7 +14,6 @@ void main() {
     await tester.pumpWidget(SingleTabBlockedApp(onReload: () => reloads++));
     await tester.pumpAndSettle();
     expect(find.text('이미 다른 탭에서 열려 있어요.\n그 탭을 닫고 다시 시도해 주세요.'), findsOneWidget);
-    final semantics = tester.ensureSemantics();
     expect(
       tester.getSemantics(find.text('이미 다른 탭에서 열려 있어요.\n그 탭을 닫고 다시 시도해 주세요.')),
       matchesSemantics(
@@ -26,6 +25,5 @@ void main() {
     await tester.tap(find.text('새로고침'));
     await tester.pump();
     expect(reloads, 1);
-    semantics.dispose();
   });
 }

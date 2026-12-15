@@ -91,8 +91,10 @@ ilchon hides what you say. It does not hide that you are talking, or when.
   the snapshot.
 - The number and size of stored records are visible. Some app preferences, such as the theme, and
   storage-format metadata are available before unlock.
-- The installed app requests persistent browser storage after profile setup. The browser can decline
-  the request, and clearing its app data can still remove the local profile.
+- The deployed app runs only after installing it to your home screen (`standalone` mode), keeping its
+  storage separate from mobile browser tabs, and requests persistent browser storage after profile
+  setup. The browser can decline the request, and clearing its app data can still remove the local
+  profile.
 
 ### Recovery and usability
 

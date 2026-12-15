@@ -11,7 +11,7 @@ import 'package:provider/provider.dart';
 
 import '../app/peer_focus.dart';
 import '../app/qr_encode.dart';
-import '../board/board_parts.dart' show sideWord;
+import '../board/board_parts.dart' show formatOfferAmount, sideWord;
 import '../contacts/contact_parts.dart';
 import '../l10n/generated/ilchon_localizations.dart';
 import '../navigation/nav_controller.dart';
@@ -787,7 +787,8 @@ final class _ShareOffer extends StatelessWidget {
     final offer = model.activeOffer?.offer;
     if (offer == null) return const SizedBox.shrink();
     final on = model.shareOfferWith(contact.peer);
-    final summary = '${sideWord(l10n, offer.side)}${l10n.roomSep}${formatMoney(offer.amount.minor, offer.currency)}';
+    final summary =
+        '${sideWord(l10n, offer.side)}${l10n.roomSep}${formatOfferAmount(offer.amount, offer.currency, offer.unit)}';
     return IlchonCard(
       color: colors.homeSurface,
       child: Row(

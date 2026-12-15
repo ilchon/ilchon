@@ -21,6 +21,7 @@ STEPS=(
   check:signer
   check:records
   check:history
+  check:e2e-waits
   check:i18n
   check:i18n-table
   check:inbox

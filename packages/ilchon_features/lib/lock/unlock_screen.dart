@@ -37,6 +37,7 @@ final class _UnlockViewState extends State<_UnlockView> {
   static const _pinLength = 6;
   String _pin = '';
   bool _submitting = false;
+  bool _confirmingReset = false;
   int _errorEpoch = 0;
 
   @override
@@ -81,18 +82,15 @@ final class _UnlockViewState extends State<_UnlockView> {
     }
   }
 
-  Future<void> _reset(BuildContext context, UnlockViewModel model) async {
-    final l10n = IlchonLocalizations.of(context)!;
-    final confirmed = await showIlchonConfirmDialog(
-      context,
-      title: l10n.lockResetTitle,
-      message: l10n.lockResetBody,
-      confirmLabel: l10n.lockResetConfirm,
-      cancelLabel: l10n.uiCancel,
-      destructive: true,
-    );
-    if (!confirmed || !mounted) return;
-    setState(() => _pin = '');
+  void _askReset() => setState(() => _confirmingReset = true);
+
+  void _cancelReset() => setState(() => _confirmingReset = false);
+
+  Future<void> _confirmReset(UnlockViewModel model) async {
+    setState(() {
+      _confirmingReset = false;
+      _pin = '';
+    });
     await model.reset();
   }
 
@@ -101,62 +99,79 @@ final class _UnlockViewState extends State<_UnlockView> {
     final l10n = IlchonLocalizations.of(context)!;
     final model = context.watch<UnlockViewModel>();
     final colors = IlchonTheme.of(context).colors;
-    return ColoredBox(
-      color: colors.bg,
-      child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                IlchonSpace.page,
-                IlchonSpace.space32,
-                IlchonSpace.page,
-                IlchonSpace.space8,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(
-                    child: CoconutScaleInAnimation(child: IlchonBrandMark(size: IlchonBrandMarkSize.md)),
+    return Stack(
+      children: [
+        ColoredBox(
+          color: colors.bg,
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: IlchonSize.appMaxWidth),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    IlchonSpace.page,
+                    IlchonSpace.space32,
+                    IlchonSpace.page,
+                    IlchonSpace.space8,
                   ),
-                  const SizedBox(height: IlchonSpace.space16),
-                  Expanded(
-                    child: IlchonPinPad(
-                      title: l10n.lockUnlockTitle,
-                      subtitle: l10n.pinUnlockPrompt,
-                      pin: _pin,
-                      length: _pinLength,
-                      enabled: model.waitLeft == null,
-                      filledCount: _submitting ? _pinLength : null,
-                      busy: model.busy || _submitting,
-                      busyLabel: _submitting ? l10n.pinUnlockChecking : null,
-                      errorEpoch: _errorEpoch,
-                      errorText: _error(l10n, model),
-                      deleteLabel: l10n.pinKeypadDelete,
-                      clearLabel: l10n.pinKeypadClear,
-                      onDigit: (digit) => _enterDigit(digit, model),
-                      onClear: () {
-                        if (!model.blocked && _pin.isNotEmpty) setState(() => _pin = '');
-                      },
-                      onDelete: () {
-                        if (_pin.isNotEmpty) setState(() => _pin = _pin.substring(0, _pin.length - 1));
-                      },
-                      footer: IlchonButton(
-                        label: l10n.pinForgotLink,
-                        variant: IlchonButtonVariant.text,
-                        destructive: true,
-                        expand: false,
-                        onPressed: model.busy || _submitting ? null : () => _reset(context, model),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(
+                        child: CoconutScaleInAnimation(child: IlchonBrandMark(size: IlchonBrandMarkSize.md)),
                       ),
-                    ),
+                      const SizedBox(height: IlchonSpace.space16),
+                      Expanded(
+                        child: IlchonPinPad(
+                          title: l10n.lockUnlockTitle,
+                          subtitle: l10n.pinUnlockPrompt,
+                          pin: _pin,
+                          length: _pinLength,
+                          enabled: model.waitLeft == null,
+                          filledCount: _submitting ? _pinLength : null,
+                          busy: model.busy || _submitting,
+                          busyLabel: _submitting ? l10n.pinUnlockChecking : null,
+                          errorEpoch: _errorEpoch,
+                          errorText: _error(l10n, model),
+                          deleteLabel: l10n.pinKeypadDelete,
+                          clearLabel: l10n.pinKeypadClear,
+                          onDigit: (digit) => _enterDigit(digit, model),
+                          onClear: () {
+                            if (!model.blocked && _pin.isNotEmpty) setState(() => _pin = '');
+                          },
+                          onDelete: () {
+                            if (_pin.isNotEmpty) setState(() => _pin = _pin.substring(0, _pin.length - 1));
+                          },
+                          footer: IlchonButton(
+                            label: l10n.pinForgotLink,
+                            variant: IlchonButtonVariant.text,
+                            destructive: true,
+                            expand: false,
+                            onPressed: model.busy || _submitting ? null : _askReset,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
         ),
-      ),
+        if (_confirmingReset)
+          IlchonConfirmOverlay(
+            onDismiss: _cancelReset,
+            dialog: IlchonConfirmDialog(
+              title: l10n.lockResetTitle,
+              message: l10n.lockResetBody,
+              confirmLabel: l10n.lockResetConfirm,
+              cancelLabel: l10n.uiCancel,
+              destructive: true,
+              onCancel: _cancelReset,
+              onConfirm: () => _confirmReset(model),
+            ),
+          ),
+      ],
     );
   }
 }

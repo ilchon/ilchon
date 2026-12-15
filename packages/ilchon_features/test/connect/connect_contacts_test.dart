@@ -65,6 +65,9 @@ final class _FakeCore implements IlchonCore {
   ViewStream<Map<PeerId, bool>> get audience => audienceStream;
 
   @override
+  ViewStream<Map<PeerId, bool>> get defaultAudience => audienceStream;
+
+  @override
   ViewStream<MyOfferView?> get myOffer => offerStream;
 
   @override
@@ -389,7 +392,6 @@ void main() {
     });
 
     testWidgets('the close button and browser back stop reads before the screen is removed', (tester) async {
-      final semantics = tester.ensureSemantics();
       final core = _FakeCore();
       final camera = _FakeCamera();
       final history = FakeHistory();
@@ -460,7 +462,6 @@ void main() {
       delegate.dispose();
       navigation.dispose();
       history.dispose();
-      semantics.dispose();
     });
 
     testWidgets('hiding the tab cancels a pending request, and showing it needs a new tap', (tester) async {
@@ -693,7 +694,6 @@ void main() {
     });
 
     testWidgets('my QR image is announced to screen readers', (tester) async {
-      final semantics = tester.ensureSemantics();
       final core = _FakeCore();
       await _host(
         tester,
@@ -708,7 +708,6 @@ void main() {
       await tester.pump();
       expect(find.bySemanticsLabel(_l10n.connectMyQrImageLabel), findsOneWidget);
       await _unmount(tester);
-      semantics.dispose();
     });
 
     testWidgets('the jump button moves focus to the code field', (tester) async {

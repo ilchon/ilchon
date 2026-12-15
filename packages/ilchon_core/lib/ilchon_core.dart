@@ -248,6 +248,7 @@ export 'src/domain/matching/matching.dart'
         evaluateCounterpartyCompatibility,
         maxOfferFeePct,
         minOfferFeePct,
+        offerTtlMs,
         planOfferDelivery;
 export 'src/domain/offer/offer.dart'
     show
@@ -294,6 +295,8 @@ export 'src/domain/payments/payments.dart'
         TextPart,
         addressProblem,
         asksOver,
+        asksOverBigInt,
+        asksOverSats,
         bip21,
         btcText,
         decodeInvoice,
@@ -373,7 +376,8 @@ export 'src/domain/protection/protection.dart'
         pinProblem,
         pinWaitAfter,
         relockStep;
-export 'src/domain/rates/rates.dart' show RateBook, RateFeed, RateQuote, maxPriceAgeMs, minRefreshGapMs;
+export 'src/domain/rates/rates.dart'
+    show RateBook, RateFeed, RateFreshness, RateQuote, RateSnapshot, maxPriceAgeMs, minRefreshGapMs;
 export 'src/domain/relationship/relationship.dart'
     show
         ActiveContact,
@@ -402,7 +406,7 @@ export 'src/domain/relationship/relationship.dart'
         peerRoleOf,
         repliedLinkTtl,
         scanTrustDuration;
-export 'src/domain/shared/currency.dart' show AmountKeyboard, Currency, defaultCurrency;
+export 'src/domain/shared/currency.dart' show AmountKeyboard, Currency, OfferUnit, defaultCurrency;
 export 'src/domain/shared/instant.dart' show Instant;
 export 'src/domain/shared/lang.dart' show Lang;
 export 'src/domain/shared/money.dart' show Money, maxMinor;

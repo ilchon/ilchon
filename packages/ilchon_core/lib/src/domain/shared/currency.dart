@@ -10,6 +10,35 @@ enum AmountKeyboard {
   decimal,
 }
 
+/// Whether an offer or trade completion amount is denominated in fiat currency or in satoshis.
+enum OfferUnit {
+  /// Denominated in the minor unit of a fiat [Currency].
+  fiat,
+
+  /// Denominated directly in satoshis, with a fiat quote [Currency] used only for reference conversion.
+  sats,
+}
+
+/// The persisted `currency` field for [unit] and [currency] (`'SATS'` for sats offers, else ISO code).
+String storedCurrencyCode(OfferUnit unit, Currency currency) => unit == OfferUnit.sats ? 'SATS' : currency.code;
+
+/// The optional persisted `quoteCurrency` field for [unit] and [currency], omitted unless sats with non-KRW quote.
+String? storedQuoteCurrencyCode(OfferUnit unit, Currency currency) =>
+    unit == OfferUnit.sats && currency != Currency.krw ? currency.code : null;
+
+/// Parses persisted `(currency, quoteCurrency)` into `(unit, currency)`.
+({OfferUnit unit, Currency currency})? parseStoredUnitCurrency(Object? rawCurrency, [Object? rawQuote]) {
+  if (rawCurrency == 'SATS') {
+    if (rawQuote == null) return (unit: OfferUnit.sats, currency: Currency.krw);
+    if (rawQuote is! String) return null;
+    final quote = Currency.tryParse(rawQuote);
+    return quote == null ? null : (unit: OfferUnit.sats, currency: quote);
+  }
+  if (rawCurrency is! String) return null;
+  final fiat = Currency.tryParse(rawCurrency);
+  return fiat == null ? null : (unit: OfferUnit.fiat, currency: fiat);
+}
+
 /// A fiat currency an offer can be in. Everything that depends on the currency comes from this table.
 enum Currency {
   /// South Korean won. Whole won only.

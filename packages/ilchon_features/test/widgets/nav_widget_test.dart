@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_design/ilchon_design.dart';
 import 'package:ilchon_features/board/board_tab.dart';
+import 'package:ilchon_features/chats/chats_tab.dart';
 import 'package:ilchon_features/contacts/contacts_tab.dart';
 import 'package:ilchon_features/contacts/contacts_view_models.dart';
 import 'package:ilchon_features/ilchon_features.dart';
@@ -30,6 +31,8 @@ final class _EmptyCore implements IlchonCore {
   final offerSendState = const _Fixed<OfferSendState>(OfferSent());
   @override
   final audience = const _Fixed<Map<PeerId, bool>>({});
+  @override
+  final defaultAudience = const _Fixed<Map<PeerId, bool>>({});
   @override
   final openRelays = const _Fixed(0);
   @override
@@ -99,10 +102,19 @@ void main() {
     }
 
     checkPanel(contacts, board, l10n.contactsEmptyTitle, l10n.boardZeroContactsTitle);
+    await tester.tap(find.text(l10n.homeTabChats));
+    await tester.pump();
+    final chats = tester.element(find.byType(ChatsTab));
+    expect(ModalRoute.of(chats), same(route));
+    expect(chats.read<ContactsViewModel>(), same(model));
+    expect(TickerMode.valuesOf(chats).enabled, isTrue);
+    expect(find.text(l10n.chatsEmptyTitle), findsOneWidget);
     await tester.tap(find.text(l10n.homeTabOffers));
     await tester.pump();
     checkPanel(board, contacts, l10n.boardZeroContactsTitle, l10n.contactsEmptyTitle);
+    expect(TickerMode.valuesOf(chats).enabled, isFalse);
     expect(tester.element(find.byType(ContactsTab, skipOffstage: false)), same(contacts));
+    expect(tester.element(find.byType(ChatsTab, skipOffstage: false)), same(chats));
   });
 
   for (final reduced in [false, true]) {
@@ -122,7 +134,6 @@ void main() {
   }
 
   testWidgets('NAVW-01 every non-root layer except setupStart has exactly one nav-close', (tester) async {
-    final semantics = tester.ensureSemantics();
     for (final spec in routeTable) {
       final harness = NavHarness(identity: !_isSetup(spec.kind));
       await tester.pumpWidget(harness.app);
@@ -140,7 +151,6 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox.shrink());
     }
-    semantics.dispose();
   });
 
   Future<NavHarness> openSheet(WidgetTester tester) async {
@@ -161,8 +171,6 @@ void main() {
   }
 
   testWidgets('NAVW-02 barrier tap, drag, Escape and the close button each end in one history back', (tester) async {
-    final semantics = tester.ensureSemantics();
-
     var harness = await openSheet(tester);
     await tester.tapAt(const Offset(10, 10));
     await expectClosedByBackOnce(tester, harness);
@@ -178,14 +186,11 @@ void main() {
     harness = await openSheet(tester);
     await tester.tap(find.bySemanticsIdentifier('nav-close'));
     await expectClosedByBackOnce(tester, harness);
-
-    semantics.dispose();
   });
 
   testWidgets('NAVW-03 closing the sending sheet does not cancel the send', (tester) async {
     final job = FakeSendJob();
     final harness = NavHarness(job: job);
-    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(harness.app);
     await tester.pumpAndSettle();
 
@@ -203,6 +208,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(job.cancelCalls, 0);
     expect(find.text('card-done'), findsOneWidget);
-    semantics.dispose();
   });
 }

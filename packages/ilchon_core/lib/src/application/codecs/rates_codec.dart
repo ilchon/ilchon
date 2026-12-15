@@ -160,6 +160,9 @@ final class ExchangeRateBook {
 
   /// The prices no more than 10 minutes old at [now].
   Map<Currency, double> pricesAt(Instant now) => _book.pricesAt(now);
+
+  /// The rate snapshot for [currency] at [now], keeping stale prices distinct from unavailable ones.
+  RateSnapshot snapshotAt(Currency currency, Instant now) => _book.snapshotAt(currency, now);
 }
 
 /// Connects [ExchangeRateBook] and [RateRequest] to [FetchRatesUseCase].
