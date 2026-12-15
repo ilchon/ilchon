@@ -10,10 +10,10 @@ Built at **bitcoin++ Seoul 2026** (privacy edition).
 ## What it does
 
 ilchon is a serverless web app for peer-to-peer bitcoin trades between people who already trust each
-other. Open the Flutter app in Safari or Chrome on your phone. You can add it to your home screen or
-continue in the mobile browser. On iOS, install before creating a key if you want to use the installed
-app, since Safari and the installed app keep separate data. The desktop screen on the deployed site
-shows a QR code to open the app on your phone.
+other. Open the Flutter app in Safari (iOS) or Chrome (Android) on your phone and add it to your
+home screen. Release builds require the installed home-screen app (`standalone` mode) before you can
+create or unlock a profile, since mobile browser tabs and installed apps keep separate data. The
+desktop screen on the deployed site shows a QR code to open the app on your phone.
 
 1. **Set up your key.** Create an ilchon key, save its 12 recovery words and set a 6-digit PIN.
    You can also restore an existing Flutter profile from its recovery words. Use a separate bitcoin
@@ -21,14 +21,20 @@ shows a QR code to open the app on your phone.
 2. **Connect in person.** Open the connect screen and scan each other's one-time QR codes. Both sides
    must provide their code to create a contact ("ilchon", a first-degree connection). You can give
    the contact a private nickname. The app saves the name locally and includes it in the encrypted backup.
-3. **Post an offer.** Choose buy or sell, an amount in KRW or USD, a premium or discount to the
-   reference price (−50% to +50%) and the payment methods you accept (Lightning, on-chain).
-4. **Choose who sees it.** Active contacts are included by default. You can exclude specific contacts
-   before or after posting. A contact you add while an offer is up is excluded until you include them.
-5. **Trade.** See received offers on the board and open a private two-person room from an offer or
-   your contacts. Agree on the terms and share a Lightning invoice or on-chain receiving address.
-   Use a bank transfer for fiat. Open the payment request in your wallet or copy it there, and check
-   the amount and destination before sending. Both people mark the trade done after checking receipt.
+3. **Post an offer.** Choose buy or sell, enter an amount in KRW or satoshis (sats), set a premium
+   or discount to the reference price (−50% to +50%), and pick the payment methods you accept
+   (Lightning, on-chain). The amount stays fixed in the unit you entered while the reference conversion
+   updates with the exchange rate. Active offers withdraw automatically after 7 days; to change terms,
+   withdraw the current offer and post a new one.
+4. **Choose who sees it.** Contacts added in person default to sharing new offers, while contacts
+   restored from backup or added while an offer is already up stay excluded until you include them.
+   You can toggle per-contact sharing before or after posting.
+5. **Trade.** See received offers on the **Offers** tab and open a private two-person room in **Chats**
+   (or from **Contacts**). Agree on the amount in chat and share a Lightning invoice or on-chain
+   receiving address. Use a bank transfer for fiat. Open the payment request in your wallet or copy it
+   there, and check the amount and destination before sending. Both people mark the trade done after
+   checking receipt; partial trades deduct the completed amount from the remaining offer automatically,
+   and completing the full amount withdraws the offer.
 6. **Delete quietly.** Deleting a contact stops new offers to them without sending a withdrawal or
    a deletion notice. The contact keeps messages they already received.
 
@@ -108,7 +114,7 @@ through MDK compiled to WebAssembly (`ilchon_mdk_wasm`).
 Other payment formats: BOLT 11 for Lightning invoices and BIP-21, BIP-173 and BIP-350 for mainnet
 on-chain address checks and `bitcoin:` links. Payment happens in your wallet.
 
-Relays: `wss://relay.coinos.io`, `wss://nostr.mom`, `wss://nostr.21crypto.ch`,
+Relays: `wss://relay.coinos.io`, `wss://nostr.mom`, `wss://nostr.self-determined.de`,
 `wss://relay.us.whitenoise.chat`. Lookup relay: `wss://purplepag.es` (with fallback to the configured
 message relays above when unavailable or missing peer relay lists). Marmot connections are limited to
 these configured relays, so a room with no shared message relay cannot be reached. Encrypted contact
