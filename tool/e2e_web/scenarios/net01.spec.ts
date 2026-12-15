@@ -20,10 +20,12 @@ test('NET-01 허용 목록 밖 외부 통신 0건', async ({ session, profile })
   await a.unlock(pins.A);
   await a.board();
   await a.button('앱 설정').click();
+  await expect(a.page.getByRole('heading', { name: '앱 설정', exact: true })).toBeVisible();
+  await a.page.waitForTimeout(450);
   const legal = a.button('이용 안내 및 개인정보');
-  await expect(legal).toBeAttached();
   await a.page.mouse.move(190, 600);
   await a.page.mouse.wheel(0, 800);
+  await expect(legal).toBeAttached();
   await expect(legal).toBeInViewport({ ratio: 1 });
   await legal.click();
   await expect(a.text(/거래와 책임 안내/)).toBeVisible();
