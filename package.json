@@ -30,6 +30,7 @@
     "check:signer": "tsx --test core_js/src/signer.test.ts",
     "check:records": "tsx --test core_js/src/records.test.ts",
     "check:history": "tsx --test src/screens/shell/overlay-history.test.ts",
+    "check:e2e-waits": "tsx --test tool/e2e_web/fixed-waits.test.ts",
     "check:support-log": "tsx scripts/check-support-log.ts",
     "check:engine": "tsx scripts/check-engine.ts",
     "check:csp": "tsx scripts/check-csp.ts",

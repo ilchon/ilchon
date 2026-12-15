@@ -12,6 +12,9 @@ const tickerResponses: ReadonlyMap<string, object> = new Map<string, object>([
   ['https://api.kraken.com/0/public/Ticker?pair=XBTUSD', { result: { XXBTZUSD: { c: ['80000', '1'] } } }],
 ]);
 
+/** The app's 400 ms push lock (`_pushLockMs` in nav_reducer.dart) plus margin. Used only by settleNavigation. */
+const NAVIGATION_SETTLE_MS = 450;
+
 export async function enableSemantics(page: Page) {
   await page.waitForFunction(() => document.querySelector('flt-semantics-placeholder, flt-semantics [role]'));
   const placeholder = page.locator('flt-semantics-placeholder');
@@ -330,8 +333,19 @@ export class Profile {
     await this.evidence('받는일촌');
     await this.page.goBack();
     await expect(this.page.getByRole('heading', { name: '일촌이 올린 매물', exact: true })).toBeVisible();
-    // Flutter handles browser popstate asynchronously and enforces a 400 ms navigation cooldown.
-    await this.page.waitForTimeout(450);
+    await this.settleNavigation();
+  }
+  /**
+   * Waits until the app accepts the next navigation push again.
+   * No DOM state shows this: nav_reducer.dart (`_pushLockMs`) drops a push within 400 ms of the previous one and
+   * the browser popstate is handled asynchronously, so a fixed wait is the only signal. Use this, never a raw wait.
+   */
+  async settleNavigation() {
+    await this.page.waitForTimeout(NAVIGATION_SETTLE_MS);
+  }
+  /** Keeps watching for something that must NOT happen (a negative assertion needs a window). */
+  async observeQuietly(ms: number) {
+    await this.page.waitForTimeout(ms);
   }
   private async waitForStableBox(locator: Locator) {
     await expect(locator).toBeVisible();
@@ -361,7 +375,7 @@ export class Profile {
     await this.board();
     if (await this.button('내리기').count()) {
       await this.withdraw();
-      await this.page.waitForTimeout(450);
+      await this.settleNavigation();
     }
     await this.button('매물 올리기').click();
     await this.waitForStableBox(this.field('금액'));
@@ -454,8 +468,7 @@ export class Profile {
       if (await board.isVisible()) break;
       // A layer may finish closing while Playwright waits for a stable target.
       await navigation.click();
-      // Flutter handles a layer close asynchronously through browser popstate.
-      await this.page.waitForTimeout(450);
+      await this.settleNavigation();
     }
     await board.click();
     await expect(board).toHaveAttribute('aria-current', 'true');
@@ -491,8 +504,7 @@ export class Profile {
     await this.openContacts();
     await this.contact(name).click();
     await expect(this.page.getByRole('heading', { name, exact: true })).toBeVisible();
-    // The app ignores a second navigation push for 400 ms after opening the contact sheet.
-    await this.page.waitForTimeout(450);
+    await this.settleNavigation();
     await this.button('대화방 열기').click();
     await expect(this.field('메시지 입력')).toBeVisible();
   }

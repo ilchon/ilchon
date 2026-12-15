@@ -230,7 +230,7 @@ test('R7 지운 프로필의 12단어 복구와 수신자 재선택', async ({ s
   await a.postOffer('160000');
   await expect(a.button('받을 일촌 선택')).toBeVisible();
   // A negative delivery assertion needs an observation window after the send state has settled.
-  await a.page.waitForTimeout(2000);
+  await a.observeQuietly(2000);
   const afterNoAudience = await relayEvents(session);
   const noAudienceEnd = profiles.map(peer => peer.wire.published.length);
   const groupEvents = a.wire.published.slice(sentBefore[0], noAudienceEnd[0]).filter(event => event.kind === 445);
