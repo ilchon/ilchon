@@ -138,7 +138,16 @@ const List<List<String>> bannedIdentifierWords = [
 const Set<String> bannedMemberUses = {'Clipboard.getData'};
 
 /// Shapes of tracking numbers that a comment may not cite, as regular expressions over the comment text.
-const List<String> internalIdPatterns = [r'결정 ?\d+', r'\bOD-\d+\b', r'\bO-\d+\b', r'\bV-[A-Z]+(?:-[A-Z0-9]+)+\b'];
+const List<String> internalIdPatterns = [
+  r'결정 ?\d+',
+  r'\b[Dd]ecision #?\d+',
+  r'\bOD-\d+\b',
+  r'\bO-\d+\b',
+  r'\bV-[A-Z]+(?:-[A-Z0-9]+)+\b',
+];
+
+/// A decision number written into a Dart file name, such as `offer_sharing_d299_test.dart`.
+const String internalIdInFileName = r'(?:^|_)d\d+(?=[_.])';
 
 /// Zones every zone may use without a row in [zoneMap].
 const Set<String> openZones = {'shared', 'wire'};

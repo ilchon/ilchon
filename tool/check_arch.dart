@@ -267,6 +267,20 @@ Iterable<Violation> _checkInternalIds(String file, String at) sync* {
   }
 }
 
+final _internalIdFileName = RegExp(internalIdInFileName);
+
+/// A file name is read in every test report and stack trace, so it names the behaviour, not a decision number.
+Iterable<Violation> _checkInternalIdInFileName(String at) sync* {
+  final hit = _internalIdFileName.firstMatch(p.basename(at));
+  if (hit == null) return;
+  yield Violation(
+    at,
+    1,
+    'internal-id',
+    'file name cites an internal id (${hit[0]!.replaceFirst('_', '')}): name the behaviour it checks instead',
+  );
+}
+
 Iterable<Violation> _checkDesignTokens(String file, String path) {
   final unit = parseString(content: File(file).readAsStringSync(), path: file, throwIfDiagnostics: false).unit;
   final visitor = _DesignTokenVisitor();
@@ -379,6 +393,7 @@ Iterable<Violation> _checkFiles(Workspace ws, WorkspaceMember member) sync* {
     final inLib = p.isWithin(member.lib, file);
     if (!member.isRoot) yield* _checkBannedNames(file, at);
     if (!file.endsWith('.g.dart')) yield* _checkInternalIds(file, at);
+    yield* _checkInternalIdInFileName(at);
     if (inLib &&
         designTokenPackages.contains(member.name) &&
         p.basename(file) != generatedDesignTokens &&
