@@ -48,6 +48,8 @@ test('DEMO-TRADE 한 프로필 대상 선택 → 매물 → 받은 매물 → �
   await a.chat('화면 시험 대화 한 줄');
   await a.openReceive();
   await a.page.goBack();
+  await expect(a.field('비트코인 받을 곳')).toHaveCount(0);
+  await a.settleNavigation();
   await a.complete('10000');
 });
 
