@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Offers denominated in satoshis, with a fiat quote currency used only for the reference conversion and sats quick-add amounts in the offer sheet.
+- Per-contact sharing defaults that decide which contacts receive a newly posted offer.
+- Automatic withdrawal of active offers 7 days after they are posted.
+- Exchange rate freshness (`RateFreshness`, `RateSnapshot`) in `ilchon_core`, with warnings and a retry action in the offer sheet and trade room when the rate is stale or unavailable.
+
+### Changed
+
+- Bottom navigation now has three tabs (contacts, offers, chats) with an unread badge on chats.
+- Offer and trade amounts persist an `SATS` currency code and an optional `quoteCurrency` for sats offers; existing fiat records read unchanged.
+
+### Fixed
+
+- Dialogs expose the dialog semantics role to screen readers.
+- An active toast is dismissed before the offer sheet opens.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
