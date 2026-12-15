@@ -62,7 +62,7 @@ test('R1 서로 등록 → 매물 수신 → 거래방 대화 → 받을 곳 →
       if (message.text() === 'ILCHON_TEST_MDK_SIGNED_450') signedProofs++;
     });
     await peer.install(peer === a ? pins.A : pins.B);
-    await expect(peer.button('조건')).toBeVisible();
+    await expect(peer.button('매물')).toBeVisible();
     await writeEvidence(`R1-ready-${peer.name}`, { coreReadyAfterPin: true, signedKind450: signedProofs });
     expect(signedProofs, '첫 PIN 설치 중 실제 계정이 kind 450 신원 증명을 서명').toBe(1);
   }

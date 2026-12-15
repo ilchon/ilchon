@@ -112,8 +112,9 @@ test('FAULT-ORDER 실제 수신 EVENT 역순에도 최신 매물 한 건과 거�
       const offset = a.wire.published.length;
       await a.postOffer(amount);
       await expect.poll(() => {
-        const published = new Set(a.wire.published.slice(offset).filter(event => event.kind === 445).map(event => event.id));
-        return b.wire.held.some(item => item.event && published.has(item.event.id));
+        const published = a.wire.published.slice(offset).filter(event => event.kind === 445).map(event => event.id);
+        return published.length >= (index === 0 ? 1 : 2) &&
+          published.every(id => b.wire.held.some(item => item.event?.id === id));
       }, { message: `매물 판 ${index + 1}의 실제 수신 사건` }).toBe(true);
     }
     const order = b.wire.release(true);

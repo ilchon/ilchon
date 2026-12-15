@@ -184,7 +184,7 @@ export class Profile {
     await this.pressPinDigits(pin);
     await expect(this.page.getByRole('heading', { name: '한 번 더 입력해 주세요', exact: true })).toBeVisible();
     await this.pressPinDigits(pin);
-    await expect(this.button('조건')).toBeVisible({ timeout: 30_000 });
+    await expect(this.button('매물')).toBeVisible({ timeout: 30_000 });
     await this.evidence('설치완료');
   }
   async beginUnlock(pin = '583927') {
@@ -196,7 +196,7 @@ export class Profile {
   }
   async unlock(pin = '583927') {
     const submittedAt = await this.beginUnlock(pin);
-    await expect(this.button('조건')).toBeVisible({ timeout: 30_000 });
+    await expect(this.button('매물')).toBeVisible({ timeout: 30_000 });
     const unlockMs = Math.round(performance.now() - submittedAt);
     await this.evidence('잠금해제');
     return unlockMs;
@@ -285,7 +285,7 @@ export class Profile {
     const edit = Profile.nameEditing.then(async () => {
       await this.inputContactNameByKeyboard(name);
       await this.button('저장하고 닫기').click();
-      await expect(this.button('조건')).toBeVisible();
+      await expect(this.button('매물')).toBeVisible();
     });
     Profile.nameEditing = edit.catch(() => {});
     await edit;
@@ -319,7 +319,7 @@ export class Profile {
   async openAudience() {
     await this.board();
     await this.button(/^(받는 일촌|받을 일촌 (선택|\d+명))$/).click();
-    await expect(this.page.getByRole('heading', { name: '내 조건을 받을 일촌', exact: true })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: '내 매물을 받을 일촌', exact: true })).toBeVisible();
   }
   async selectAudience(name: string, on: boolean) {
     await this.openAudience();
@@ -329,7 +329,7 @@ export class Profile {
     await expect(toggle).toBeChecked({ checked: on });
     await this.evidence('받는일촌');
     await this.page.goBack();
-    await expect(this.page.getByRole('heading', { name: '일촌이 올린 조건', exact: true })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: '일촌이 올린 매물', exact: true })).toBeVisible();
     // Flutter handles browser popstate asynchronously and enforces a 400 ms navigation cooldown.
     await this.page.waitForTimeout(450);
   }
@@ -359,9 +359,11 @@ export class Profile {
   }
   async postOffer(amount = '100000', side: '구매' | '판매' = '판매') {
     await this.board();
-    const edit = this.button('수정');
-    if (await edit.count()) await edit.click();
-    else await this.button('조건 올리기').click();
+    if (await this.button('내리기').count()) {
+      await this.withdraw();
+      await this.page.waitForTimeout(450);
+    }
+    await this.button('매물 올리기').click();
     await this.waitForStableBox(this.field('금액'));
     const direction = this.button(side);
     if ((await direction.getAttribute('aria-current')) !== 'true') await direction.click();
@@ -369,8 +371,8 @@ export class Profile {
     await this.input('금액', amount);
     await expect(direction).toHaveAttribute('aria-current', 'true');
     await expect(this.button('원화 ₩')).toHaveAttribute('aria-current', 'true');
-    await this.button(/^(조건 올리기|수정하기)$/).click();
-    await expect(this.page.getByRole('heading', { name: '일촌이 올린 조건', exact: true })).toBeVisible();
+    await this.button('매물 올리기').click();
+    await expect(this.page.getByRole('heading', { name: '일촌이 올린 매물', exact: true })).toBeVisible();
     await expect(this.ownOffer(amount, side)).toBeVisible();
     await this.evidence('매물게시');
   }
@@ -379,7 +381,7 @@ export class Profile {
     const delivery = sendingTo === undefined
       ? '(?: 일촌 \\d+명에게 보내는 중이에요| 고른 일촌에게 모두 보냈어요)?'
       : ` 일촌 ${sendingTo}명에게 보내는 중이에요`;
-    return this.page.getByRole('group', { name: new RegExp(`^내 조건${delivery} ₩${price} ${side} · 원화 · `) });
+    return this.page.getByRole('group', { name: new RegExp(`^내 매물${delivery} ₩${price} ${side} · 원화 · `) });
   }
   receivedOffer(name: string) { return this.page.getByRole('button', { name: new RegExp(`^${name} ·`) }); }
   async openReceived(name: string) {
@@ -444,7 +446,7 @@ export class Profile {
   }
   text(value: string | RegExp) { return this.page.locator('flt-semantics-host').getByText(value, { exact: typeof value === 'string' }); }
   async board() {
-    const board = this.button('조건');
+    const board = this.button('매물');
     const close = this.page.locator('[flt-semantics-identifier="nav-close"]').filter({ visible: true });
     const navigation = board.or(close).filter({ visible: true }).first();
     for (let i = 0; i < 6; i++) {
@@ -475,6 +477,12 @@ export class Profile {
     await contacts.click();
     await expect(contacts).toHaveAttribute('aria-current', 'true');
   }
+  async openChats() {
+    await this.board();
+    const chats = this.button(/^채팅(?:\s+(?:\d+|99\+|•))?$/);
+    await chats.click();
+    await expect(chats).toHaveAttribute('aria-current', 'true');
+  }
   contact(name: string) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return this.button(new RegExp(`^${escaped}, \\d{4}\\.\\d{2}\\.\\d{2}에 추가$`));
@@ -501,12 +509,12 @@ export class Profile {
   async withdraw() {
     await this.board();
     await this.button('내리기').click();
-    const title = this.page.getByRole('heading', { name: '조건을 내릴까요?', exact: true });
+    const title = this.page.getByRole('heading', { name: '매물을 내릴까요?', exact: true });
     const dialog = this.page.getByRole('dialog').filter({ has: title });
     await expect(title).toBeVisible();
     await dialog.getByRole('button', { name: '내리기', exact: true }).click();
-    await expect(this.page.getByRole('group', { name: /^내 조건 올려 둔 조건이 없어요/ })
-      .getByRole('button', { name: '조건 올리기', exact: true })).toBeVisible();
+    await expect(this.page.getByRole('group', { name: /^내 매물 올려 둔 매물이 없어요/ })
+      .getByRole('button', { name: '매물 올리기', exact: true })).toBeVisible();
   }
   async storageCounts() {
     // WebKit can finish the unlock UI while the restored queue is still draining.
