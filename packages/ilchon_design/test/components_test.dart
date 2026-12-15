@@ -382,13 +382,13 @@ void main() {
 
     testWidgets('overlay exposes SemanticsRole.dialog around confirm popup', (tester) async {
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
       await open(tester, (_) {});
       final dialogSemantics = find.byWidgetPredicate(
         (w) => w is Semantics && w.properties.role == SemanticsRole.dialog,
       );
       expect(dialogSemantics, findsOneWidget);
       expect(tester.getSemantics(dialogSemantics).role, SemanticsRole.dialog);
+      handle.dispose();
     });
   });
 

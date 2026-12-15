@@ -537,7 +537,6 @@ void main() {
 
     testWidgets('DialogPage exposes SemanticsRole.dialog for accessibility and web dialog queries', (tester) async {
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
       await tester.pumpWidget(
         MaterialApp(
           theme: IlchonTheme.themeData(),
@@ -556,6 +555,7 @@ void main() {
       );
       expect(dialogSemantics, findsOneWidget);
       expect(tester.getSemantics(dialogSemantics).role, SemanticsRole.dialog);
+      handle.dispose();
     });
 
     testWidgets('CoconutFadeInAnimation keeps focus and avoids duplicate completion on reduced motion toggle', (

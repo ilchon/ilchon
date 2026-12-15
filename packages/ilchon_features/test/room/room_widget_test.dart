@@ -1203,6 +1203,7 @@ void main() {
       ),
     );
     await tester.enterText(_field(0), '80000');
+    await tester.enterText(_field(1), _address);
     await tester.pumpAndSettle();
     expect(find.text(_l10n.boardRefKrw(formatMoney(80000, Currency.krw))), findsOneWidget);
     expect(find.text(_l10n.boardRefStale), findsOneWidget);
