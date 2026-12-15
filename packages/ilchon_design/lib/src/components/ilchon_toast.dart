@@ -6,6 +6,9 @@ import '../coconut/coconut_toast_banner.dart';
 import '../theme/ilchon_theme.dart';
 import '../tokens/tokens.g.dart';
 
+/// Hides any active toast so newly opened modals are not obscured.
+void hideIlchonToast(BuildContext context) => ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+
 /// Shows a short message; the snack bar announces itself to screen readers. Replaces any toast still visible.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIlchonToast(
   BuildContext context,

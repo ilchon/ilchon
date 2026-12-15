@@ -43,6 +43,9 @@ final class _SheetViewState extends State<_SheetView> {
     final model = context.read<OfferSheetViewModel>();
     _amount = TextEditingController(text: model.amountText);
     _fee = TextEditingController(text: model.feeText);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) hideIlchonToast(context);
+    });
   }
 
   @override
