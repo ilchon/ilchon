@@ -14,7 +14,12 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  suite:
+    name: ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [node, dart-vm, dart-tools, dart2js, dart2wasm, flutter-vm, flutter-browser]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -22,15 +27,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v4
+        if: matrix.suite == 'node' || matrix.suite == 'flutter-browser'
       - uses: actions/setup-node@v4
+        if: matrix.suite == 'node' || matrix.suite == 'flutter-browser'
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The Flutter SDK pinned in .fvmrc; `pnpm check` runs the Dart and Flutter checks too (check:dart, check:flutter).
+        if: matrix.suite == 'node' || matrix.suite == 'flutter-browser'
       - uses: kuhnroyal/flutter-fvm-config-action/setup@v3
+        if: matrix.suite != 'node'
       # Build outside the app so its checks never scan the Rust workspace.
       - name: Prepare the pinned MDK release for Flutter browser tests
+        if: matrix.suite == 'flutter-browser'
         timeout-minutes: 15
         working-directory: ${{ runner.temp }}
         run: |
@@ -64,14 +73,36 @@ jobs:
           initSync({ module: readFileSync('dist/release/ilchon_mdk_wasm_bg.wasm') });
           strictEqual(BrowserSession.apiVersion(), 1);
           JS
-      - run: node --test tool/mdk/facade_pin.test.mjs
-      # Typecheck, private matching, currency, translation, key lock, invoice, relay, profile and engine checks. No network needed.
-      - run: pnpm check
+      - name: Check Node and build the app
+        if: matrix.suite == 'node'
+        run: |
+          node --test tool/mdk/facade_pin.test.mjs
+          bash scripts/check-all.sh --node-only
+          pnpm build
+      - name: Check Dart or Flutter
+        if: matrix.suite != 'node'
         env:
-          # tool/pinned.sh runs the Dart and Flutter of this SDK; the setup step exports FLUTTER_ROOT.
-          # Pub needs the Flutter SDK to resolve `sdk: flutter` packages, which a plain Dart SDK lacks.
           ILCHON_FLUTTER_ROOT: ${{ env.FLUTTER_ROOT }}
           MDK_FACADE_DIST: ${{ runner.temp }}/facade/dist
-      - run: pnpm build
-      # scripts/e2e.ts and scripts/smoke-marmot.ts talk to real Nostr relays,
-      # so they are run by hand, not in CI.
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            dart-vm)         bash tool/check_dart.sh vm ;;
+            dart-tools)      bash tool/check_dart.sh tools ;;
+            dart2js|dart2wasm) bash tool/check_dart.sh "$SUITE" ;;
+            flutter-vm)      bash tool/check_flutter.sh vm ;;
+            flutter-browser) bash tool/check_flutter.sh browser ;;
+            *) exit 64 ;;
+          esac
+
+  # Preserve the required status even when a matrix member fails or is cancelled.
+  check:
+    if: always()
+    needs: suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every suite to pass
+        env:
+          RESULT: ${{ needs.suite.result }}
+        run: test "$RESULT" = success

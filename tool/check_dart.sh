@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The standard check of the Dart code: `pnpm check:dart` (CI runs the same command).
+# The standard check of the Dart code: `pnpm check:dart`.
 # Runs each step in order, prints the time of each, stops at the first failure with its exit code.
 # The Dart toolchain is the pinned one, found by tool/pinned.sh. `pub get` refuses any other version through
 # the sdk range in pubspec.yaml.
@@ -92,7 +92,7 @@ web_tests() {
   local -a pids=() rcs=()
   if [ "$WEB_TEST_WORKERS" -lt 4 ] || [ "${#pure_packages[@]}" -le 1 ]; then
     for d in "${pure_packages[@]}"; do
-      (cd "$d" && { [ ! -d test ] || dart test "$web_workers" -p chrome -c dart2js,dart2wasm -t web; })
+      (cd "$d" && { [ ! -d test ] || dart test "$web_workers" -p chrome -c "$compilers" -t web; })
       rc=$?
       must=0; [[ " ${packages_with_web_tests[*]} " == *" $d "* ]] && must=1
       if [ "$rc" -eq 79 ] && [ "$must" -eq 0 ]; then continue; fi
@@ -107,7 +107,7 @@ web_tests() {
   for i in "${!pure_packages[@]}"; do
     d="${pure_packages[$i]}"
     pkg_w="$(pkg_worker_count "$d" "$WEB_TEST_WORKERS")"
-    (cd "$d" && { [ ! -d test ] || dart test "--concurrency=$pkg_w" -p chrome -c dart2js,dart2wasm -t web; }) >"$tmpdir/$i.log" 2>&1 &
+    (cd "$d" && { [ ! -d test ] || dart test "--concurrency=$pkg_w" -p chrome -c "$compilers" -t web; }) >"$tmpdir/$i.log" 2>&1 &
     pids+=("$!")
   done
   for i in "${!pids[@]}"; do
@@ -127,16 +127,22 @@ web_tests() {
   return "$failed"
 }
 
-STEPS=(
-  "dart pub get --enforce-lockfile"
+compilers=dart2js,dart2wasm
+analysis_steps=(
   "dart format --output=none --set-exit-if-changed ${dirs[*]}"
   "dart analyze --fatal-infos ${dirs[*]}"
   "dart run tool/check_arch.dart"
   "dart run tool/version.dart --check"
-  "dart test $workers tool"
-  vm_tests
-  web_tests
 )
+tool_step="dart test $workers tool"
+STEPS=("dart pub get --enforce-lockfile")
+case "${1:-all}" in
+  all) STEPS+=("${analysis_steps[@]}" "$tool_step" vm_tests web_tests) ;;
+  vm) STEPS+=("${analysis_steps[@]}" vm_tests) ;;
+  tools) STEPS+=("$tool_step") ;;
+  dart2js|dart2wasm) compilers=$1; STEPS+=(web_tests) ;;
+  *) echo 'usage: check_dart.sh [all|vm|tools|dart2js|dart2wasm]' >&2; exit 64 ;;
+esac
 
 names=(); secs=(); total_start=$SECONDS
 summary() {

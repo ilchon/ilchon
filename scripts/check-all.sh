@@ -2,7 +2,11 @@
 # `pnpm check`: runs every no-network check in order, prints the time each step took, stops at the
 # first failure with that step's exit code. The step list below is the only place that names them.
 # Fast checks come first so a failure shows up early; the slow ones (boot, guard, engine) come last.
-# Run: pnpm check   (CI runs the same command)
+# Local: pnpm check. CI runs the Dart and Flutter entries in separate jobs.
+case "${1:-}" in
+  ""|--node-only) ;;
+  *) echo 'usage: check-all.sh [--node-only]' >&2; exit 64 ;;
+esac
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -55,6 +59,9 @@ summary() {
 }
 
 for step in "${STEPS[@]}"; do
+  if [[ ${1:-} == --node-only && ( $step == check:dart || $step == check:flutter ) ]]; then
+    continue
+  fi
   echo
   echo "=== pnpm $step"
   start=$SECONDS

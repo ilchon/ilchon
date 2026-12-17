@@ -162,11 +162,13 @@ browser_tests() {
   done
 }
 
-STEPS=(
-  pub_get
-  flutter_tests
-  browser_tests
-)
+STEPS=(pub_get)
+case "${1:-all}" in
+  all) STEPS+=(flutter_tests browser_tests) ;;
+  vm) STEPS+=(flutter_tests) ;;
+  browser) STEPS+=(browser_tests) ;;
+  *) echo 'usage: check_flutter.sh [all|vm|browser]' >&2; exit 64 ;;
+esac
 
 names=(); secs=(); total_start=$SECONDS
 summary() {

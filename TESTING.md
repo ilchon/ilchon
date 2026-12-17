@@ -29,12 +29,21 @@ bash tool/pinned.sh flutter pub get --enforce-lockfile
 
 ## Before review
 
-Run the same top-level commands as the [check workflow](.github/workflows/check.yml).
+Run the full checks locally with the commands below. The [check workflow](.github/workflows/check.yml)
+distributes them across isolated jobs and requires every job to pass. Only
+the Flutter browser job builds the pinned MDK module. Both Chrome targets
+still run, and the Flutter browser tests remain serial within their job.
 
 ```sh
 pnpm check
 pnpm build
 ```
+
+To reproduce one job, use `bash scripts/check-all.sh --node-only` and `pnpm build`
+for Node, `bash tool/check_dart.sh vm|tools|dart2js|dart2wasm` for Dart, or
+`bash tool/check_flutter.sh vm|browser` for Flutter. Choose one argument
+from each list. Run `node --test tool/mdk/facade_pin.test.mjs` for the
+artifact verification tests.
 
 For changes that cross repository boundaries, identify the
 [MDK module](https://github.com/ilchon/ilchon-mdk-wasm) revision you actually
