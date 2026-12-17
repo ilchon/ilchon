@@ -108,7 +108,8 @@ void main() {
     const alias = 'WSS://FIRST.EXAMPLE/';
     const unknown = 'wss://other.example';
     const path = 'wss://first.example/unconfigured';
-    await start([_lookup, unknown, path, 'wss://user@first.example', alias]);
+    final withUserInfo = Uri.parse(_first).replace(userInfo: 'user').toString();
+    await start([_lookup, unknown, path, withUserInfo, alias]);
     expect(pool.open, {_first});
     expect(pool.live.single.relay, _first);
     expect(transport.groupOpenOn(_group, alias), isTrue);
