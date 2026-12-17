@@ -37,8 +37,15 @@ jobs:
         if: matrix.suite == 'node' || matrix.suite == 'flutter-browser'
       - uses: kuhnroyal/flutter-fvm-config-action/setup@v3
         if: matrix.suite != 'node'
+      # Cache only the tool. Rebuild the pinned module on every run.
+      - uses: actions/cache@v4
+        if: matrix.suite == 'flutter-browser'
+        id: bindgen
+        with:
+          path: ${{ runner.temp }}/wasm-bindgen
+          key: wasm-bindgen-cli-0.2.118-${{ runner.os }}-${{ runner.arch }}-rust-1.97.1
       # Build outside the app so its checks never scan the Rust workspace.
-      - name: Prepare the pinned MDK release for Flutter browser tests
+      - name: Rebuild the pinned MDK source for Flutter browser tests
         if: matrix.suite == 'flutter-browser'
         timeout-minutes: 15
         working-directory: ${{ runner.temp }}
@@ -56,7 +63,9 @@ jobs:
             sudo apt-get install -y ripgrep
           fi
           rustup show
-          cargo install --locked wasm-bindgen-cli --version 0.2.118 --root "$RUNNER_TEMP/wasm-bindgen"
+          if [[ "${{ steps.bindgen.outputs.cache-hit }}" != true ]]; then
+            cargo install --locked wasm-bindgen-cli --version 0.2.118 --root "$RUNNER_TEMP/wasm-bindgen"
+          fi
           export PATH="$RUNNER_TEMP/wasm-bindgen/bin:$PATH"
           bash tool/build_wasm.sh
           sha256sum -c dist/release/SHA256SUMS
@@ -66,6 +75,13 @@ jobs:
             .facade_api == $pin[0].facade_api and .state_format == $pin[0].state_format and
             .features == ["browser-session"]
           ' dist/release/info.json
+          identity=$(node "$GITHUB_WORKSPACE/tool/mdk/facade_pin.mjs" compare-rebuild "$PWD/dist" "$lock")
+          if [[ "$identity" == identical ]]; then
+            echo 'MDK rebuild matches the locked release bytes.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '::warning::MDK source rebuild differs from the locked release. Exact release verification remains required.'
+            echo 'MDK source check only. This rebuild is not the locked release.' >> "$GITHUB_STEP_SUMMARY"
+          fi
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs';
           import { strictEqual } from 'node:assert';
@@ -76,7 +92,8 @@ jobs:
       - name: Check Node and build the app
         if: matrix.suite == 'node'
         run: |
-          node --test tool/mdk/facade_pin.test.mjs
+          node --test tool/mdk/facade_pin.test.mjs tool/remote/focus.test.mjs tool/e2e_web/release_results.test.mjs
+          pnpm exec tsx --test tool/e2e_web/reporter.test.ts
           bash scripts/check-all.sh --node-only
           pnpm build
       - name: Check Dart or Flutter

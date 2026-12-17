@@ -111,6 +111,17 @@ async function main() {
   const [command, dist = process.env.MDK_FACADE_DIST, lockFile = defaultLock, ...args] = process.argv.slice(2);
   require(dist, 'set MDK_FACADE_DIST to the verified local dist directory');
   switch (command) {
+    case 'compare-rebuild': {
+      require(args.length === 0, 'usage: compare-rebuild [dist] [lock]');
+      const pin = readLock(lockFile);
+      const digest = sha256(readFileSync(join(dist, 'release', 'info.json')));
+      const { assets } = readCandidate(dist, 'release', pin, digest);
+      const wasm = assets.find(asset => asset.kind === 'wasm');
+      require(wasm.bytes.length <= pin.wasm_bytes_max, 'rebuilt Wasm exceeds facade.lock size limit');
+      const same = digest === pin.info_sha256 && assets.every(({ kind, hash }) => pin[kind + '_sha256'] === hash);
+      console.log(same ? 'identical' : 'different');
+      break;
+    }
     case 'verify-release':
     case 'verify': {
       require(args.length === 0, 'usage: verify[-release] [dist] [lock]');

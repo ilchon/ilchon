@@ -27,6 +27,20 @@ bash tool/pinned.sh flutter pub get --enforce-lockfile
 (cd packages/ilchon_core && bash ../../tool/pinned.sh dart test test/money_vectors_test.dart)
 ```
 
+## Early feedback
+
+After resolving the workspace, run `node tool/remote/focus.mjs --base HEAD^`
+to try the changed Dart or Flutter VM tests and tests for directly imported
+leaf files. Use `--failed-file` with an absolute path outside the checkout
+to run recent failures first. The command emits JSON events, including a
+reproduction command on failure. Exit 0 covers only the selected tests.
+Exit 2 requests the full checks for unclassified or empty selections.
+The checks below remain required.
+
+See [browser scenarios](tool/e2e_web/README.md) for the optional two-way run.
+Set `E2E_PROGRESS_FILE` to a private, writable file unique to the run for
+live scenario IDs, statuses and durations. Keep full reports private.
+
 ## Before review
 
 Run the full checks locally with the commands below. The [check workflow](.github/workflows/check.yml)
@@ -43,7 +57,10 @@ To reproduce one job, use `bash scripts/check-all.sh --node-only` and `pnpm buil
 for Node, `bash tool/check_dart.sh vm|tools|dart2js|dart2wasm` for Dart, or
 `bash tool/check_flutter.sh vm|browser` for Flutter. Choose one argument
 from each list. Run `node --test tool/mdk/facade_pin.test.mjs` for the
-artifact verification tests.
+artifact verification tests. The workflow compares its source rebuild with
+the locked bytes separately. For release testing, run
+`node tool/mdk/facade_pin.mjs verify-release "$MDK_FACADE_DIST"` and use
+that same distribution for the browser tests.
 
 For changes that cross repository boundaries, identify the
 [MDK module](https://github.com/ilchon/ilchon-mdk-wasm) revision you actually
