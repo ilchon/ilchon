@@ -79,7 +79,8 @@ for step in "${STEPS[@]}"; do
   echo "=== pnpm $step"
   start=$SECONDS
   if [[ "$step" == /* ]]; then
-    pnpm run --parallel "$step"
+    # --parallel implies recursive mode, which omits the workspace root by default.
+    pnpm --filter . --fail-if-no-match run --parallel "$step"
   else
     pnpm "$step"
   fi
