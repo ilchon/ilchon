@@ -336,12 +336,14 @@ void main() {
     r.pool.emit(RelayClosed(relay, sub, 'restricted'));
     await r.settle();
     expect(r.network.health(const RoomId('ab')), RoomHealth.ok);
+    expect(r.network.status.roomOpen[const RoomId('ab')], 0);
     await r.clock.advance(const Duration(seconds: 5));
     await r.settle();
     expect(r.network.health(const RoomId('ab')), RoomHealth.stuck);
     r.pool.emit(RelayEose(relay, r.pool.subscriptions.last.$2));
     await r.settle();
     expect(r.network.health(const RoomId('ab')), RoomHealth.ok);
+    expect(r.network.status.roomOpen[const RoomId('ab')], 1);
     final recovered = r.pool.subscriptions.length;
     await r.clock.advance(const Duration(seconds: 15));
     await r.settle();

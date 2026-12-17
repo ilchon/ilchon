@@ -58,7 +58,11 @@ domain                      packages/ilchon_core/lib/src/domain/**
 - `adapters`와 `features`는 포트를 구현하거나 `IlchonCore`를 부른다. 도메인 규칙을 다시 구현하지 않는다.
 - 화면은 `IlchonCore`의 `ViewStream`을 구독하고 `IlchonFailure`를 화면별 Problem enum(`BoardProblem`, `RoomProblem` 등)으로 바꿔 보여 준다.
 - `apps/ilchon_web`은 `ilchon_design`을 직접 가져오지 않는다. 화면 구성은 `ilchon_features`가 맡는다([ADR 0005](adr/0005-design-tokens-and-app-shell-encapsulation.md)).
-- 조립 지점만 구체 구현을 고르고 연결한다. `composition_root.dart`의 `_openWebPorts`가 웹 어댑터(`WebClock`, `WebEntropy`, `HttpWeb`, `CoreJsSecureKv`, `CoreJsProfileVault`, `CoreJsPrivateRecordStore`, `CoreJsIdentityDerivation`, `WebHistory`, `WebActivationClock`, `WebProfileLock`)를 `AppPorts`로 묶고, `app_composition.dart`의 `composeIlchon`이 `DeployProfile`과 `WebDeployNetwork`(`ilchon_mdk_web` 위의 `MarmotNetwork`)로 `RealCore`를 만들어 `IlchonShell`에 넘긴다. 개발·시험 빌드는 `DemoPorts`(`DemoCore`)를 쓴다.
+- 조립 지점만 구체 구현을 고르고 연결한다. `composition_root.dart`의 `_openWebPorts`가 웹 어댑터를 `AppPorts`로 묶고, `app_composition.dart`의 `composeIlchon`이 `DeployProfile`과 `WebDeployNetwork`로 `RealCore`를 만들어 `IlchonShell`에 넘긴다. 개발·시험 빌드는 `DemoPorts`(`DemoCore`)를 쓴다.
+- `WebDeployNetwork.openForIdentity`는 프로필 잠금을 획득하고 저장소를 연 뒤 통신 방식을 고른다. 새 프로필은 출시 후보의 `BrowserSession`으로 MDK의 세션 처리와 재전송을 사용한다. `SessionMessaging`이 앱의 수신 확인 계약을 연결하고, 웹 어댑터가 중계 연결과 저장을 맡는다. 계정 키는 `core_js`에 두고 서명 결과만 전달한다.
+- 중계가 받지 못한 이벤트와 다음 재시도 시각은 MDK에서 확인한다. 웹은 기존 타이머로 세션을 깨우고 연결이 복구되면 즉시 재개한다. 앱은 메시지별 전송 결과와 중단된 요청을 연결하고, 사용자가 재발송할 때 수신 대상이 여전히 유효한지 확인한다.
+- 방에 참여한 직후의 첫 기록 조회는 MDK가 기한과 결과를 관리한다. 웹은 중계마다 받은 페이지를 처리하고 저장한 뒤에만 완료를 알린다. 한 중계의 응답으로 다른 중계까지 완료 처리하지 않는다. 첫 조회가 만료돼도 중계별로 남은 구간은 이후에 다시 요청한다.
+- 이전 `MarmotNetwork`의 저장 상태가 남은 프로필은 해당 방식을 유지한다. 직접 연결을 지원하지 않는 이전 모듈에서도 기존 방식을 쓸 수 있다. `mdk/session/` 자료가 있는데 모듈이 이를 지원하지 않거나 두 형식이 섞여 있으면 열기를 중단한다. 다른 방식으로 재시도하거나 저장 자료를 초기화하지 않는다. [출시 후보 모듈 확인 방법](../apps/ilchon_web/README.md#배포용-웹-빌드)
 - `ilchon_core`의 공개 진입점은 `lib/ilchon_core.dart`와 `lib/testing.dart`(`coreEntryPoints`) 둘이다.
 
 패키지 단위 의존 규칙은 `tool/arch_rules.dart`에 데이터로 있고 `tool/check_arch.dart`가 강제한다. `ilchon_core`는 순수 Dart 패키지라서 `dart:io`, `dart:html`, `dart:js_interop`, `package:http`, Flutter를 가져올 수 없다.

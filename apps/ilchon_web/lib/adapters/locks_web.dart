@@ -126,6 +126,20 @@ final class WebProfileLock implements ProfileLock {
     return lockHeld;
   }
 
+  /// The browser conformance executable can return its own held lock as it enters the page cache.
+  void releaseWhenCachedForConformance() {
+    if (!const bool.fromEnvironment('ILCHON_MDK_CONFORMANCE') || !lockHeld) {
+      throw StateError('conformance_lock_not_held');
+    }
+    _window.addEventListener(
+      'pagehide',
+      ((web.PageTransitionEvent event) {
+        if (event.persisted && lockHeld && !_hold.isCompleted) _hold.complete(null);
+      }).toJS,
+      web.AddEventListenerOptions(once: true),
+    );
+  }
+
   /// Reloads at most once, shared by the shell's lock check and the host's revision check.
   void reloadOnce() {
     if (_reloading) return;

@@ -13,6 +13,15 @@ import 'package:ilchon_web/adapters/locks_web.dart';
 import 'package:ilchon_web/adapters/signer_web.dart';
 
 void main() {
+  test('selects the session by vault format without abandoning older rooms', () {
+    expect(useDirectSession([], available: true), isTrue);
+    expect(useDirectSession(['mdk/session/image', 'mdk/wtoken'], available: true), isTrue);
+    expect(useDirectSession(['mdk/meta', 'mdk/state'], available: true), isFalse);
+    expect(useDirectSession(['mdk/own/receipt'], available: true), isFalse);
+    expect(useDirectSession([], available: false), isFalse);
+    expect(() => useDirectSession(['mdk/session/image'], available: false), throwsA(isA<VaultException>()));
+    expect(() => useDirectSession(['mdk/state', 'mdk/session/image'], available: true), throwsA(isA<VaultException>()));
+  });
   const useTestRelays = String.fromEnvironment('ILCHON_TEST_RELAYS') != '';
   test('deploy selects the write and lookup relays in their configured order', () async {
     final adapter = WebDeployNetwork(

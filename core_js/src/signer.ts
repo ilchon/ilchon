@@ -12,6 +12,7 @@ import { generateSecretKey, getPublicKey } from 'applesauce-core/helpers/keys'
 import { PrivateKeySigner } from 'applesauce-signers'
 
 export const WELCOME_KIND = 444
+export const GROUP_RECOVERY_KIND = 1159
 export const SEAL_KIND = 13
 export const GIFT_WRAP_KIND = 1059
 export const MAX_TIMESTAMP_JITTER_S = 172800
@@ -38,11 +39,11 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isStringTags(value: unknown): value is string[][] {
+export function isStringTags(value: unknown): value is string[][] {
   return Array.isArray(value) && value.every((tag) => Array.isArray(tag) && tag.every((item) => typeof item === 'string'))
 }
 
-function isValidCreatedAt(value: unknown): value is number {
+export function isValidCreatedAt(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
@@ -113,6 +114,14 @@ export function verifySignedEvent(value: unknown, expectedPubkey: string, expect
   return verifyEvent(event)
 }
 
+export function isRelayListKind(kind: unknown): kind is 10002 | 10050 {
+  return kind === 10002 || kind === 10050
+}
+
+export function isRelayEventKind(kind: unknown): kind is 10002 | 10050 | 30443 {
+  return isRelayListKind(kind) || kind === 30443
+}
+
 /** Checks that `event` belongs to `expectedPubkey` and that its `id` matches the NIP-01 hash. */
 export function checkUnsignedForSigner(event: UnsignedNostrEvent, expectedPubkey: string): boolean {
   if (event.pubkey !== expectedPubkey) return false
@@ -148,15 +157,35 @@ export function signUnsignedEvent(secretKey: Uint8Array, unsigned: UnsignedNostr
   return sig
 }
 
-/**
- * Wraps a validated kind 444 welcome rumor in a NIP-59 seal (kind 13) and gift wrap (kind 1059)
- * addressed to `recipient`. Returns the signed kind 1059 event.
- */
-export async function wrapWelcomeRumor(secretKey: Uint8Array, rumor: UnsignedNostrEvent, recipient: string): Promise<NostrEvent> {
-  const pubkey = getPublicKey(secretKey)
-  if (rumor.kind !== WELCOME_KIND || !isValidXOnlyPubkey(recipient) || !checkUnsignedForSigner(rumor, pubkey)) {
-    throw new Error('bad-input')
-  }
+export function signRelayList(
+  secretKey: Uint8Array,
+  pubkey: string,
+  kind: 10002 | 10050,
+  tags: string[][],
+  createdAt: number,
+): NostrEvent {
+  const template = { pubkey, kind, tags, content: '', created_at: createdAt }
+  const unsigned = { ...template, id: getEventHash(template) }
+  return { ...unsigned, sig: signUnsignedEvent(secretKey, unsigned) }
+}
+
+export function hasGroupRecoveryTags(rumor: UnsignedNostrEvent, recipient: string): boolean {
+  const protocolTags = rumor.tags.filter((tag) => tag[0] === 'mdk_group_recovery')
+  const recipientTags = rumor.tags.filter((tag) => tag[0] === 'p')
+  const [protocol] = protocolTags
+  const [address] = recipientTags
+  return (
+    protocolTags.length === 1 &&
+    protocol?.length === 2 &&
+    protocol[1] === '1' &&
+    recipientTags.length === 1 &&
+    address?.length === 2 &&
+    address[1] === recipient
+  )
+}
+
+/** Wraps a validated account rumor in a NIP-59 seal and recipient-only gift wrap. */
+export async function wrapGiftRumor(secretKey: Uint8Array, rumor: UnsignedNostrEvent, recipient: string): Promise<NostrEvent> {
   const accountSigner = new PrivateKeySigner(secretKey)
   const sealContent = await accountSigner.nip44.encrypt(recipient, JSON.stringify(rumor))
   const seal = await accountSigner.signEvent({
@@ -233,6 +262,9 @@ export async function unwrapGiftEvent(secretKey: Uint8Array, rawWrap: Record<str
   }
   const rumor = parseUnsignedEvent(parsedRumor)
   if (!rumor) {
+    throw new Error('invalid-gift')
+  }
+  if (rumor.kind === GROUP_RECOVERY_KIND && (rumor.pubkey !== seal.pubkey || !hasGroupRecoveryTags(rumor, myPubkey))) {
     throw new Error('invalid-gift')
   }
 

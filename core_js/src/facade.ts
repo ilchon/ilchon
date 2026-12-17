@@ -18,15 +18,22 @@ import { cameraContext, cameraReason } from './qr/camera-reason'
 import { newQrSession, type QrSession } from './qr/session'
 import { normalizeWords, secretFromMnemonic, wordProblems } from './seed'
 import {
+  GROUP_RECOVERY_KIND,
   WELCOME_KIND,
   checkUnsignedForSigner,
+  hasGroupRecoveryTags,
   isHex64,
+  isRelayEventKind,
+  isRelayListKind,
+  isStringTags,
+  isValidCreatedAt,
   isValidXOnlyPubkey,
   parseUnsignedEvent,
+  signRelayList,
   signUnsignedEvent,
   unwrapGiftEvent,
   verifySignedEvent,
-  wrapWelcomeRumor,
+  wrapGiftRumor,
 } from './signer'
 import { createProfileStorage, rawOf, type FacadeStorage, type PasskeyMaterial, type ProfileStorageOptions, type RawOp } from './store'
 import { indexedDbBackend, type MetaKey, type StoreBackend } from './store/backend'
@@ -436,6 +443,18 @@ async function withAccountKey<T>(work: (secret: Uint8Array, pubkey: string) => T
   }
 }
 
+function wrapAccountRumor(rumor: unknown, recipient: unknown, kind: typeof WELCOME_KIND | typeof GROUP_RECOVERY_KIND) {
+  return guarded('crypto-failed', () => {
+    const parsed = parseUnsignedEvent(parseJson(rumor))
+    if (!parsed || parsed.kind !== kind || !isValidXOnlyPubkey(recipient)) throw new CoreError('bad-input')
+    if (kind === GROUP_RECOVERY_KIND && !hasGroupRecoveryTags(parsed, recipient)) throw new CoreError('bad-input')
+    return withAccountKey(async (secret, pubkey) => {
+      if (!checkUnsignedForSigner(parsed, pubkey)) throw new CoreError('bad-input')
+      return JSON.stringify(await wrapGiftRumor(secret, parsed, recipient))
+    })
+  })
+}
+
 /** Maps the camera reasons of camera-reason.ts onto the three camera codes of the boundary. */
 function cameraCode(reason: ReturnType<typeof cameraReason>): ErrorCode {
   if (reason === 'Camera permission denied') return 'camera-denied'
@@ -516,6 +535,14 @@ export const api = {
       }
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new CoreError('bad-input')
       return verifySignedEvent(parsed, pubkey, expectedKind)
+    })
+  },
+
+  /** Verifies relay-list and KeyPackage events against the requested author and kind. */
+  verifyRelayEvent(event: unknown, expectedPubkey: unknown, expectedKind: unknown): Promise<Envelope<boolean>> {
+    return guarded('bad-input', () => {
+      if (!isHex64(expectedPubkey) || !isRelayEventKind(expectedKind)) throw new CoreError('bad-input')
+      return verifySignedEvent(parseJson(event), expectedPubkey, expectedKind)
     })
   },
 
@@ -775,6 +802,15 @@ export const api = {
     })
   },
 
+  /** Builds and signs a kind 10002 or 10050 relay list for the unlocked account. */
+  signRelayList(kind: unknown, tagsJson: unknown, createdAt: unknown): Promise<Envelope<string>> {
+    return guarded('crypto-failed', () => {
+      const tags = parseJson(tagsJson)
+      if (!isRelayListKind(kind) || !isStringTags(tags) || !isValidCreatedAt(createdAt)) throw new CoreError('bad-input')
+      return withAccountKey((secret, pubkey) => JSON.stringify(signRelayList(secret, pubkey, kind, tags, createdAt)))
+    })
+  },
+
   fetchRecords(): Promise<Envelope<string>> {
     return guarded('crypto-failed', () =>
       withAccountKey(async (secret) => {
@@ -847,17 +883,12 @@ export const api = {
 
   /** Wraps a kind 444 welcome rumor in a NIP-59 seal (kind 13) and gift wrap (kind 1059) for `recipient`. */
   wrapWelcome(rumor: unknown, recipient: unknown): Promise<Envelope<string>> {
-    return guarded('crypto-failed', async () => {
-      const parsed = parseUnsignedEvent(parseJson(rumor))
-      if (!parsed || parsed.kind !== WELCOME_KIND) throw new CoreError('bad-input')
-      const recipientHex = requireString(recipient)
-      if (!isValidXOnlyPubkey(recipientHex)) throw new CoreError('bad-input')
-      return withAccountKey(async (secret, pubkey) => {
-        if (!checkUnsignedForSigner(parsed, pubkey)) throw new CoreError('bad-input')
-        const wrapped = await wrapWelcomeRumor(secret, parsed, recipientHex)
-        return JSON.stringify(wrapped)
-      })
-    })
+    return wrapAccountRumor(rumor, recipient, WELCOME_KIND)
+  },
+
+  /** Wraps the pinned MDK recovery rumor (kind 1159) in a NIP-59 gift wrap for the recipient. */
+  wrapGroupRecovery(rumor: unknown, recipient: unknown): Promise<Envelope<string>> {
+    return wrapAccountRumor(rumor, recipient, GROUP_RECOVERY_KIND)
   },
 
   /** Verifies and decrypts a NIP-59 gift wrap addressed to the unlocked account. */

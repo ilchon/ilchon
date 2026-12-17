@@ -147,6 +147,40 @@ final class WebRelayPool implements RelayPool, RelayReconnect {
     return done.future;
   }
 
+  /// Finds a verified event on any relay. Absence requires EOSE from every relay;
+  /// an unfinished search yields null. A positive result closes the other reads.
+  Future<bool?> hasVerified(
+    List<String> relays,
+    JsonMap filter, {
+    required Future<bool> Function(NostrEvent) verify,
+    required Duration timeout,
+  }) async {
+    if (relays.isEmpty || timeout <= Duration.zero) return null;
+    final encoded = jsonEncode(filter);
+    final stop = Completer<void>();
+    final found = Completer<bool?>();
+    Future<bool> read(String relay) async {
+      final result = await _socket(relay).query(encoded, timeout, cancel: stop.future);
+      for (final event in result.events) {
+        if (found.isCompleted) break;
+        if (await verify(event)) {
+          if (!found.isCompleted) found.complete(true);
+          break;
+        }
+      }
+      return result.completed;
+    }
+
+    final finished = Future.wait(relays.toSet().map(read))
+        .then<bool?>((results) => results.every((completed) => completed) ? false : null);
+    try {
+      return await Future.any([found.future, finished]);
+    } finally {
+      stop.complete();
+      if (!found.isCompleted) found.complete(null);
+    }
+  }
+
   @override
   Future<void> close() async {
     for (final socket in _sockets.values.toList()) {
@@ -226,6 +260,7 @@ final class _RelaySocket {
   }
 
   Future<RelayRead> query(String filter, Duration timeout, {Future<void>? cancel}) {
+    if (waitingToReconnect) return Future.value(const RelayRead([], completed: false));
     final id = _pool._nextSubscription();
     final read = _PendingRead(filter);
     _queries[id] = read;

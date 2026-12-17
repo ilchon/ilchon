@@ -4,8 +4,10 @@ import 'package:ilchon_core/ilchon_core.dart';
 import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/shell/install/storage_persistence.dart';
 
+import 'mdk_support_log.dart';
+
 /// Creates the transport for an identity with access to its current authenticated session.
-typedef DeployNetworkFactory = MessagingNetwork Function(PeerId peer, VaultSession? Function() session);
+typedef DeployNetworkFactory = FutureOr<MessagingNetwork> Function(PeerId peer, VaultSession? Function() session);
 
 /// Connects the shell's PIN screens to the core that owns the authenticated vault session.
 final class DeployProfile implements ProfileVault, BackupSearch, BackupFileSearch {
@@ -19,16 +21,18 @@ final class DeployProfile implements ProfileVault, BackupSearch, BackupFileSearc
     required this._lockHeld,
     ProfileStorageFormat? storageFormat,
     StoragePersistence? storagePersistence,
+    MdkSupportLog? supportLog,
   }) : _vault = _SessionVault(vault) {
     final deployed = _DeployCore(
       vault: _vault,
-      portsForIdentity: (peer) =>
-          (network: networkForIdentity(peer, () => _vault.current), records: recordStoreFor(peer)),
+      portsForIdentity: (peer) async =>
+          (network: await networkForIdentity(peer, () => _vault.current), records: recordStoreFor(peer)),
       recoveryRecords: recordStoreFor(null),
       clock: clock,
       entropy: entropy,
       identityDerivation: derivation,
       storageFormat: storageFormat,
+      supportDiagnostics: supportLog,
     );
     core = deployed;
     if (storagePersistence != null) {
@@ -134,15 +138,18 @@ final class _DeployCore extends RealCore implements ContactRenaming, ContactDele
     required super.entropy,
     required super.identityDerivation,
     super.storageFormat,
+    required this._supportDiagnostics,
   }) : super.withIdentityPorts();
 
+  final MdkSupportLog? _supportDiagnostics;
   PersistenceResult? persistence;
 
   @override
   Future<String> supportLog() async {
     final log = await super.supportLog();
     final result = persistence;
-    return result == null ? log : '${log}persist=${result.name}\n';
+    final persistenceLine = result == null ? '' : 'persist=${result.name}\n';
+    return '$log$persistenceLine${_supportDiagnostics?.render() ?? ''}';
   }
 
   @override

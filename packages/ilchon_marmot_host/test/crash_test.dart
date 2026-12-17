@@ -209,7 +209,7 @@ void main() {
     addTearDown(sub.cancel);
     await r.network.start(lockHeld: true);
     await r.settle();
-    expect(updates.any((u) => u.s == SendState.resendNeeded), isTrue);
+    expect(updates.any((u) => u.s == SendState.resendNeeded && u.key == const OutboxKey('one')), isTrue);
     expect(r.factory.calls.where((c) => c.$1 == 'app_send'), hasLength(1));
   });
   test('CP-15 saved effect before core acknowledgement is delivered after restart', () async {

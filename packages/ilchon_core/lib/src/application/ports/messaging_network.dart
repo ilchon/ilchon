@@ -2,6 +2,12 @@ import '../../domain/shared/instant.dart';
 import 'net_types.dart';
 import 'result.dart';
 
+/// 저장된 발행 확인을 다시 알리지 않는 전송기의 재시작 시점 기록.
+abstract interface class PublishedOutbox {
+  /// 이 프로필에서 중계 서버가 이미 수락한 발송 키.
+  Set<OutboxKey> get publishedKeys;
+}
+
 // dart format off
 /// 방, 초대, 송수신을 다루는 메시지 네트워크 경계.
 abstract interface class MessagingNetwork {

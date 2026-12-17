@@ -7,7 +7,7 @@ import { generateSecretKey, getPublicKey } from 'applesauce-core/helpers/keys'
 import { PrivateKeySigner } from 'applesauce-signers'
 import { api, useTestBackend, type Envelope } from './facade'
 import { secretFromMnemonic } from './seed'
-import { GIFT_WRAP_KIND, MAX_TIMESTAMP_JITTER_S, SEAL_KIND, WELCOME_KIND, type UnsignedNostrEvent } from './signer'
+import { GIFT_WRAP_KIND, GROUP_RECOVERY_KIND, MAX_TIMESTAMP_JITTER_S, SEAL_KIND, WELCOME_KIND, type UnsignedNostrEvent } from './signer'
 import { memoryBackend, type MemoryBackend } from './store/backend'
 
 const noLock = () => import('./vault/no-lock')
@@ -210,6 +210,93 @@ describe('facade signer', { concurrency: false }, () => {
     if (!signed.ok) return
     assert.match(signed.value, HEX128)
     assert.equal(verifyEvent({ ...valid, sig: signed.value }), true)
+  })
+
+  test('signs relay lists and verifies the event signature, hash, kind, and author without an unlocked vault', async () => {
+    fresh()
+    const createdAt = 1767225600
+    const routerTags = [['r', 'wss://relay.example']]
+    const inboxTags = [['relay', 'wss://relay.example']]
+    assertFail(await api.signRelayList(10002, JSON.stringify(routerTags), createdAt), 'not-allowed')
+    const session = await openVaultFor(WORDS_A, PUBKEY_A)
+    assertFail(await api.signRelayList(30443, '[]', createdAt), 'bad-input')
+    assertFail(await api.signRelayList(10002, '[["r",1]]', createdAt), 'bad-input')
+    assertFail(await api.signRelayList(10050, '[]', -1), 'bad-input')
+    const lists: NostrEvent[] = []
+    for (const [kind, tags] of [[10002, routerTags], [10050, inboxTags]] as const) {
+      const signed = record(await api.signRelayList(kind, JSON.stringify(tags), createdAt))
+      assert.ok(signed.ok)
+      const event = JSON.parse(signed.value) as NostrEvent
+      assert.deepEqual(event, { ...makeUnsigned(PUBKEY_A, kind, '', tags, createdAt), sig: event.sig })
+      assert.equal(verifyEvent(event), true)
+      lists.push(event)
+    }
+    const keyPackage = await new PrivateKeySigner(SECRET_BYTES_A).signEvent({
+      kind: 30443,
+      created_at: createdAt,
+      content: 'a2V5LXBhY2thZ2U=',
+      tags: [['d', 'key-package']],
+    })
+    assert.deepEqual(await api.vaultLock(session), { ok: true, value: null })
+    assertFail(await api.verifyRelayEvent('not-json', PUBKEY_A, 10002), 'bad-input')
+    assertFail(await api.verifyRelayEvent(JSON.stringify(keyPackage), PUBKEY_A, 1), 'bad-input')
+    assertFail(await api.verifyRelayEvent(JSON.stringify(keyPackage), 'bad-pubkey', 30443), 'bad-input')
+    for (const event of [...lists, keyPackage]) {
+      const eventJson = JSON.stringify(event)
+      assert.deepEqual(await api.verifyRelayEvent(eventJson, PUBKEY_A, event.kind), { ok: true, value: true })
+      assert.deepEqual(await api.verifyRelayEvent(eventJson, PUBKEY_B, event.kind), { ok: true, value: false })
+      assert.deepEqual(await api.verifyRelayEvent(eventJson, PUBKEY_A, event.kind === 10050 ? 10002 : 10050), {
+        ok: true,
+        value: false,
+      })
+      for (const badEvent of [
+        { ...event, created_at: createdAt + 1 },
+        { ...event, sig: flipLastHexChar(event.sig) },
+        { ...event, tags: [['r', 1]] },
+      ]) {
+        assert.deepEqual(await api.verifyRelayEvent(JSON.stringify(badEvent), PUBKEY_A, event.kind), { ok: true, value: false })
+      }
+    }
+  })
+
+  test('packs MDK recovery using the same recipient-only outer wrap as Welcome', async () => {
+    fresh()
+    await openVaultFor(WORDS_A, PUBKEY_A)
+    const body = JSON.stringify({
+      group_id: Array(16).fill(7),
+      request_id: Array(32).fill(8),
+      expires_at: 2_000_000_000,
+      body: { type: 'request', device_key_hash: Array(32).fill(9) },
+    })
+    const tags = [['mdk_group_recovery', '1'], ['p', PUBKEY_B]]
+    const rumor = makeUnsigned(PUBKEY_A, GROUP_RECOVERY_KIND, body, tags)
+    const rumorJson = JSON.stringify(rumor)
+    const wrongVersion = makeUnsigned(PUBKEY_A, GROUP_RECOVERY_KIND, body, [['mdk_group_recovery', '2'], tags[1]!])
+    const wrongRecipient = makeUnsigned(PUBKEY_A, GROUP_RECOVERY_KIND, body, [tags[0]!, ['p', PUBKEY_A]])
+    const duplicateRecipient = makeUnsigned(PUBKEY_A, GROUP_RECOVERY_KIND, body, [...tags, ['p', PUBKEY_B]])
+    const foreignRumor = makeUnsigned(PUBKEY_B, GROUP_RECOVERY_KIND, body, tags)
+    for (const invalid of [wrongVersion, wrongRecipient, duplicateRecipient, foreignRumor, { ...rumor, id: flipLastHexChar(rumor.id) }]) {
+      assertFail(record(await api.wrapGroupRecovery(JSON.stringify(invalid), PUBKEY_B)), 'bad-input')
+    }
+    assertFail(record(await api.wrapWelcome(rumorJson, PUBKEY_B)), 'bad-input')
+    const wrapped = record(await api.wrapGroupRecovery(rumorJson, PUBKEY_B))
+    assert.ok(wrapped.ok)
+    const wrap = JSON.parse(wrapped.value) as NostrEvent
+    assert.equal(wrap.kind, GIFT_WRAP_KIND)
+    assert.deepEqual(wrap.tags, [['p', PUBKEY_B]])
+    assert.notEqual(wrap.pubkey, PUBKEY_A)
+    assert.equal(verifyEvent(wrap), true)
+    assertFail(record(await api.unwrapGift(wrapped.value)), 'invalid-gift')
+
+    await api.vaultWipe()
+    await openVaultFor(WORDS_B, PUBKEY_B)
+    const opened = record(await api.unwrapGift(wrapped.value))
+    assert.ok(opened.ok)
+    assert.deepEqual(JSON.parse(opened.value), { rumor, seal_pubkey: PUBKEY_A, wrap_id: wrap.id })
+    for (const invalid of [wrongVersion, wrongRecipient, duplicateRecipient, foreignRumor]) {
+      const invalidWrap = await buildGiftWrap({ sealSignerKey: SECRET_BYTES_A, recipientPubkey: PUBKEY_B, rumor: invalid })
+      assertFail(record(await api.unwrapGift(JSON.stringify(invalidWrap))), 'invalid-gift')
+    }
   })
 
   test('wrapWelcome validates rumor and recipient, builds NIP-59 wrap, and B unwraps it after vaultWipe', async () => {

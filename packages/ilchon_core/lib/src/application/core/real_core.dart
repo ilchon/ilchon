@@ -78,7 +78,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
   /// Obtains both active ports for the installed public key. Recovery reads use temporary handles.
   RealCore.withIdentityPorts({
     required ProfileVault vault,
-    required ({MessagingNetwork network, PrivateRecordStore records}) Function(PeerId) portsForIdentity,
+    required FutureOr<({MessagingNetwork network, PrivateRecordStore records})> Function(PeerId) portsForIdentity,
     required PrivateRecordStore recoveryRecords,
     required Clock clock,
     required Entropy entropy,
@@ -124,7 +124,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
   final ProfileVault _vault;
   final ProfileStorageFormat? _storageFormat;
   final _IdentityPorts? _fixedPorts;
-  final _IdentityPorts Function(PeerId)? _portsForIdentity;
+  final FutureOr<_IdentityPorts> Function(PeerId)? _portsForIdentity;
   String? _fixedPortIdentity;
   PrivateRecordStore? _activeRecords;
   MessagingNetwork get _network => _gate.network;
@@ -405,7 +405,11 @@ base class RealCore implements IlchonCore, ContactBackupControl {
     );
     _boot.set(CoreBoot.starting);
     if (_gate.activeNetwork == null) {
-      final ports = _portsForIdentity?.call(PeerId(_state.me)) ?? _fixedPorts!;
+      final ports = _fixedPorts ?? await _portsForIdentity!(PeerId(_state.me));
+      if (_lockSession!.state is! Unlocked) {
+        await _lockNow();
+        return;
+      }
       if (_fixedPorts != null) _fixedPortIdentity ??= _state.me;
       _gate.activeNetwork = ports.network;
       _activeRecords = ports.records;
@@ -467,13 +471,9 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       return;
     }
     if (started case Err<void, NetFailure>(:final error)) {
-      throw VaultException(switch (error) {
-        NetFailure.storageFormat || NetFailure.versionMismatch => VaultFailure.storageFormat,
-        NetFailure.storageCorrupt => VaultFailure.storageDamaged,
-        NetFailure.storageFull => VaultFailure.storageQuota,
-        _ => VaultFailure.storageUnavailable,
-      });
+      throw VaultException(error.vaultFailureOnOpen);
     }
+    await _channels.recoverAccepts();
     await _trades.restoreHandoffs(handoffs);
     if (_lockSession!.state is! Unlocked) {
       await _lockNow();
@@ -570,6 +570,8 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       if (recalled.contains(room)) continue;
       try {
         next['ob:pending:$id'] = (await _gate.pendingNonHello(room)).map((key) => key.value).toList();
+      } on VaultException {
+        rethrow;
       } catch (_) {
         recalled.add(room);
       }
@@ -742,6 +744,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
       _offers.withdraw(next);
       await _state.commit(next);
     }
+    await _channels.recoverAccepts();
     await _offers.flush();
     await _trades.flushDone(force: forceDone);
     for (final room in await _network.rooms()) {
@@ -751,7 +754,6 @@ base class RealCore implements IlchonCore, ContactBackupControl {
   }
 
   Future<void> _sendUpdate(SendUpdate update) async {
-    if (update.s == SendState.resendNeeded) await _network.dropResend(update.r);
     if (!await _offers.update(update)) await _trades.update(update);
     if (update.s != SendState.stuck) {
       final item = _gate.receiptKeys.remove(update.r.value);
@@ -770,6 +772,7 @@ base class RealCore implements IlchonCore, ContactBackupControl {
         await _state.commit(next);
       }
     }
+    if (update.s == SendState.resendNeeded) await _network.dropResend(update.r);
     await _maintenance();
   }
 
@@ -955,8 +958,10 @@ base class RealCore implements IlchonCore, ContactBackupControl {
     if (clean.isEmpty) return const Ok(null);
     if (!_gate.allowsChat(peer.hex, clean)) return const Err(IlchonFailure.invalidAmount);
     final next = _state.copy();
-    final id = _trades.text(next, peer.hex, clean)['id']! as String;
+    final line = _trades.text(next, peer.hex, clean);
+    final id = line['id']! as String;
     if (!await _maintenanceStep(() => _state.commit(next))) return const Err(IlchonFailure.notSaved);
+    if (line['status'] == 'failed') return const Ok(null);
     if (!await _maintenanceStep(() => _trades.hand(peer.hex, id))) {
       await _maintenanceStep(() => _trades.status(peer.hex, id, 'failed'));
     }

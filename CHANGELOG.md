@@ -16,12 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- New web profiles use the MDK browser session for message delivery and retries. Existing profiles keep their saved rooms and transport.
 - Replaced the unreachable default message relay `wss://nostr.21crypto.ch` with `wss://nostr.self-determined.de`.
 - Bottom navigation now has three tabs (contacts, offers, chats) with an unread badge on chats.
 - Offer and trade amounts persist an `SATS` currency code and an optional `quoteCurrency` for sats offers; existing fiat records read unchanged.
 
 ### Fixed
 
+- Resume interrupted QR pairing and recover message delivery status after a restart or relay outage.
 - Dialogs expose the dialog semantics role to screen readers.
 - An active toast is dismissed before the offer sheet opens.
 

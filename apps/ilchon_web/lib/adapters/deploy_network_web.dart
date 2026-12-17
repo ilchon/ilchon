@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:ilchon_core/ilchon_core.dart';
@@ -9,6 +10,9 @@ import 'package:web/web.dart' as web;
 
 import 'core_js/core_js_bindings.dart';
 import 'locks_web.dart';
+import 'mdk_support_log.dart';
+import 'session_messaging.dart';
+import 'session_web_port.dart';
 import 'signer_web.dart';
 
 const _moduleFile = String.fromEnvironment('ILCHON_MDK_JS', defaultValue: 'ilchon_mdk_wasm.js');
@@ -24,6 +28,14 @@ const _writeRelays = [
 ];
 const _lookupRelays = ['wss://purplepag.es'];
 
+/// Keep existing rooms on their original storage format, including across a downgrade.
+bool useDirectSession(List<String> keys, {required bool available}) {
+  final session = keys.any((key) => key.startsWith('mdk/session/'));
+  final legacy = keys.any((key) => key != 'mdk/wtoken' && !key.startsWith('mdk/session/'));
+  if (session && (legacy || !available)) throw const VaultException(VaultFailure.storageFormat);
+  return available && !legacy;
+}
+
 /// The deploy transport factory for the tab that owns the profile lock.
 final class WebDeployNetwork implements FacadeFactory {
   WebDeployNetwork({
@@ -32,6 +44,7 @@ final class WebDeployNetwork implements FacadeFactory {
     required this._signer,
     required this._clock,
     required this._entropy,
+    this._supportLog,
   }) : _facade = WebFacadeFactory(module: assets.resolve(_moduleFile), wasm: assets.resolve(_wasmFile));
 
   final WebProfileLock _lock;
@@ -39,11 +52,63 @@ final class WebDeployNetwork implements FacadeFactory {
   final Clock _clock;
   final Entropy _entropy;
   final WebFacadeFactory _facade;
+  final MdkSupportLog? _supportLog;
   Future<void>? _ready;
   _ProfileLifecycle? _lifecycle;
+  bool _direct = false;
 
   /// Downloads both assets and prepares the wasm facade before the first network start.
-  Future<void> prepare() => _ready ??= _facade.prepare();
+  Future<void> prepare() => _ready ??= _prepare().onError((Object error, StackTrace stack) {
+    _supportLog?.diagnostic(HostDiagnostic.loadFailed);
+    Error.throwWithStackTrace(error, stack);
+  });
+
+  Future<void> _prepare() async {
+    final module = await importModule(_facade.module.toString().toJS).toDart;
+    if (module.getProperty<JSAny?>('BrowserSession'.toJS) == null) {
+      await _facade.prepare();
+      return;
+    }
+    final exports = await _facade.loadModule();
+    final browser = exports.getProperty<JSObject>('BrowserSession'.toJS);
+    if (browser.callMethod<JSNumber>('apiVersion'.toJS).toDartInt != 1) {
+      throw StateError('MDK_SESSION_API_MISMATCH');
+    }
+    _direct = true;
+  }
+
+  /// Choose only after unlocking. Never retry a failed open with a different engine.
+  Future<MessagingNetwork> openForIdentity(PeerId peer, VaultSession? Function() session) async {
+    await prepare();
+    if (!_lock.lockHeld) throw const StorageException(StorageFailure.locked);
+    final kv = session()?.kv ?? (throw const StorageException(StorageFailure.locked));
+    final keys = await kv.keys(prefix: 'mdk/');
+    if (!useDirectSession(keys, available: _direct)) return networkForIdentity(peer, session);
+    final testRelays = _testRelays.isEmpty ? null : _testRelays.split(',');
+    final port = WebSessionMessagingPort(
+      peer: peer,
+      load: _facade.loadModule,
+      lock: _lock,
+      vault: () => _lock.lockHeld ? session() : null,
+      signer: _signer,
+      clock: _clock,
+      entropy: _entropy,
+      lifecycle: _lifecycle ??= _ProfileLifecycle(_lock),
+      writeRelays: testRelays ?? _writeRelays,
+      lookupRelays: testRelays ?? _lookupRelays,
+      testRelays: testRelays != null,
+      resetChannels: testRelays != null && const bool.fromEnvironment('ILCHON_TEST_RESET_CHANNELS'),
+      diagnose: _supportLog?.diagnostic,
+    );
+    final probe = port.storageConformance;
+    final network = SessionMessaging(port, _clock, probe?.consumer);
+    probe?.install(
+      network: network,
+      readEvidence: port.storageConformanceEvidence,
+      releaseOwnedLockWhenCached: _lock.releaseWhenCachedForConformance,
+    );
+    return network;
+  }
 
   @override
   Future<FacadeEngine> create() async {
@@ -67,6 +132,7 @@ final class WebDeployNetwork implements FacadeFactory {
       digest: const WebHostDigest(),
       profileLock: _lock,
       lifecycle: _lifecycle ??= _ProfileLifecycle(_lock),
+      observer: _supportLog,
       writeRelays: testRelays ?? _writeRelays,
       lookupRelays: testRelays ?? _lookupRelays,
       verifyEvent: (event, {required expectedPubkey, required expectedKind}) async =>

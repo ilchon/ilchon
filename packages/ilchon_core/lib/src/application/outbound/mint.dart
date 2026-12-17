@@ -119,6 +119,13 @@ final class OutboundGate {
       await _recall([room]);
     }
     if (heldRooms.contains(room.value)) return;
+    if (peer != null && !known(peer.hex) && scanned(peer.hex)) {
+      final scan = state.record('rel:scan:${peer.hex}');
+      if (scan?['acceptInvite'] != null &&
+          state.now - (scan!['at']! as num) < (scan['replied'] == true ? 604800000 : 120000)) {
+        return;
+      }
+    }
     if (state.data.entries.any((e) => e.key.startsWith('ch:') && (e.value as Record)['room'] == room.value)) return;
     for (final e in state.data.entries.where((e) => e.key.startsWith('rel:scan:'))) {
       final scan = e.value! as Record;
@@ -203,6 +210,12 @@ final class OutboundGate {
     if (room == null || network.status.myOpen == 0) return false;
     final h = network.health(RoomId(room));
     return h == RoomHealth.ok || h == RoomHealth.sending;
+  }
+
+  /// Whether a user-initiated chat can be handed off in the bound room now.
+  bool chatRouteOpen(String peer) {
+    final room = state.room(peer);
+    return room != null && usable(peer) && (network.status.roomOpen[RoomId(room)] ?? 0) > 0;
   }
 
   /// Whether this text can be sent, including the selected trade's payment restrictions.
@@ -333,6 +346,7 @@ final class OutboundGate {
 
   /// Pads and hands off a message only after its final authorization check.
   Future<Result<SendReceipt, NetFailure>> send(String peer, String room, WireMessage message, OutboxKey key) async {
+    if (message is Chat && !chatRouteOpen(peer)) return const Err(NetFailure.offline);
     if (!allowed(peer, room, message)) return const Err(NetFailure.inviteExpired);
     final result = await network.send(
       RoomId(room),

@@ -19,6 +19,20 @@ void main() {
   tearDown(() async {
     await r.dispose();
   });
+  test('a first publication without a relay answer reports a publication stall until a relay accepts it', () async {
+    final created = r.clock.now().epochMs - 599999;
+    r.factory.initial['obligations'] = [obligation(5, created: created)];
+    await r.start();
+    const roomId = RoomId('ab');
+    expect(r.network.health(roomId), RoomHealth.sending);
+    await r.clock.advance(const Duration(milliseconds: 1));
+    expect(r.network.health(roomId), RoomHealth.publicationStuck);
+    r.pool.emit(const RelayOpened(relay));
+    await r.settle();
+    r.pool.emit(RelayOk(relay, hexId(5), true, ''));
+    await r.settle();
+    expect(r.network.health(roomId), RoomHealth.ok);
+  });
   test('T-ROOM-08 quarantined and unrecoverable rooms report unreadable', () async {
     r.factory.initial['rooms'] = [room(lifecycle: 'quarantined')];
     await r.start();

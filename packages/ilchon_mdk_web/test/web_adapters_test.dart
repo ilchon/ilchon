@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:ilchon_marmot_host/ilchon_marmot_host.dart';
@@ -25,6 +26,25 @@ void main() {
       expect(await codec.decompress(stored), bytes);
     }
     await expectLater(codec.decompress(Uint8List.fromList([1, 2, 3])), throwsFormatException);
+  });
+
+  test('gzip persists and restores a byte view without opening a Blob stream', () async {
+    final blob = globalContext.getProperty<JSObject>('Blob'.toJS);
+    final prototype = blob.getProperty<JSObject>('prototype'.toJS);
+    final method = 'stream'.toJS;
+    final original = prototype.getProperty<JSFunction>(method);
+    addTearDown(() => prototype.setProperty(method, original));
+
+    web.ReadableStream rejectBlobStream() => throw StateError('gzip must not open a Blob stream');
+    prototype.setProperty(method, rejectBlobStream.toJS);
+
+    const codec = WebStateCodec();
+    final fixture = base64Decode('H4sIAAAAAAACA8tIzcnJBwCGphA2BQAAAA==');
+    expect(await codec.decompress(fixture), utf8.encode('hello'));
+    final input = Uint8List.fromList([42, 0, 255, 128, 42]);
+    final view = Uint8List.sublistView(input, 1, 4).asUnmodifiableView();
+    final stored = await codec.compress(view);
+    expect(await codec.decompress(stored), [0, 255, 128]);
   });
 
   test('WebCrypto SHA-256 returns lowercase hex and hashes only the supplied byte view', () async {

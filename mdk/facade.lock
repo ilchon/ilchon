@@ -1,0 +1,17 @@
+{
+  "facade_api": "1.1",
+  "state_format": 1,
+  "release_tag": null,
+  "url": null,
+  "source_commit": "99b268c2d78ebba72e4d8302e0872d36709c8b74",
+  "mdk_commit": "4df811aea99269b437a6023be9446a5141e93cbe",
+  "info_sha256": "43289f1450ad6aac4f05f52a353f2a68ed036514c78586711f4d57c3364551fd",
+  "js_sha256": "fef63eb1fa2aa3ff0a69db87397c1d02e2ea13b0b4409ec690e606b2b93e5f74",
+  "wasm_sha256": "256b2536cd1d76907b1065b520a9914bce948cb8bfad2b886bbf81dc9c1db318",
+  "wasm_bytes_max": 17509323,
+  "conformance": {
+    "info_sha256": "494838d31320a647079051eb41852be75289da86fda02f50ae75fe9ae3f1c327",
+    "js_sha256": "83f0771dc1bfb830db91f0a71731d87f9b71744000b0a28e736a1532ef86d637",
+    "wasm_sha256": "560272eb94350edfa5631d3e99a01d4330b5235ec5b067e1c65388b7bef2f5a3"
+  }
+}

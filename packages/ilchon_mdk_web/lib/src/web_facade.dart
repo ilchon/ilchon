@@ -88,6 +88,10 @@ final class WebFacadeFactory implements FacadeFactory {
   final Uri module;
   final Uri wasm;
   Future<FacadeFactory>? _ready;
+  late final _sessions = _MainThreadFacades(module, wasm);
+
+  /// BrowserSession uses the page's vault and transport callbacks.
+  Future<JSObject> loadModule() => _sessions.loadModule();
   FacadeFactory? _engines;
 
   /// Whether a prepared factory runs the facade in a worker instead of on the page thread.
@@ -223,6 +227,9 @@ final class _MainThreadFacades implements FacadeFactory {
     await js.initialize(options).toDart;
     return js;
   }
+
+  /// Initializes the compiled wasm and returns the existing wasm-bindgen module exports.
+  Future<JSObject> loadModule() async => _initialized ??= _initialize();
 
   @override
   Future<FacadeEngine> create() async {

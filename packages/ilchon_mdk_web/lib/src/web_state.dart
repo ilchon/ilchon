@@ -11,7 +11,7 @@ final class WebStateCodec implements StateCodec {
   @override
   Future<Uint8List> compress(Uint8List state) {
     final gzip = web.CompressionStream('gzip');
-    // The facade returns a read-only Dart view. Blob needs native typed bytes.
+    // The facade returns a read-only Dart view. Response needs native typed bytes.
     return _transform(Uint8List.fromList(state), gzip.readable, gzip.writable);
   }
 
@@ -26,7 +26,8 @@ final class WebStateCodec implements StateCodec {
   }
 
   Future<Uint8List> _transform(Uint8List bytes, web.ReadableStream readable, web.WritableStream writable) async {
-    final source = web.Blob(<JSUint8Array>[bytes.toJS].toJS).stream();
+    // WebKit reads Blob streams through an internal blob URL that can fail on reload.
+    final source = web.Response(bytes.toJS).body!;
     final output = source.pipeThrough(web.ReadableWritablePair(readable: readable, writable: writable));
     return (await web.Response(output).arrayBuffer().toDart).toDart.asUint8List();
   }

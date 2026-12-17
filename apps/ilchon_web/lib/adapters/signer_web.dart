@@ -11,7 +11,7 @@ final class UnwrappedGift {
   final String wrapId;
 }
 
-/// Thin web adapter over [CoreJsBindings] for signing and NIP-59 welcome wrapping.
+/// Thin web adapter over [CoreJsBindings] for signing, event verification and NIP-59 wrapping.
 final class SignerWeb {
   const SignerWeb(this._bindings);
 
@@ -19,8 +19,17 @@ final class SignerWeb {
 
   Future<CoreJsResult<String>> signEvent(String unsignedJson) => _bindings.signEvent(unsignedJson);
 
+  Future<CoreJsResult<bool>> verifyRelayEvent(String eventJson, String pubkey, int kind) =>
+      _bindings.verifyRelayEvent(eventJson, pubkey, kind);
+
+  Future<CoreJsResult<String>> signRelayList(int kind, List<List<String>> tags, int createdAtS) =>
+      _bindings.signRelayList(kind, tags, createdAtS);
+
   Future<CoreJsResult<String>> wrapWelcome(String rumorJson, String recipientHex) =>
       _bindings.wrapWelcome(rumorJson, recipientHex);
+
+  Future<CoreJsResult<String>> wrapGroupRecovery(String rumorJson, String recipientHex) =>
+      _bindings.wrapGroupRecovery(rumorJson, recipientHex);
 
   Future<CoreJsResult<UnwrappedGift>> unwrapGift(String eventJson) async {
     final result = await _bindings.unwrapGift(eventJson);

@@ -192,6 +192,115 @@ void main() {
     expect((closedSocket, close[1]), (otherSocket, other[1]));
   });
 
+  test('a relay in reconnect backoff does not delay a completed directory read', () async {
+    final primary = await open();
+    final alt = '$relay/other';
+    final altOpened = pool.signals.where((signal) => signal is RelayOpened && signal.relay == alt).first;
+    await pool.connect({alt});
+    final altSocket = (await next('open'))[1]! as int;
+    await altOpened;
+
+    final disconnected = pool.signals.whereType<RelayDisconnected>().first;
+    harness.sink.add(['drop', primary]);
+    await disconnected;
+    const filter = {
+      'kinds': [10002, 10050],
+    };
+    final directory = {...eventJson, 'kind': 10002};
+    final read = pool.query([relay, alt], filter, timeout: const Duration(seconds: 15));
+    RelayRead? result;
+    unawaited(
+      read.then<void>((value) {
+        result = value;
+      }),
+    );
+    final (socket, req) = await request('REQ');
+    expect(socket, altSocket);
+    expect(req[2], filter);
+    send(socket, ['EVENT', req[1], directory]);
+    send(socket, ['EOSE', req[1]]);
+    await request('CLOSE');
+    await clock.pump();
+    expect(result?.completed, isTrue);
+    expect(clock.now().epochMs, 0);
+    expect(result?.events.map((value) => value.id), [event.id]);
+
+    final reopened = pool.signals.where((signal) => signal is RelayOpened && signal.relay == relay).first;
+    await clock.advance(const Duration(milliseconds: 500));
+    await reopened;
+    final recovered = (await next('open'))[1]! as int;
+    final nextRead = pool.query([relay, alt], filter, timeout: const Duration(seconds: 15));
+    final requests = [await request('REQ'), await request('REQ')];
+    expect(requests.map((request) => request.$1), unorderedEquals([recovered, altSocket]));
+    for (final (socket, req) in requests) {
+      send(socket, [
+        'EVENT',
+        req[1],
+        if (socket == recovered) {...directory, 'id': 'b' * 64, 'kind': 10050} else directory,
+      ]);
+      send(socket, ['EOSE', req[1]]);
+    }
+    expect((await nextRead).events.map((value) => value.id), unorderedEquals([event.id, 'b' * 64]));
+  });
+
+  test('a verified exact match closes other reads without waiting for their EOSE', () async {
+    final primary = await open();
+    final alternate = '$relay/other';
+    final future = pool.hasVerified(
+      [relay, alternate],
+      {
+        'ids': [event.id],
+      },
+      verify: (sample) async => sample.id == event.id,
+      timeout: const Duration(seconds: 15),
+    );
+    final left = await request('REQ');
+    final right = await request('REQ');
+    final verifiedQuery = left.$1 == primary ? left : right;
+    final other = verifiedQuery.$1 == left.$1 ? right : left;
+
+    send(primary, ['EVENT', verifiedQuery.$2[1], eventJson]);
+    send(primary, ['EOSE', verifiedQuery.$2[1]]);
+    expect(await future, isTrue);
+    expect(clock.now().epochMs, 0);
+    final closed = [await request('CLOSE'), await request('CLOSE')];
+    expect(
+      closed.map((request) => (request.$1, request.$2[1])),
+      unorderedEquals([(primary, verifiedQuery.$2[1]), (other.$1, other.$2[1])]),
+    );
+    expect(pool.isOpen(relay), isTrue);
+  });
+
+  test('an exact read proves absence only when every relay reaches EOSE', () async {
+    final primary = await open();
+    final alternate = '$relay/other';
+    Future<bool?> query({required bool complete}) async {
+      final result = pool.hasVerified(
+        [relay, alternate],
+        {
+          'ids': [event.id],
+        },
+        verify: (sample) async => sample.id == event.id,
+        timeout: const Duration(seconds: 15),
+      );
+      final queries = [await request('REQ'), await request('REQ')];
+      for (final (socket, req) in queries) {
+        if (socket == primary || complete) {
+          send(socket, ['EOSE', req[1]]);
+        } else {
+          send(socket, ['CLOSED', req[1], 'rate-limited: retry later']);
+        }
+      }
+      final value = await result;
+      await request('CLOSE');
+      if (complete) await request('CLOSE');
+      return value;
+    }
+
+    expect(await query(complete: false), isNull);
+    expect(await query(complete: true), isFalse);
+  });
+
   test('RF-16 no reconnect during 60 seconds of idle connection', () async {
     final socket = await open();
     await clock.advance(const Duration(seconds: 60));

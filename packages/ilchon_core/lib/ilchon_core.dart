@@ -80,7 +80,7 @@ export 'src/application/ports/clock.dart' show Cancelable, Clock;
 export 'src/application/ports/entropy.dart' show Entropy;
 export 'src/application/ports/http_port.dart' show HttpPort, HttpResult;
 export 'src/application/ports/identity_derivation.dart' show IdentityDerivation, IdentityFailure;
-export 'src/application/ports/messaging_network.dart' show InboundMessage, MessagingNetwork;
+export 'src/application/ports/messaging_network.dart' show InboundMessage, MessagingNetwork, PublishedOutbox;
 export 'src/application/ports/net_types.dart'
     show
         InviteId,
