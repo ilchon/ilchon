@@ -68,3 +68,33 @@ export function measureOfferFrames(before, after, published, trace) {
   }
   return { available, events, notices, unclassified };
 }
+
+// Kind 445 is a group envelope. Use the existing app trace for chat identity,
+// and keep every outgoing envelope in the independent relay-delivery check.
+export function measureChatFrames(before, after, outgoing, trace) {
+  const publishedGroupIds = [...new Set(outgoing.filter(event => event.kind === 445).map(event => event.id))];
+  const comparison = compareRelayEvents(before, after, publishedGroupIds);
+  const { events } = measureOfferFrames(before, after, outgoing, trace);
+  const chatIds = [];
+  const messages = new Set();
+  const otherIds = [];
+  const unlabelledIds = [];
+  const invalidIds = new Set();
+  const old = new Set(Object.values(before).flatMap(relay => (relay.events ?? []).map(event => event.id)));
+  for (const event of events) {
+    if (event.attempts === 0) continue;
+    if (!event.trace.length) unlabelledIds.push(event.id);
+    else if (!event.type) invalidIds.add(event.id);
+    else if (event.type !== 'chat') otherIds.push(event.id);
+    else {
+      const { appId } = event.trace[0];
+      if (!appId || old.has(event.id)) invalidIds.add(event.id);
+      chatIds.push(event.id);
+      messages.add(appId);
+    }
+  }
+  for (const frame of trace) {
+    if (frame.type === 'chat' && !chatIds.includes(frame.id)) invalidIds.add(frame.id);
+  }
+  return { publishedGroupIds, comparison, chatIds, uniqueMessages: messages.size, otherIds, unlabelledIds, invalidIds: [...invalidIds] };
+}

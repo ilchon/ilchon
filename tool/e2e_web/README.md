@@ -81,7 +81,7 @@ node tool/e2e_web/manage.mjs cleanup <출력된-session.json>
 | FAULT-TABS | 같은 프로필의 두 번째 탭 차단과 첫 탭 종료 후 재개 |
 | R1–R7 | 실통신·업데이트·형식 옮기기·통로 재개·원격 백업 관문 |
 | FAULT-RELAY/SLOW/ORDER/DUPLICATE | 중계 단절·지연·사건 역순·같은 EVENT 재전달 관문 |
-| MEASURE-60 | 두 프로필이 번갈아 60통, 화면 양쪽 60줄·순서·중복 0, 발행한 kind 445 ID와 중계 보관 ID·계수 대조 |
+| MEASURE-60 | 두 프로필이 번갈아 60통, 화면 양쪽 60줄·순서·중복 0, 양쪽 각 30통의 앱·발행·상대 수신 ID와 전체 kind 445 중계 보관 대조. 채팅 외 유형과 유형을 확인할 수 없는 ID는 별도 기록 |
 | MEASURE-KILL19 | 전송 중 실제 EVENT 보류 → 송신/수신 교대 19회 CDP Page.crash → 같은 context 재개 → 양쪽 19줄·잃음 0·중복 0 |
 | DEMO-PREFIX | 기본 실행에서는 건너뜀. 별도 선택으로 실제 코어 시나리오 공통 전반부와 화면 순서 수집기를 데모에서 검증 |
 
