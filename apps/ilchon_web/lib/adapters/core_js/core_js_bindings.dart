@@ -233,8 +233,17 @@ final class CoreJsBindings {
 
   Future<CoreJsResult<String>> signEvent(String unsignedJson) => _call('signEvent', [unsignedJson.toJS], _readString);
 
+  Future<CoreJsResult<bool>> verifyRelayEvent(String eventJson, String pubkey, int kind) =>
+      _call('verifyRelayEvent', [eventJson.toJS, pubkey.toJS, kind.toJS], _readBool);
+
+  Future<CoreJsResult<String>> signRelayList(int kind, List<List<String>> tags, int createdAtS) =>
+      _call('signRelayList', [kind.toJS, jsonEncode(tags).toJS, createdAtS.toJS], _readString);
+
   Future<CoreJsResult<String>> wrapWelcome(String rumorJson, String recipientHex) =>
       _call('wrapWelcome', [rumorJson.toJS, recipientHex.toJS], _readString);
+
+  Future<CoreJsResult<String>> wrapGroupRecovery(String rumorJson, String recipientHex) =>
+      _call('wrapGroupRecovery', [rumorJson.toJS, recipientHex.toJS], _readString);
 
   Future<CoreJsResult<String>> unwrapGift(String eventJson) => _call('unwrapGift', [eventJson.toJS], _readString);
 

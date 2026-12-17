@@ -33,14 +33,15 @@ jobs:
       - name: Prepare the pinned MDK release for Flutter browser tests
         timeout-minutes: 15
         working-directory: ${{ runner.temp }}
-        env:
-          FACADE_REV: ed6efa20537a46f469e56a4b405e4d334bc3600a
         run: |
           set -euo pipefail
+          lock="$GITHUB_WORKSPACE/mdk/facade.lock"
+          FACADE_REV=$(jq -er '.source_commit | strings | select(test("^[0-9a-f]{40}$"))' "$lock")
           git init --quiet facade
           cd facade
           git fetch --depth 1 https://github.com/ilchon/ilchon-mdk-wasm.git "$FACADE_REV"
           git checkout --detach "$FACADE_REV"
+          test "$(git rev-parse HEAD)" = "$FACADE_REV"
           if ! command -v rg >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y ripgrep
@@ -51,6 +52,19 @@ jobs:
           bash tool/build_wasm.sh
           sha256sum -c dist/release/SHA256SUMS
           node tests/wasm_smoke.mjs release
+          jq -e --slurpfile pin "$lock" '
+            .source_commit == $pin[0].source_commit and .mdk_commit == $pin[0].mdk_commit and
+            .facade_api == $pin[0].facade_api and .state_format == $pin[0].state_format and
+            .features == ["browser-session"]
+          ' dist/release/info.json
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { strictEqual } from 'node:assert';
+          import { initSync, BrowserSession } from './dist/release/ilchon_mdk_wasm.js';
+          initSync({ module: readFileSync('dist/release/ilchon_mdk_wasm_bg.wasm') });
+          strictEqual(BrowserSession.apiVersion(), 1);
+          JS
+      - run: node --test tool/mdk/facade_pin.test.mjs
       # Typecheck, private matching, currency, translation, key lock, invoice, relay, profile and engine checks. No network needed.
       - run: pnpm check
         env:

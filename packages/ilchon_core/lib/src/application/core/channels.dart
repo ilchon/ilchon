@@ -32,6 +32,7 @@ final class CoreChannels {
   final void Function(Future<void> Function()) _enqueue;
   final Future<void> Function() _afterRepair;
   final _repairs = <String, Completer<void>>{};
+  final _accepting = <String, Completer<void>>{};
   final _proofTimers = <String, Cancelable>{};
   final _requestTimers = <String, List<Cancelable>>{};
 
@@ -192,6 +193,7 @@ final class CoreChannels {
 
   /// Discards unbound rooms when their local scan is replaced or deleted.
   Future<void> dropCandidates(String peer) async {
+    _finishAccept(peer);
     _proofTimers.remove(peer)?.cancel();
     for (final timer in _requestTimers.remove(peer) ?? <Cancelable>[]) {
       timer.cancel();
@@ -204,6 +206,10 @@ final class CoreChannels {
 
   /// Drops ephemeral work when the profile closes; stored scans remain available on unlock.
   void clearRuntime() {
+    for (final accept in _accepting.values) {
+      accept.complete();
+    }
+    _accepting.clear();
     for (final repair in _repairs.values) {
       repair.complete();
     }
@@ -339,8 +345,14 @@ final class CoreChannels {
         (bound['rel:scan:${qr.pk}']! as Record)['groupId'] = value.value;
         await s.commit(bound);
         await hello(qr.pk, value.value, qr.code);
-      } else {
-        view.set(const ConnectFailed(ConnectFailure.network));
+      } else if (opened case Err<RoomId, NetFailure>(:final error)) {
+        view.set(
+          ConnectFailed(switch (error) {
+            NetFailure.inviteExpired || NetFailure.peerInviteRefInvalid => ConnectFailure.expired,
+            // A missing package can also mean its relay did not answer.
+            _ => ConnectFailure.network,
+          }),
+        );
       }
     } else {
       _armRequests(qr.pk);
@@ -413,30 +425,82 @@ final class CoreChannels {
         return;
       }
     }
+    if (!gate.known(peer)) {
+      final next = s.copy();
+      (next['rel:scan:$peer']! as Record)['acceptInvite'] = invite.id.value;
+      await s.commit(next);
+      await _recoverAccept(peer);
+      return;
+    }
     final accepted = await gate.accept(invite, tagAt: eventAt);
     if (accepted case Ok<RoomId, NetFailure>(:final value)) {
-      if (gate.known(peer)) {
-        if (holder && matched) {
-          _candidates.putIfAbsent(peer, () => []).add((room: value.value, at: invite.receivedAt.epochMs));
-          gate.heldRooms.add(value.value);
-          return;
-        }
-        final next = s.copy();
-        final scan = next['rel:scan:$peer'] as Record?;
-        if (scan != null && gate.scanned(peer)) scan['groupId'] = value.value;
-        await s.commit(next);
-        await bind(peer, value.value, remote: true, tagged: matched);
-        if (scan?['holder'] == true && gate.scanned(peer)) await hello(peer, value.value, scan!['code']! as String);
-      } else {
-        final next = s.copy();
-        (next['rel:scan:$peer']! as Record)['groupId'] = value.value;
-        final joined = (next['rel:joined'] as List<Object?>? ?? []).toList()..add(invite.id.value);
-        next['rel:joined'] = joined;
-        await s.commit(next);
+      if (holder && matched) {
+        _candidates.putIfAbsent(peer, () => []).add((room: value.value, at: invite.receivedAt.epochMs));
+        gate.heldRooms.add(value.value);
+        return;
       }
+      final next = s.copy();
+      final scan = next['rel:scan:$peer'] as Record?;
+      if (scan != null && gate.scanned(peer)) scan['groupId'] = value.value;
+      await s.commit(next);
+      await bind(peer, value.value, remote: true, tagged: matched);
+      if (scan?['holder'] == true && gate.scanned(peer)) await hello(peer, value.value, scan!['code']! as String);
     } else {
       await gate.ignore(invite.id);
     }
+  }
+
+  /// Completes saved acceptance before unbound rooms are discarded.
+  Future<void> recoverAccepts() async {
+    for (final peer in _accepting.keys.toList()) {
+      if (s.record('rel:scan:$peer')?['acceptInvite'] == null) _finishAccept(peer);
+    }
+    for (final key in s.data.keys.where((key) => key.startsWith('rel:scan:')).toList()) {
+      await _recoverAccept(key.substring(9));
+    }
+  }
+
+  Future<void> _recoverAccept(String peer) async {
+    final scan = s.record('rel:scan:$peer');
+    final id = scan?['acceptInvite'] as String?;
+    if (id == null || gate.known(peer) || !gate.scanned(peer)) {
+      _finishAccept(peer);
+      return;
+    }
+    final age = s.now - (scan!['at']! as num);
+    if (age >= (scan['replied'] == true ? 604800000 : 120000)) {
+      _finishAccept(peer);
+      return;
+    }
+    _accepting.putIfAbsent(peer, Completer<void>.new);
+    final invite = RoomInvite(id: InviteId(id), inviter: PeerId(peer), receivedAt: Instant(s.now));
+    final accepted = await gate.accept(invite);
+    if (accepted case Ok<RoomId, NetFailure>(:final value)) {
+      final next = s.copy();
+      final current = next['rel:scan:$peer']! as Record;
+      current['groupId'] = value.value;
+      current.remove('acceptInvite');
+      final joined = (next['rel:joined'] as List<Object?>? ?? []).toList();
+      if (!joined.contains(id)) joined.add(id);
+      next['rel:joined'] = joined;
+      await s.commit(next);
+      _finishAccept(peer);
+    } else if (accepted case Err<RoomId, NetFailure>(:final error)
+        when error != NetFailure.offline &&
+            error != NetFailure.storageFull &&
+            error != NetFailure.storageUnavailable &&
+            error != NetFailure.reloadRequired) {
+      final next = s.copy();
+      (next['rel:scan:$peer']! as Record).remove('acceptInvite');
+      await s.commit(next);
+      _finishAccept(peer);
+      await gate.ignore(invite.id);
+    }
+  }
+
+  void _finishAccept(String peer) {
+    final pending = _accepting.remove(peer);
+    if (pending != null && !pending.isCompleted) pending.complete();
   }
 
   /// Stages the relationship changes caused by a received proof.
@@ -687,9 +751,11 @@ final class CoreChannels {
     }());
   }
 
-  /// Holds unbound rooms and their inbound messages until the pending repair can commit its room.
-  Future<void>? pendingRepair(PeerId? peer, RoomId room) =>
-      peer == null || s.room(peer.hex) == room.value ? null : _repairs[peer.hex]?.future;
+  /// Holds unbound rooms and inbound messages until acceptance or repair commits its room.
+  Future<void>? pendingRepair(PeerId? peer, RoomId room) {
+    if (peer == null) return null;
+    return _accepting[peer.hex]?.future ?? (s.room(peer.hex) == room.value ? null : _repairs[peer.hex]?.future);
+  }
 
   static bool _channelNeedsReopening(RoomHealth health) =>
       health == RoomHealth.missing ||
@@ -703,7 +769,10 @@ final class CoreChannels {
       final room = s.room(peer);
       final health = room == null ? RoomHealth.missing : gate.network.health(RoomId(room));
       final ch = s.record('ch:$peer');
-      final broken = _channelNeedsReopening(health);
+      // A closed route may recover in place. _strandTick accounts for prolonged outages.
+      final broken =
+          _channelNeedsReopening(health) &&
+          (health != RoomHealth.stuck || (gate.network.status.roomOpen[RoomId(room!)] ?? 0) > 0);
       if (broken || ch?['moving'] != null) {
         await reopen(peer, answer: !broken && ch?['answerFrom'] != null);
       } else if (ch?['pending'] == true && room != null) {

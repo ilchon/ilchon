@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../../domain/shared/ids.dart' show PeerId, RoomId;
 import '../../domain/shared/instant.dart';
 import '../outbound/mint.dart' show PublicationAuthorization, RoomAuthorization;
+import 'profile_vault.dart';
 
 export '../../domain/shared/ids.dart' show PeerId, RoomId;
 
@@ -97,7 +98,15 @@ enum NetFailure {
   inviteExpired,
 
   /// 계속하려면 페이지를 다시 불러와야 한다.
-  reloadRequired,
+  reloadRequired;
+
+  /// Profile recovery screen used when opening the session during unlock.
+  VaultFailure get vaultFailureOnOpen => switch (this) {
+    NetFailure.storageFormat || NetFailure.versionMismatch => VaultFailure.storageFormat,
+    NetFailure.storageCorrupt => VaultFailure.storageDamaged,
+    NetFailure.storageFull => VaultFailure.storageQuota,
+    _ => VaultFailure.storageUnavailable,
+  };
 }
 
 /// 방의 상태.
@@ -110,6 +119,9 @@ enum RoomHealth {
 
   /// 전송이 정체됨.
   stuck,
+
+  /// 발행 응답이 정체됐지만 기존 방에서 재시도할 수 있음.
+  publicationStuck,
 
   /// 방을 찾을 수 없음.
   missing,
@@ -204,7 +216,7 @@ final class RoomEntry {
 /// 맡긴 발송의 상태 변경.
 final class SendUpdate {
   /// 발송 영수증과 새 상태를 기록한다.
-  const SendUpdate({required this.r, required this.s});
+  const SendUpdate({required this.r, required this.s, this.key});
 
   /// 발송 영수증.
   final SendReceipt r;
@@ -212,9 +224,12 @@ final class SendUpdate {
   /// 새 발송 상태.
   final SendState s;
 
-  @override
-  bool operator ==(Object other) => other is SendUpdate && r == other.r && s == other.s;
+  /// 발송을 맡길 때 사용한 키. 재시작 후 완료되거나 갈래가 무효화된 발송을 식별한다.
+  final OutboxKey? key;
 
   @override
-  int get hashCode => Object.hash(r, s);
+  bool operator ==(Object other) => other is SendUpdate && r == other.r && s == other.s && key == other.key;
+
+  @override
+  int get hashCode => Object.hash(r, s, key);
 }

@@ -18,6 +18,7 @@ import 'adapters/entropy_web.dart';
 import 'adapters/history_web.dart';
 import 'adapters/http_web.dart';
 import 'adapters/locks_web.dart';
+import 'adapters/mdk_support_log.dart';
 import 'adapters/online_web.dart';
 import 'adapters/page_web.dart';
 import 'adapters/persist_web.dart';
@@ -90,6 +91,7 @@ Future<void> runDeployIlchon({
   }
   registerServiceWorkerAfterFirstFrame();
   late WebDeployNetwork network;
+  final supportLog = MdkSupportLog(const WebClock());
   return _runIlchon(
     BuildKind.deploy,
     push: push,
@@ -99,10 +101,12 @@ Future<void> runDeployIlchon({
       BuildKind.deploy,
       domainStorage: domainStorage,
       onNetworkReady: (ready) => network = ready,
+      supportLog: supportLog,
       themeController: theme,
     ),
     prepareNetwork: () => network.prepare(),
-    networkForIdentity: (peer, session) => network.networkForIdentity(peer, session),
+    networkForIdentity: (peer, session) => network.openForIdentity(peer, session),
+    supportLog: supportLog,
   );
 }
 
@@ -113,6 +117,7 @@ Future<void> _runIlchon(
   Future<Result<AppPorts, Widget>> Function(IlchonThemeController)? open,
   DeployNetworkFactory? networkForIdentity,
   Future<void> Function()? prepareNetwork,
+  MdkSupportLog? supportLog,
   DemoPorts Function(Clock)? demoForClock,
   bool Function(bool installed)? previewOverride,
   IlchonThemeController? theme,
@@ -142,6 +147,7 @@ Future<void> _runIlchon(
     networkForIdentity: networkForIdentity,
     prepareNetwork: prepareNetwork,
     storagePersistence: install.installed ? WebStoragePersistence(web.window.navigator) : null,
+    supportLog: supportLog,
     demoForClock: demoForClock,
     onLockReady: wirePageEvents,
     backupFileTransfer: const WebBackupFileTransfer(),
@@ -160,6 +166,7 @@ Future<Result<AppPorts, Widget>> _openWebPorts(
   BuildKind buildKind, {
   void Function(WebDeployNetwork)? onNetworkReady,
   DomainStorageOptions? domainStorage,
+  MdkSupportLog? supportLog,
   IlchonThemeController? themeController,
 }) async {
   final profileLock = _profileLock = WebProfileLock(namespace: profileLockNamespace(buildKind, Uri.base));
@@ -210,6 +217,7 @@ Future<Result<AppPorts, Widget>> _openWebPorts(
       signer: SignerWeb(bindings),
       clock: clock,
       entropy: entropy,
+      supportLog: supportLog,
     ),
   );
 

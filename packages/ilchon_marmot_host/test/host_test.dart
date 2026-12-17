@@ -243,9 +243,14 @@ void main() {
       reason: 'calls=${r.factory.calls} published=${r.pool.published.map((p) => p.$2.id).toList()}',
     );
     expect(updates.single.s, SendState.published);
+    expect(updates.single.key, const OutboxKey('one'));
     expect((await r.json('mdk/own/${hexId(1010)}'))['status'], 'published');
     expect(r.factory.calls.any((c) => c.$1 == 'app_published_ack'), isTrue);
     expect(jsonEncode(await r.json('mdk/meta')), isNot(contains('private text')));
+    await r.network.stop();
+    await r.start();
+    expect(r.network.publishedKeys, contains(const OutboxKey('one')));
+    expect(r.factory.calls.where((call) => call.$1 == 'app_send'), hasLength(1));
   });
   test('T-OBL-06 timeout reports unknown at 12 seconds and keeps retry duty', () async {
     await r.start();

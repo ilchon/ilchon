@@ -865,6 +865,86 @@ void main() {
     }
   });
 
+  test('restart recovers an accepted QR invite after saving its room fails', () async {
+    final first = await r.make(wordsA);
+    final second = await r.make(wordsB);
+    final firstIsLower = first.me.current!.pubkey.hex.compareTo(second.me.current!.pubkey.hex) < 0;
+    final lower = firstIsLower ? first : second;
+    var upper = firstIsLower ? second : first;
+    final upperWords = firstIsLower ? wordsB : wordsA;
+    final lowerPeer = lower.me.current!.pubkey;
+    final upperPeer = upper.me.current!.pubkey;
+    await lower.startConnect();
+    await upper.startConnect();
+    final lowerQr = (lower.connect.current as ConnectShowing).payload;
+    final upperQr = (upper.connect.current as ConnectShowing).payload;
+    await upper.submitScan(lowerQr);
+    final net = r.relay.endpoint(upperPeer);
+    net.afterAccept = () {
+      net.afterAccept = null;
+      r.vaults[upperWords]!.kv.failNextWrite();
+    };
+    await lower.submitScan(upperQr);
+    await r.relay.flush();
+    await upper.idle;
+    final saved = jsonDecode(utf8.decode((await r.vaults[upperWords]!.kv.get('rel:scan:${lowerPeer.hex}'))!)) as Map;
+    expect(saved['acceptInvite'], isA<String>());
+    expect(saved['groupId'], isNull);
+    await upper.dispose();
+    net.acceptFailure = NetFailure.storageUnavailable;
+    r.relay.deliveryHeldFor.add(upperPeer);
+    upper = await r.make(upperWords);
+    expect(upper.contacts.current.map((c) => c.peer), isNot(contains(lowerPeer)));
+    expect((await net.rooms()).where((room) => room.peer == lowerPeer), hasLength(1));
+    r.relay.deliveryHeldFor.remove(upperPeer);
+    final delivery = r.relay.flush();
+    await r.clock.pump();
+    net.acceptFailure = null;
+    await upper.reconnect();
+    await delivery;
+    await r.settle();
+    expect(upper.contacts.current.map((c) => c.peer), contains(lowerPeer));
+    expect(lower.contacts.current.map((c) => c.peer), contains(upperPeer));
+    expect((await net.rooms()).where((room) => room.peer == lowerPeer), hasLength(1));
+  });
+
+  for (final expired in [true, false]) {
+    test('pending QR acceptance is cleared when ${expired ? "expired" : "rejected"}', () async {
+      final first = await r.make(wordsA);
+      final second = await r.make(wordsB);
+      final firstIsLower = first.me.current!.pubkey.hex.compareTo(second.me.current!.pubkey.hex) < 0;
+      final lower = firstIsLower ? first : second;
+      var upper = firstIsLower ? second : first;
+      final upperWords = firstIsLower ? wordsB : wordsA;
+      final lowerPeer = lower.me.current!.pubkey;
+      final upperPeer = upper.me.current!.pubkey;
+      await lower.startConnect();
+      await upper.startConnect();
+      final lowerQr = (lower.connect.current as ConnectShowing).payload;
+      final upperQr = (upper.connect.current as ConnectShowing).payload;
+      await upper.submitScan(lowerQr);
+      final net = r.relay.endpoint(upperPeer);
+      net.afterAccept = () {
+        net.afterAccept = null;
+        r.vaults[upperWords]!.kv.failNextWrite();
+      };
+      await lower.submitScan(upperQr);
+      await r.relay.flush();
+      await upper.idle;
+      final saved = jsonDecode(utf8.decode((await r.vaults[upperWords]!.kv.get('rel:scan:${lowerPeer.hex}'))!)) as Map;
+      expect(saved['acceptInvite'], isA<String>());
+      await upper.dispose();
+      if (expired) {
+        r.clock.setWallClock(Instant(r.clock.now().epochMs + 121000));
+      } else {
+        net.acceptFailure = NetFailure.inviteExpired;
+      }
+      upper = await r.make(upperWords);
+      expect(upper.contacts.current.map((c) => c.peer), isNot(contains(lowerPeer)));
+      expect((await net.rooms()).where((room) => room.peer == lowerPeer), isEmpty);
+    });
+  }
+
   test('restart restores contacts, exclusion, offers and history from the same vault', () async {
     var a = await r.make(wordsA);
     final b = await r.make(wordsB);
@@ -1207,6 +1287,31 @@ void main() {
     expect(b.tradeView(a.me.current!.pubkey).current!.entries.whereType<ChatLine>().single.id, line.id);
   });
 
+  test('chat before the room route opens fails until the user retries', () async {
+    final a = await r.make(wordsA), b = await r.make(wordsB);
+    await r.pair(a, b);
+    final me = a.me.current!.pubkey, peer = b.me.current!.pubkey;
+    final room = r.relay.roomFor(me, peer), net = r.relay.endpoint(me);
+    await a.lock();
+    net.setRoomRouteOpen(room, false);
+    await a.unlock(pin: pin);
+    expect(net.status.myOpen, greaterThan(0));
+    await a.sendChat(peer, '경로 닫힘');
+    ChatLine line() => a.tradeView(peer).current!.entries.whereType<ChatLine>().single;
+    final id = line().id;
+    expect(line().delivery, Delivery.failed);
+    net.setRoomRouteOpen(room, true);
+    await r.settle();
+    expect(line().delivery, Delivery.failed);
+    expect(net.handed.where((tx) => tx.type == 'chat'), isEmpty);
+    expect(b.tradeView(me).current!.entries.whereType<ChatLine>(), isEmpty);
+    await a.retryChat(peer, id);
+    await r.settle();
+    expect(line().delivery, Delivery.sent);
+    expect(net.handed.where((tx) => tx.type == 'chat').single.room, room);
+    expect(b.tradeView(me).current!.entries.whereType<ChatLine>().single.id, id);
+  });
+
   group('U4c', () {
     for (final restart in [false, true]) {
       final name = restart
@@ -1417,6 +1522,31 @@ void main() {
       expect(r.relay.sent.where((tx) => tx.sender == from && tx.type == 'chat').map((tx) => tx.key), [original.key]);
     });
 
+    test('replayed published receipt restores the original chat without sending again', () async {
+      var a = await r.make(wordsA);
+      final b = await r.make(wordsB);
+      await r.pair(a, b);
+      final from = a.me.current!.pubkey, to = b.me.current!.pubkey;
+      final net = r.relay.endpoint(from);
+      r.relay.holdPublishing = true;
+      await a.sendChat(to, '복구된 발행');
+      final line = a.tradeView(to).current!.entries.whereType<ChatLine>().single;
+      final receipt = await net.receiptFor(net.handed.last.key);
+      r.vaults[wordsA]!.kv.failNextWrite();
+      r.relay.holdPublishing = false;
+      await r.settle();
+      expect(a.tradeView(to).current!.entries.whereType<ChatLine>().single.delivery, Delivery.sending);
+      await a.dispose();
+
+      a = await r.make(wordsA);
+      expect(a.tradeView(to).current!.entries.whereType<ChatLine>().single.delivery, Delivery.failed);
+      net.update(receipt, SendState.published, identify: true);
+      await r.settle();
+      expect(a.tradeView(to).current!.entries.whereType<ChatLine>().single.delivery, Delivery.sent);
+      expect(b.tradeView(from).current!.entries.whereType<ChatLine>().single.id, line.id);
+      expect(r.relay.sent.where((tx) => tx.sender == from && tx.type == 'chat'), hasLength(1));
+    });
+
     test('retry after a confirmed port failure publishes the same text record', () async {
       final a = await r.make(wordsA), b = await r.make(wordsB);
       await r.pair(a, b);
@@ -1496,6 +1626,35 @@ void main() {
     r.relay.holdPublishing = false;
     await r.settle();
     expect(b.contactOffers.current, isEmpty);
+  });
+
+  test('resendNeeded after restart fails only the invalidated chat attempt', () async {
+    var a = await r.make(wordsA);
+    final b = await r.make(wordsB);
+    await r.pair(a, b);
+    final from = a.me.current!.pubkey, to = b.me.current!.pubkey;
+    await a.sendChat(to, '갈래가 바뀐 대화');
+    await r.settle();
+    ChatLine line() => a.tradeView(to).current!.entries.whereType<ChatLine>().single;
+    expect(line().delivery, Delivery.sent);
+    final net = r.relay.endpoint(from);
+    final receipt = await net.receiptFor(net.handed.last.key);
+    await a.dispose();
+    a = await r.make(wordsA);
+
+    net.update(receipt, SendState.resendNeeded);
+    await r.settle();
+    expect(line().delivery, Delivery.failed);
+    expect(net.droppedResends, contains(receipt));
+    expect(net.handed.where((tx) => tx.type == 'chat'), hasLength(1));
+
+    await a.retryChat(to, line().id);
+    await r.settle();
+    expect(line().delivery, Delivery.sent);
+    net.update(receipt, SendState.resendNeeded);
+    await r.settle();
+    expect(line().delivery, Delivery.sent);
+    expect(net.handed.where((tx) => tx.type == 'chat'), hasLength(2));
   });
 
   test('a failed inbox write is retried without duplicate visible effects', () async {

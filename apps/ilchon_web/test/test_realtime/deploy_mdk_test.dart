@@ -21,6 +21,8 @@ import 'package:ilchon_web/adapters/core_js/core_js_profile_vault.dart';
 import 'package:ilchon_web/adapters/deploy_network_web.dart';
 import 'package:ilchon_web/adapters/history_web.dart';
 import 'package:ilchon_web/adapters/locks_web.dart';
+import 'package:ilchon_web/adapters/session_image.dart';
+import 'package:ilchon_web/adapters/session_messaging.dart';
 import 'package:ilchon_web/adapters/signer_web.dart';
 import 'package:ilchon_web/app_composition.dart';
 import 'package:ilchon_web/build_kind.dart';
@@ -39,7 +41,7 @@ Future<void> _loadScript(String path) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('deploy composition loads the release wasm and JS and creates a Marmot network for the vault', () async {
+  test('deploy composition uses the release session when available and persists it in the vault', () async {
     const words = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
     final lock = WebProfileLock(namespace: 'deploy-mdk-test');
     expect(await lock.acquire(), const Ok<void, NetFailure>(null));
@@ -65,7 +67,8 @@ void main() {
     addTearDown(mdk.dispose);
 
     late RealCore core;
-    MarmotNetwork? activeNetwork;
+    MessagingNetwork? activeNetwork;
+    late VaultSession? Function() activeVaultSession;
     final app = await composeIlchon(
       BuildKind.deploy,
       open: () async => Ok((
@@ -87,7 +90,10 @@ void main() {
       )),
       reloadPage: () => fail('unexpected reload'),
       prepareNetwork: mdk.prepare,
-      networkForIdentity: (peer, session) => activeNetwork = mdk.networkForIdentity(peer, session),
+      networkForIdentity: (peer, session) async {
+        activeVaultSession = session;
+        return activeNetwork = await mdk.openForIdentity(peer, session);
+      },
       onLockReady: (lock, realCore) {
         core = realCore!;
         addTearDown(lock.dispose);
@@ -103,6 +109,18 @@ void main() {
     expect(await lockStore.readSchema(), encodeRecord('meta:schema', domainSchema));
     final network = activeNetwork!;
     expect(network.status.myOpen, 0);
+    final kv = activeVaultSession()!.kv;
+    expect(await kv.get('id:record'), isNotNull);
+    final module = await importModule(Uri.base.resolve('/mdk/ilchon_mdk_wasm.js').toString().toJS).toDart;
+    if (module.getProperty<JSAny?>('BrowserSession'.toJS) != null) {
+      expect(network, isA<SessionMessaging>());
+      expect(await kv.get(SessionImageStore.imageKey), isNotEmpty);
+      expect(await kv.get(SessionImageStore.slotKey), isNotEmpty);
+      expect(await network.rooms(), isEmpty);
+      return;
+    }
+    expect(await kv.get(SessionImageStore.imageKey), isNull);
+    if (network is! MarmotNetwork) fail('Expected the legacy network for a facade without browser sessions');
     expect(network.identity.unlocked, isTrue);
     expect(await network.store.get('id:record'), isNotNull);
 

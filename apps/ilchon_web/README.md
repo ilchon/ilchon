@@ -39,13 +39,29 @@
 비웁니다. 너비 128px 워드마크의 경우 약 **5px**, 32px 심볼은 약 **8px**입니다.
 홈 화면의 설치 아이콘에는 위의 마스크용 여백을 적용한 파일을 사용합니다.
 
-저장소 루트에서 `pnpm build:core-js:web`을 실행한 뒤 이 디렉터리에서
-배포용 웹 빌드를 실행합니다. `MDK_FACADE_DIST` 아래 `release/`에
-`ilchon_mdk_wasm.js`와 `ilchon_mdk_wasm_bg.wasm`이 있어야 합니다.
+## 배포용 웹 빌드
+
+출시 후보는 `mdk/facade.lock`에 기록한 `browser-session` 빌드를 씁니다.
+CI는 이 파일의 `source_commit`으로 [일촌 MDK 모듈](https://github.com/ilchon/ilchon-mdk-wasm)을
+가져와 빌드합니다. `mdk_commit`은 이 모듈이 사용하는 원본 MDK의 커밋입니다.
+CI는 두 커밋과 저장 형식, API 버전, 직접 연결 기능을 확인하고 새로 만든 Wasm으로
+브라우저 시험을 실행합니다. 출시용 파일은 아래 명령으로 고정된 해시까지 확인합니다.
+
+`MDK_FACADE_DIST` 아래 `release/`에 `info.json`, `ilchon_mdk_wasm.js`,
+`ilchon_mdk_wasm_bg.wasm`이 있어야 합니다. 저장소 루트에서 아래 명령으로
+버전과 파일 해시를 확인합니다. 올바른 경로를 지정하고 검사가 통과해야 합니다.
+
+```sh
+export MDK_FACADE_DIST="$HOME/ilchon-mdk-wasm/dist"
+node tool/mdk/facade_pin.mjs verify-release && pnpm build:core-js:web
+```
+
+이어서 이 디렉터리에서 빌드합니다. `tool/pinned.sh`만 실행하면 모듈 해시를
+고정값과 대조하지 않습니다. 직접 연결 기능이 없는 모듈도 기존 프로필과의
+호환성 시험에 사용할 수 있으므로 출시 전에는 꼭 위 검사를 거칩니다.
 
 ```sh
 env NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1 \
-  MDK_FACADE_DIST="$HOME/ilchon-mdk-wasm/dist" \
   bash ../../tool/pinned.sh flutter build web --release --wasm --no-pub \
     --no-web-resources-cdn --web-content-hash --dart-define=ILCHON_BUILD=deploy
 ```
@@ -63,8 +79,24 @@ env NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1 \
 검사할 수 있습니다.
 
 ```sh
-MDK_FACADE_DIST="$HOME/ilchon-mdk-wasm/dist" pnpm check:web-build
+node tool/mdk/facade_pin.mjs verify-release && pnpm check:web-build
 bash tool/pinned.sh dart run tool/check_web_build.dart apps/ilchon_web/build/web
+```
+
+시험용 `conformance/`까지 함께 확인하려면 저장소 루트에서
+`node tool/mdk/facade_pin.mjs verify`를 실행합니다. 검증 도구의 회귀 시험은
+`node --test tool/mdk/facade_pin.test.mjs`입니다.
+
+이전 저장 파일과 실제 Wasm을 함께 시험할 때는 앱 디렉터리에서 아래 명령을
+실행합니다. 입력은 수신 확인을 마친 행이 있는 시험용 B 프로필의 압축 파일입니다.
+실제 사용자 자료는 사용하지 않습니다.
+
+```sh
+MDK_FACADE_DIST="$MDK_FACADE_DIST/conformance" \
+  MDK_TEST_SIGNER="$HOME/ilchon-mdk-wasm/target/debug/examples/test_signer" \
+  MC21_RECLAIM_DRIVER="$HOME/ilchon-mdk-wasm/tests/reclaim_image.mjs" \
+  MDK_LEGACY_SESSION_GZIP=/path/to/B-1000.sqlite.gz \
+  bash ../../tool/pinned.sh flutter test --no-pub test_facade/session_image_facade_test.dart
 ```
 
 `web:no-dev-markers`와 `web:no-test-relays`가 모두 통과해야 종료 코드가 0입니다.

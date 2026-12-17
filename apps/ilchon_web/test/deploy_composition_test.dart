@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilchon_core/ilchon_core.dart' hide BuildKind;
 import 'package:ilchon_core/ilchon_core.dart' as storage show BuildKind;
 import 'package:ilchon_features/ilchon_features.dart';
+import 'package:ilchon_features/shell/install/storage_persistence.dart';
+import 'package:ilchon_marmot_host/ilchon_marmot_host.dart' show HostDiagnostic, HostMeasurement, HostObserver;
 import 'package:ilchon_testkit/ilchon_testkit.dart';
+import 'package:ilchon_web/adapters/mdk_support_log.dart';
 import 'package:ilchon_web/app_composition.dart';
 import 'package:ilchon_web/build_kind.dart';
 import 'package:ilchon_web/demo/demo_core.dart';
@@ -19,6 +22,14 @@ const _bithumb = 'api.bithumb.com';
 const _binance = 'data-api.binance.vision';
 const _coinbase = 'api.coinbase.com';
 const _kraken = 'api.kraken.com';
+
+final class _GrantedPersistence implements StoragePersistence {
+  @override
+  Future<bool> persisted() async => false;
+
+  @override
+  Future<bool> persist() async => true;
+}
 
 final class _RatesHttp implements HttpPort {
   final hosts = <String>[];
@@ -547,6 +558,60 @@ void main() {
     expect(platform.reloads, 0);
     await _tapText(tester, _l10n.shellReload);
     expect(platform.reloads, 1);
+  });
+
+  testWidgets('deploy support log keeps persistence and coalesces allow-listed MDK diagnostics', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final platform = _Platform();
+    final clock = VirtualClock(const Instant(0));
+    final supportLog = MdkSupportLog(clock);
+    final HostObserver observer = supportLog;
+    late RealCore core;
+    await tester.pumpWidget(
+      await composeIlchon(
+        BuildKind.deploy,
+        open: platform.open,
+        reloadPage: () {},
+        networkForIdentity: platform.networkFor,
+        storagePersistence: _GrantedPersistence(),
+        supportLog: supportLog,
+        onLockReady: (_, ready) => core = ready!,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tapText(tester, _l10n.lockPathNew);
+    await _tapText(tester, _l10n.lockWordsSaved);
+    await _tapText(tester, _l10n.lockNext);
+    await _finishSetup(tester);
+
+    final base = await core.supportLog();
+    expect(base, contains('persist=granted\n'));
+    observer.diagnostic(HostDiagnostic.openSignatureFailed);
+    observer.diagnostic(HostDiagnostic.facadeNotReady);
+    observer.measured(const HostMeasurement(snapshotBytes: 100, dbBytes: 100, writeMs: 10, steps: 3));
+    expect(await core.supportLog(), base);
+
+    observer.diagnostic(HostDiagnostic.parkedDropped);
+    observer.diagnostic(HostDiagnostic.orphanPending);
+    observer.diagnostic(HostDiagnostic.storageFull);
+    observer.diagnostic(HostDiagnostic.stateCorrupt);
+    observer.diagnostic(HostDiagnostic.loadFailed);
+    await clock.advance(const Duration(minutes: 9, seconds: 59));
+    observer.diagnostic(HostDiagnostic.parkedDropped);
+    await clock.advance(const Duration(seconds: 1));
+    observer.diagnostic(HostDiagnostic.parkedDropped);
+
+    expect(
+      await core.supportLog(),
+      '${base}1970-01-01T00:00:00Z  mdk  MDK_PARKED_DROPPED\n'
+      '1970-01-01T00:00:00Z  mdk  MDK_ORPHAN_PENDING\n'
+      '1970-01-01T00:00:00Z  mdk  MDK_STORAGE_FULL\n'
+      '1970-01-01T00:00:00Z  mdk  MDK_STATE_CORRUPT\n'
+      '1970-01-01T00:00:00Z  mdk  MDK_LOAD_FAILED\n'
+      '1970-01-01T00:10:00Z  mdk  MDK_PARKED_DROPPED\n',
+    );
   });
 
   testWidgets('deploy installs an identity and posts an offer with RealCore', (tester) async {

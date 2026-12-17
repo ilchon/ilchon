@@ -8,6 +8,7 @@ import 'package:ilchon_features/ilchon_features.dart';
 import 'package:ilchon_features/shell/install/storage_persistence.dart';
 
 import 'adapters/deploy_profile.dart';
+import 'adapters/mdk_support_log.dart';
 import 'adapters/push_web_noop.dart';
 import 'build_kind.dart';
 
@@ -41,6 +42,7 @@ Future<Widget> composeIlchon(
   DeployNetworkFactory? networkForIdentity,
   Future<void> Function()? prepareNetwork,
   StoragePersistence? storagePersistence,
+  MdkSupportLog? supportLog,
   DemoPorts Function(Clock)? demoForClock,
   void Function(LockSession, RealCore?)? onLockReady,
   ScreenTable Function(NavDispatch dispatch, Clock clock)? screens,
@@ -68,6 +70,7 @@ Future<Widget> composeIlchon(
           lockHeld: ports.lockHeld,
           storageFormat: ports.storageFormat,
           storagePersistence: storagePersistence,
+          supportLog: supportLog,
         )
       : null;
   final LockSession lock;

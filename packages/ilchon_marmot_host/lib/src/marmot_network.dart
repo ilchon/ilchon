@@ -84,7 +84,7 @@ String _canonicalRelay(String url) {
 
 /// Durable host orchestration. The shell supplies an already-held profile lock,
 /// gzip, a socket pool and identity operations; this class owns no browser APIs.
-final class MarmotNetwork implements MessagingNetwork {
+final class MarmotNetwork implements MessagingNetwork, PublishedOutbox {
   /// [resetChannelsOnStart] simulates existing room loss once for a local test build.
   MarmotNetwork({
     required this.factory,
@@ -260,7 +260,7 @@ final class MarmotNetwork implements MessagingNetwork {
     return output.value;
   }
 
-  NetFailure _failure(Object e) => switch (e) {
+  NetFailure _failure(Object e, {bool exactInviteRef = false}) => switch (e) {
     StorageException(failure: StorageFailure.quota) => NetFailure.storageFull,
     StorageException(failure: StorageFailure.reloadRequired) => NetFailure.reloadRequired,
     StorageException(failure: StorageFailure.damaged) => NetFailure.storageCorrupt,
@@ -270,7 +270,9 @@ final class MarmotNetwork implements MessagingNetwork {
     _FacadeFailure(code: 'state_format') => NetFailure.storageFormat,
     _FacadeFailure(code: 'state_corrupt') => NetFailure.storageCorrupt,
     _FacadeFailure(code: 'kp_gone' || 'kp_expired') => NetFailure.inviteExpired,
-    _FacadeFailure(code: 'kp_incompatible' || 'bad_input') => NetFailure.peerInviteRefInvalid,
+    _FacadeFailure(code: 'kp_incompatible') => NetFailure.peerInviteRefInvalid,
+    // Generic input errors do not identify the scanned reference as the cause.
+    _FacadeFailure(code: 'bad_input') when !exactInviteRef => NetFailure.peerInviteRefInvalid,
     _ => NetFailure.storageUnavailable,
   };
 
@@ -665,7 +667,12 @@ final class MarmotNetwork implements MessagingNetwork {
     final next = NetworkStatus(
       myOpen: writeRelays.where(relays.isOpen).length,
       roomOpen: {
-        for (final room in _rooms) RoomId(room['room_id']! as String): _relaysOf(room).where(relays.isOpen).length,
+        for (final room in _rooms)
+          RoomId(room['room_id']! as String): _relaysOf(room)
+              .where(
+                (relay) => relays.isOpen(relay) && !(_subscriptionFailures[room['room_id']]?.contains(relay) ?? false),
+              )
+              .length,
       },
     );
     if (_status != next) {
@@ -680,6 +687,19 @@ final class MarmotNetwork implements MessagingNetwork {
         _healthChanges.add(RoomId(id));
       }
     }
+  }
+
+  Instant? _firstAckDeadline(Iterable<JsonMap> unaccepted) {
+    int? oldest;
+    for (final obligation in unaccepted) {
+      if (obligation['mls'] == 'rolled_back' ||
+          !_maps(obligation['targets']).any((t) => t['status'] != 'failed' && t['status'] != 'accepted')) {
+        continue;
+      }
+      final created = obligation['created_ms']! as int;
+      if (oldest == null || created < oldest) oldest = created;
+    }
+    return oldest == null ? null : Instant(oldest + 600000);
   }
 
   @override
@@ -697,10 +717,12 @@ final class MarmotNetwork implements MessagingNetwork {
         (_meta['reinvite_failed']! as List).contains(r.value) ||
         _blockedSubscriptions.contains(r.value) ||
         _subscriptions.values.any((sub) => sub.room == r.value && sub.blocked) ||
-        unaccepted.any((o) => _now - (o['created_ms']! as int) >= 600000) ||
         _snapshotBytes > 8 * 1024 * 1024) {
       return RoomHealth.stuck;
     }
+    final threshold = _firstAckDeadline(unaccepted);
+    if (threshold != null && _now >= threshold.epochMs) return RoomHealth.publicationStuck;
+    if (unaccepted.any((o) => _now - (o['created_ms']! as int) >= 600000)) return RoomHealth.stuck;
     if (unaccepted.isNotEmpty || {'pending_publish', 'converging'}.contains(room['lifecycle'])) {
       return RoomHealth.sending;
     }
@@ -868,6 +890,12 @@ final class MarmotNetwork implements MessagingNetwork {
   );
 
   final _testAppTypes = <String, String?>{};
+
+  @override
+  Set<OutboxKey> get publishedKeys => {
+    for (final entry in _of('own'))
+      if (entry.value['status'] == 'published') OutboxKey(entry.value['client_msg_id']! as String),
+  };
 
   SendReceipt? _receiptFor(OutboxKey key) {
     final own = _of('own').where((e) => e.value['client_msg_id'] == key.value).firstOrNull;
@@ -1126,8 +1154,8 @@ final class MarmotNetwork implements MessagingNetwork {
         if (sub == null || sub.eose) return;
         sub.eose = true;
         if (sub.until == null) {
-          _clearSubscriptionFailure(sub.room, relay);
-          if (_blockedSubscriptions.remove(sub.room)) _updateStatus();
+          final wasRefused = _clearSubscriptionFailure(sub.room, relay);
+          if (_blockedSubscriptions.remove(sub.room) || wasRefused) _updateStatus();
         }
         final hasEvents = sub.events.isNotEmpty;
         if (await _finishCatchup(id, sub)) {
@@ -1699,7 +1727,10 @@ final class MarmotNetwork implements MessagingNetwork {
     await _schedule();
     for (final own in _of('own')) {
       if (own.value['status'] == 'accepted' &&
-          health(RoomId(own.value['room_id']! as String)) == RoomHealth.stuck &&
+          const {
+            RoomHealth.stuck,
+            RoomHealth.publicationStuck,
+          }.contains(health(RoomId(own.value['room_id']! as String))) &&
           _stuckSent.add(own.key)) {
         _sendUpdates.add(SendUpdate(r: SendReceipt(own.value['receipt']! as String), s: SendState.stuck));
       }
@@ -1717,7 +1748,11 @@ final class MarmotNetwork implements MessagingNetwork {
         for (final e in effects) {
           if (generation != _generation || !_running || _stopping) break;
           if (e.value['type'] == 'resendNeeded') {
-            _sendUpdates.add(SendUpdate(r: SendReceipt(e.value['receipt']! as String), s: SendState.resendNeeded));
+            final receipt = e.value['receipt']! as String;
+            final key = _rows['mdk/own/$receipt']?['client_msg_id'] as String?;
+            _sendUpdates.add(
+              SendUpdate(r: SendReceipt(receipt), s: SendState.resendNeeded, key: key == null ? null : OutboxKey(key)),
+            );
             continue;
           }
           if (e.value['type'] != 'delivered' || _consumer == null) continue;
@@ -2146,7 +2181,7 @@ final class MarmotNetwork implements MessagingNetwork {
       if (inboxTargets.isEmpty) return const Err(NetFailure.inviteNotDelivered);
       return await _createRoom(ticket, peer, chosen, inboxTargets, tag, generation);
     } on Object catch (e) {
-      return Err(_failure(e));
+      return Err(_failure(e, exactInviteRef: onlyRef != null));
     }
   }
 
@@ -2553,6 +2588,7 @@ final class _Step {
               updates.add(
                 SendUpdate(
                   r: SendReceipt(own['receipt']! as String),
+                  key: OutboxKey(own['client_msg_id']! as String),
                   s: next == 'published' ? SendState.published : SendState.failed,
                 ),
               );

@@ -3,6 +3,7 @@ import '../../domain/shared/money.dart';
 import '../../domain/shared/web_text.dart';
 import '../../domain/wire/messages.dart';
 import '../outbound/mint.dart';
+import '../ports/messaging_network.dart';
 import '../ports/net_types.dart';
 import '../ports/result.dart';
 import 'offers.dart';
@@ -89,7 +90,7 @@ final class CoreTrades {
 
   /// Stages one user-authored text record with a stable retry identifier.
   Record text(Map<String, Object?> next, String peer, String value) {
-    final line = {...s.line(peer, 'text'), 'text': value, 'status': 'sending'};
+    final line = {...s.line(peer, 'text'), 'text': value, 'status': gate.chatRouteOpen(peer) ? 'sending' : 'failed'};
     next['tr:room:$peer'] = [...?next['tr:room:$peer'] as List<Object?>?, line];
     return line;
   }
@@ -159,7 +160,10 @@ final class CoreTrades {
     final entry = entries.single;
     final room = s.room(peer);
     final message = _message(id, entry);
-    if (room == null || !gate.usable(peer) || !gate.allowed(peer, room, message)) {
+    if (room == null ||
+        !gate.usable(peer) ||
+        (message is Chat && !gate.chatRouteOpen(peer)) ||
+        !gate.allowed(peer, room, message)) {
       await status(peer, id, 'failed');
       if (entry['kind'] == 'done') _failed(id);
       return;
@@ -171,7 +175,9 @@ final class CoreTrades {
       savedRoom = saved.room;
     }
     final next = s.copy();
-    (next['tr:room:$peer']! as List<Object?>).cast<Record>().firstWhere((v) => v['id'] == id)['status'] = 'sending';
+    final sending = (next['tr:room:$peer']! as List<Object?>).cast<Record>().firstWhere((v) => v['id'] == id);
+    sending['status'] = 'sending';
+    sending['sendKey'] = key.value;
     if (saved?.room != savedRoom) {
       if (saved != null) (next['ob:pending:${saved.room}']! as List<Object?>).remove(key.value);
       next['ob:pending:$savedRoom'] = [...?next['ob:pending:$savedRoom'] as List<Object?>?, key.value];
@@ -254,18 +260,29 @@ final class CoreTrades {
   /// Reattaches receipts without replacing obligations already held by the port.
   Future<void> restoreHandoffs(Map<String, ({String room, OutboxKey key})> handoffs) async {
     final next = s.copy();
+    final published = switch (gate.network) {
+      PublishedOutbox(:final publishedKeys) => publishedKeys,
+      _ => const <OutboxKey>{},
+    };
     for (final key in next.keys.where((k) => k.startsWith('tr:room:'))) {
       final peer = key.substring(8);
       for (final entry in (next[key]! as List<Object?>).cast<Record>()) {
         if (entry['mine'] != true || (entry['status'] != 'sending' && entry['status'] != 'failed')) continue;
         final id = entry['id']! as String;
         final saved = s.live(peer) ? handoffs['tr:$peer:$id'] : null;
+        final attempt = entry['sendKey'] as String? ?? _savedHandoff(peer, id)?.key.value;
+        if (attempt != null && published.contains(OutboxKey(attempt))) {
+          entry['sendKey'] = attempt;
+          entry['status'] = 'sent';
+          continue;
+        }
         final receipt = saved == null ? null : await gate.network.lookupReceipt(saved.key);
         if (saved == null || receipt == null) {
           entry['status'] = 'failed';
           continue;
         }
         entry['status'] = 'sending';
+        entry['sendKey'] = saved.key.value;
         receipts[receipt.value] = (peer: peer, id: id, room: saved.room, key: saved.key.value);
       }
     }
@@ -291,17 +308,29 @@ final class CoreTrades {
 
   /// Applies a transport result to the committed delivery state.
   Future<void> update(SendUpdate update) async {
-    final item = receipts[update.r.value];
+    final item = receipts[update.r.value] ?? _identifiedHandoff(update);
     if (item == null || update.s == SendState.stuck) return;
     final next = s.copy();
     (next['ob:pending:${item.room}'] as List<Object?>?)?.remove(item.key);
     for (final e in (next['tr:room:${item.peer}'] as List<Object?>? ?? []).cast<Record>()) {
-      if (e['id'] != item.id) continue;
+      if (e['id'] != item.id || e['sendKey'] != item.key) continue;
+      if (e['status'] == 'failed' && update.s == SendState.resendNeeded) continue;
       e['status'] = update.s == SendState.published ? 'sent' : 'failed';
       if (e['kind'] == 'done' && update.s != SendState.published) _failed(item.id);
     }
     await s.commit(next);
     if (update.s != SendState.stuck) receipts.remove(update.r.value);
+  }
+
+  ({String peer, String id, String room, String key})? _identifiedHandoff(SendUpdate update) {
+    final key = update.key?.value;
+    if ((update.s != SendState.resendNeeded && update.s != SendState.published) || key == null) return null;
+    final fields = key.split(':');
+    if (fields.length != 4 || fields.first != 'tr') return null;
+    final peer = fields[1];
+    final id = fields[2];
+    final room = _savedHandoff(peer, id)?.room ?? s.room(peer);
+    return room == null ? null : (peer: peer, id: id, room: room, key: key);
   }
 
   /// Retries eligible failed completions while leaving failed texts to the user.

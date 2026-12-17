@@ -161,7 +161,11 @@ final class MemoryMessagingNetwork implements MessagingNetwork {
   bool _started = false;
   bool _online = true;
   final _localRooms = <RoomId, RoomHealth>{};
+  final _closedRoomRoutes = <RoomId>{};
   final _announced = <InviteId>{};
+  final _acceptedInvites = <InviteId, RoomId>{};
+  void Function()? afterAccept;
+  NetFailure? acceptFailure;
   final _status = StreamController<NetworkStatus>.broadcast();
   final _health = StreamController<RoomId>.broadcast();
   final _invites = StreamController<RoomInvite>.broadcast();
@@ -171,6 +175,17 @@ final class MemoryMessagingNetwork implements MessagingNetwork {
   InviteRef? _ref;
   NetFailure? failNextSend;
   NetFailure? openFailure;
+
+  /// Opens that create their room and then report an undelivered Welcome, as the facade does
+  /// when a relay rejected or never answered the publish.
+  int welcomeFailures = 0;
+
+  /// Whether a Welcome reported as undelivered still reached the peer through a relay that never answered.
+  bool failedWelcomesArrive = false;
+
+  /// When set, an open waits here after storing its room, as a process can stop before the caller saves the result.
+  Completer<void>? openHeld;
+  final _owedWelcomes = <RoomId, ({PeerId to, RoomTag? tag, int at})>{};
   Future<bool> Function(Instant)? identityCheck;
   final failPendingOutbox = <RoomId>{};
   final openAttempts = <({PeerId peer, int at, InviteRef? onlyRef, RoomTag? tag})>[];
@@ -203,16 +218,27 @@ final class MemoryMessagingNetwork implements MessagingNetwork {
     _status.add(status);
   }
 
+  void setRoomRouteOpen(RoomId room, bool open) {
+    if (open) {
+      _closedRoomRoutes.remove(room);
+    } else {
+      _closedRoomRoutes.add(room);
+    }
+    _status.add(status);
+  }
+
   void loseRoom(RoomId room, {RoomHealth health = RoomHealth.missing}) {
     _localRooms[room] = health;
     _health.add(room);
     _status.add(status);
   }
 
-  void update(SendReceipt receipt, SendState state) {
+  void update(SendReceipt receipt, SendState state, {bool identify = false}) {
     final out = relay._outgoing.firstWhere((v) => v.receipt == receipt);
     if (state == SendState.failed || state == SendState.published) out.terminal = true;
-    _updates.add(SendUpdate(r: receipt, s: state));
+    _updates.add(
+      SendUpdate(r: receipt, s: state, key: state == SendState.resendNeeded || identify ? out.tx.key : null),
+    );
   }
 
   @override
@@ -243,7 +269,9 @@ final class MemoryMessagingNetwork implements MessagingNetwork {
   @override
   NetworkStatus get status => NetworkStatus(
     myOpen: _online && _started ? 1 : 0,
-    roomOpen: {for (final room in _localRooms.keys) room: _online && _started ? 1 : 0},
+    roomOpen: {
+      for (final room in _localRooms.keys) room: _online && _started && !_closedRoomRoutes.contains(room) ? 1 : 0,
+    },
   );
   @override
   Stream<NetworkStatus> get statusChanges => _status.stream;
@@ -281,18 +309,31 @@ final class MemoryMessagingNetwork implements MessagingNetwork {
     final target = relay.endpoint(other);
     if (target.myInviteRef == null) return const Err(NetFailure.peerInviteRefNotFound);
     if (onlyRef != null && onlyRef != target.myInviteRef) return const Err(NetFailure.peerInviteRefInvalid);
+    // Like the facade, the room and its owed Welcome are stored before the Welcome is published.
     final room = RoomId(relay._id());
     relay._rooms[room] = _Room(room, {peer, other}, {peer});
     _localRooms[room] = RoomHealth.ok;
-    relay._invites[InviteId(relay._id())] = (
-      from: peer,
-      to: other,
-      room: room,
-      tag: tag,
-      at: relay.clock.now().epochMs,
-    );
+    _createdRooms++;
+    _owedWelcomes[room] = (to: other, tag: tag, at: relay.clock.now().epochMs);
     _status.add(status);
+    if (openHeld case final held?) await held.future;
+    if (welcomeFailures > 0) {
+      welcomeFailures--;
+      if (failedWelcomesArrive) _publishWelcome(room);
+      return const Err(NetFailure.inviteNotDelivered);
+    }
+    _publishWelcome(room);
     return Ok(room);
+  }
+
+  /// Rooms, each with one Welcome, that this endpoint has created through [openRoomWith].
+  int get createdRooms => _createdRooms;
+  int _createdRooms = 0;
+
+  void _publishWelcome(RoomId room) {
+    final welcome = _owedWelcomes.remove(room);
+    if (welcome == null) return;
+    relay._invites[InviteId(relay._id())] = (from: peer, to: welcome.to, room: room, tag: welcome.tag, at: welcome.at);
   }
 
   @override
@@ -301,11 +342,17 @@ final class MemoryMessagingNetwork implements MessagingNetwork {
   Future<RoomTag?> peekInviteTag(InviteId id) async => relay._invites[id]?.tag;
   @override
   Future<Result<RoomId, NetFailure>> accept(InviteId id, RoomOpTicket t) async {
+    final failure = acceptFailure;
+    if (failure != null) return Err(failure);
+    final accepted = _acceptedInvites[id];
+    if (accepted != null) return Ok(accepted);
     final invite = relay._invites[id];
     if (invite == null || invite.to != peer) return const Err(NetFailure.inviteExpired);
     relay._rooms[invite.room]!.joined.add(peer);
     _localRooms[invite.room] = RoomHealth.ok;
     relay._invites.remove(id);
+    _acceptedInvites[id] = invite.room;
+    afterAccept?.call();
     _status.add(status);
     return Ok(invite.room);
   }
@@ -400,7 +447,9 @@ final class MemoryMessagingNetwork implements MessagingNetwork {
   ];
   @override
   Future<void> forget(RoomId r, RoomOpTicket t) async {
+    _owedWelcomes.remove(r);
     _localRooms.remove(r);
+    _closedRoomRoutes.remove(r);
   }
 
   @override

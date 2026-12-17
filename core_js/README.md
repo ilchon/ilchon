@@ -58,6 +58,9 @@ Entries marked `planned` are in the contract but not exposed by the facade yet.
 | `publishRecords(payload, createdAt, to)` | bytes, number, JSON | `S(JSON array of accepting servers)` | bad-input, not-allowed, record-too-large, stale-record, crypto-failed | ready |
 | `signEvent(unsigned)` | JSON | `S(signature hex)` | bad-input, not-allowed, crypto-failed | ready |
 | `wrapWelcome(rumor, recipient)` | JSON, hex string | `S(JSON event)` | bad-input, not-allowed, crypto-failed | ready |
+| `wrapGroupRecovery(rumor, recipient)` | JSON kind 1159, hex string | `S(JSON event)` | bad-input, not-allowed, crypto-failed | ready |
+| `signRelayList(kind, tags, createdAtS)` | kind 10002 or 10050, JSON tags, seconds | `S(JSON event)` | bad-input, not-allowed, crypto-failed | ready |
+| `verifyRelayEvent(event, author, kind)` | JSON, hex string, kind 10002, 10050 or 30443 | `S(bool)` | bad-input | ready |
 | `unwrapGift(event)` | JSON | `S(JSON {rumor,seal_pubkey,wrap_id})` | bad-input, not-allowed, invalid-gift | ready |
 
 `S(x)` is a success envelope with value `x`. Secret keys, PINs and PRF output are never returned.
