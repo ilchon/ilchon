@@ -80,7 +80,8 @@ Future<void> _serveFacade(HttpRequest request, String dist) async {
 }
 
 Future<String> _sign(String dist, String input) async {
-  final signer = await Process.start('${Directory(dist).absolute.parent.path}/target/debug/examples/test_signer', []);
+  final localSigner = '${Directory(dist).absolute.parent.path}/target/debug/examples/test_signer';
+  final signer = await Process.start(Platform.environment['MDK_TEST_SIGNER'] ?? localSigner, []);
   final output = utf8.decoder.bind(signer.stdout).join();
   final errors = utf8.decoder.bind(signer.stderr).join();
   signer.stdin.write(input);

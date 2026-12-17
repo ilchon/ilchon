@@ -88,6 +88,10 @@ bash tool/pinned.sh dart run tool/check_web_build.dart apps/ilchon_web/build/web
 `node tool/mdk/facade_pin.mjs verify`를 실행합니다. 검증 도구의 회귀 시험은
 `node --test tool/mdk/facade_pin.test.mjs`입니다.
 
+릴리스 파일만 내려받아 `ilchon_mdk_web`의 실제 서명 시험을 실행할 때는
+`MDK_TEST_SIGNER`에 로컬에서 빌드한 `test_signer` 실행 파일 경로를 지정합니다.
+이 도구는 공유하는 브라우저 파일에 포함되지 않습니다.
+
 이전 저장 파일과 실제 Wasm을 함께 시험할 때는 앱 디렉터리에서 아래 명령을
 실행합니다. 입력은 수신 확인을 마친 행이 있는 시험용 B 프로필의 압축 파일입니다.
 실제 사용자 자료는 사용하지 않습니다.
