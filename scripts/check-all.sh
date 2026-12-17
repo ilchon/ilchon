@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `pnpm check`: runs every no-network check in order, prints the time each step took, stops at the
+# `pnpm check`: runs the no-network checks, prints the time each step took, stops at the
 # first failure with that step's exit code. The step list below is the only place that names them.
 # Fast checks come first so a failure shows up early; the slow ones (boot, guard, engine) come last.
 # Local: pnpm check. CI runs the Dart and Flutter entries in separate jobs.
@@ -39,10 +39,23 @@ STEPS=(
   check:tokens
   check:dart
   check:flutter
-  check:boot
-  check:guard
-  check:engine
 )
+
+# The three suites use process-local stores and transports. Preserve scenario
+# order inside each suite and respect the worker budget on shared machines.
+slow=(check:boot check:guard check:engine)
+if [ "${ILCHON_TEST_WORKERS:-1}" -ge "${#slow[@]}" ]; then
+  # A regex selector alone would silently ignore a missing script.
+  node -e '
+    const {scripts} = require("./package.json")
+    for (const name of process.argv.slice(1)) {
+      if (!scripts[name]) throw new Error("Missing required script: " + name)
+    }
+  ' "${slow[@]}" || exit 1
+  STEPS+=("/^($(IFS='|'; echo "${slow[*]}"))$/")
+else
+  STEPS+=("${slow[@]}")
+fi
 
 names=()
 secs=()
@@ -65,7 +78,11 @@ for step in "${STEPS[@]}"; do
   echo
   echo "=== pnpm $step"
   start=$SECONDS
-  pnpm "$step"
+  if [[ "$step" == /* ]]; then
+    pnpm run --parallel "$step"
+  else
+    pnpm "$step"
+  fi
   rc=$?
   names+=("$step")
   secs+=("$((SECONDS - start))")

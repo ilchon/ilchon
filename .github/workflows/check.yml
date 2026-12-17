@@ -132,7 +132,7 @@ jobs:
         run: |
           node --test tool/mdk/facade_pin.test.mjs tool/remote/focus.test.mjs tool/e2e_web/release_results.test.mjs
           pnpm exec tsx --test tool/e2e_web/reporter.test.ts
-          bash scripts/check-all.sh --node-only
+          ILCHON_TEST_WORKERS=3 bash scripts/check-all.sh --node-only
           pnpm build
       - name: Check Dart or Flutter
         if: matrix.suite != 'node'

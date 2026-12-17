@@ -53,7 +53,14 @@ pnpm check
 pnpm build
 ```
 
-To reproduce one job, use `bash scripts/check-all.sh --node-only` and `pnpm build`
+The Node job runs `check:boot`, `check:guard` and `check:engine` in separate processes
+at the same time. With fewer than three workers the same checks run in sequence.
+
+Tag pure Dart browser suites with `@Tags(['web'])` on the library. A tag on an
+individual test or group alone cannot select the file before compilation. Both
+`ilchon_core` and `ilchon_testkit` must have matching tests for both compilers.
+
+To reproduce one job, use `ILCHON_TEST_WORKERS=3 bash scripts/check-all.sh --node-only` and `pnpm build`
 for Node, `bash tool/check_dart.sh vm|tools|dart2js|dart2wasm` for Dart, or
 `bash tool/check_flutter.sh vm|browser` for Flutter. Choose one argument
 from each list. Run `node --test tool/mdk/facade_pin.test.mjs` for the

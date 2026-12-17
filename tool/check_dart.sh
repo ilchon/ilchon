@@ -26,7 +26,6 @@ export CHROME_EXECUTABLE
 dirs=(packages tool)
 # Configurable test workers; default 2 preserves safe local laptop concurrency.
 workers="--concurrency=$TEST_WORKERS"
-web_workers="--concurrency=$WEB_TEST_WORKERS"
 
 # Packages without Flutter: their tests run on the Dart VM and, tagged `web`, compiled to JS and Wasm in Chrome.
 pure_packages=()
@@ -86,17 +85,24 @@ vm_tests() {
 }
 # Exit code 79 is "no test carries the tag": fine for a package with nothing to compare across targets,
 # a failure for the packages that must run on every target.
-packages_with_web_tests=(packages/ilchon_core)
+web_package() (
+  local required=0 rc=0
+  case "$1" in packages/ilchon_core|packages/ilchon_testkit) required=1 ;; esac
+  if [ ! -d "$1/test" ] && [ "$required" = 0 ]; then return 0; fi
+  pushd "$1" >/dev/null || exit 1
+  # -t alone filters after compilation. -x also checks suite metadata before
+  # starting the browser compiler. Web suites put @Tags(['web']) on the library.
+  dart test "--concurrency=$2" -p chrome -c "$compilers" -t web -x '!web' || rc=$?
+  if [ "$rc" = 79 ] && [ "$required" = 0 ]; then return 0; fi
+  return "$rc"
+)
+
 web_tests() {
-  local rc must d i pkg_w tmpdir failed=0
+  local rc d i pkg_w tmpdir failed=0
   local -a pids=() rcs=()
   if [ "$WEB_TEST_WORKERS" -lt 4 ] || [ "${#pure_packages[@]}" -le 1 ]; then
     for d in "${pure_packages[@]}"; do
-      (cd "$d" && { [ ! -d test ] || dart test "$web_workers" -p chrome -c "$compilers" -t web; })
-      rc=$?
-      must=0; [[ " ${packages_with_web_tests[*]} " == *" $d "* ]] && must=1
-      if [ "$rc" -eq 79 ] && [ "$must" -eq 0 ]; then continue; fi
-      [ "$rc" -eq 0 ] || return "$rc"
+      web_package "$d" "$WEB_TEST_WORKERS" || return "$?"
     done
     return 0
   fi
@@ -107,7 +113,7 @@ web_tests() {
   for i in "${!pure_packages[@]}"; do
     d="${pure_packages[$i]}"
     pkg_w="$(pkg_worker_count "$d" "$WEB_TEST_WORKERS")"
-    (cd "$d" && { [ ! -d test ] || dart test "--concurrency=$pkg_w" -p chrome -c "$compilers" -t web; }) >"$tmpdir/$i.log" 2>&1 &
+    web_package "$d" "$pkg_w" >"$tmpdir/$i.log" 2>&1 &
     pids+=("$!")
   done
   for i in "${!pids[@]}"; do
@@ -116,11 +122,8 @@ web_tests() {
   done
   trap - INT TERM
   for i in "${!pure_packages[@]}"; do
-    d="${pure_packages[$i]}"
     [ -s "$tmpdir/$i.log" ] && cat "$tmpdir/$i.log"
     rc="${rcs[$i]}"
-    must=0; [[ " ${packages_with_web_tests[*]} " == *" $d "* ]] && must=1
-    if [ "$rc" -eq 79 ] && [ "$must" -eq 0 ]; then continue; fi
     [ "$rc" -ne 0 ] && [ "$failed" -eq 0 ] && failed="$rc"
   done
   rm -rf "$tmpdir"
