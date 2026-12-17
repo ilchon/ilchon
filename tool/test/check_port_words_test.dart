@@ -11,9 +11,6 @@ void expectOne(String source, String name, String word) {
   expect(hits.single.path, 'sample.dart');
 }
 
-Future<ProcessResult> runChecker(List<String> args) =>
-    Process.run(Platform.resolvedExecutable, ['run', 'tool/check_port_words.dart', ...args]);
-
 void main() {
   group('scanSource', () {
     final cases = <(String, String, String, String)>[
@@ -136,6 +133,25 @@ class Link {
   });
 
   group('command', () {
+    // Compile the analyzer dependency once, but keep separate processes for
+    // each command's exit code, stdout and stderr.
+    late String kernel;
+    setUpAll(() async {
+      final tmp = await Directory.systemTemp.createTemp('port_words');
+      addTearDown(() => tmp.delete(recursive: true));
+      kernel = '${tmp.path}/check_port_words.dill';
+      final result = await Process.run(Platform.resolvedExecutable, [
+        'compile',
+        'kernel',
+        'tool/check_port_words.dart',
+        '-o',
+        kernel,
+      ]);
+      expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+    });
+
+    Future<ProcessResult> runChecker(List<String> args) => Process.run(Platform.resolvedExecutable, [kernel, ...args]);
+
     test('checks the application ports', () async {
       final result = await runChecker(const []);
       expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');

@@ -1,4 +1,4 @@
-// Each case runs the analyzer over a copy of the workspace; on a shared check host that takes well past the 30 second default.
+// Allow for cold analyzer startup on shared runners.
 @Timeout(Duration(minutes: 2))
 library;
 
@@ -45,7 +45,7 @@ Ticket? issue({required bool checked}) => checked ? const Ticket._() : null;
     });
 
     test('another library of the same package cannot build a ticket, even from inside lib/src', () async {
-      final tmp = await copyWorkspace();
+      final tmp = fixtureWorkspace();
       File(p.join(tmp.path, ticketFile))
         ..parent.createSync(recursive: true)
         ..writeAsStringSync(ticket);

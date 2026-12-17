@@ -1,4 +1,4 @@
-// Each case runs the analyzer over a copy of the workspace; on a shared check host that takes well past the 30 second default.
+// Allow for cold analyzer startup on shared runners.
 @Timeout(Duration(minutes: 2))
 library;
 
@@ -13,7 +13,7 @@ import 'support/check_arch_harness.dart';
 void main() {
   group('sdk range', () {
     test('a member that asks for another SDK range than the root is a violation', () async {
-      final tmp = await copyWorkspace();
+      final tmp = fixtureWorkspace();
       final pubspec = File(p.join(tmp.path, '$core/pubspec.yaml'));
       pubspec.writeAsStringSync(pubspec.readAsStringSync().replaceFirst('sdk: ^3.14.0', 'sdk: ^3.13.0'));
       final violations = await check(tmp.path, resolve: false);
@@ -21,7 +21,7 @@ void main() {
     });
 
     test('the checkout agrees on one range', () async {
-      expect((await violationsAfter({})).where((v) => v.rule == 'sdk'), isEmpty);
+      expect((await checkoutViolations).where((v) => v.rule == 'sdk'), isEmpty);
     });
   });
 
@@ -33,7 +33,7 @@ void main() {
     });
 
     test('every folder of domain/ in the checkout has a row', () async {
-      final violations = await violationsAfter({});
+      final violations = await checkoutViolations;
       expect(violations.where((v) => v.rule == 'zone' && v.message.contains('no row in zoneMap')), isEmpty);
     });
   });

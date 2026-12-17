@@ -1,4 +1,4 @@
-// Each case runs the analyzer over a copy of the workspace; on a shared check host that takes well past the 30 second default.
+// Allow for cold analyzer startup on shared runners.
 @Timeout(Duration(minutes: 2))
 library;
 
@@ -30,8 +30,7 @@ void main() {
         "import 'dart:async';\nfinal a = DateTime.now();\nFuture<void> f() => Future<void>.delayed(Duration.zero);\n";
     const import = "import '../lib/src/realtime/wait_until.dart';";
 
-    // A resolved check reads the whole workspace and takes tens of seconds on the check machine, so
-    // every case is planted into one copy, checked once, and each test reads the rules found at its files.
+    // Resolve these fixtures together, then check the rules found at each path.
     late Map<String, Set<String>> rulesAt;
     Set<String> at(String path) => rulesAt[path] ?? const {};
 
