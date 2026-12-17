@@ -45,7 +45,7 @@ live scenario IDs, statuses and durations. Keep full reports private.
 
 Run the full checks locally with the commands below. The [check workflow](.github/workflows/check.yml)
 distributes them across isolated jobs and requires every job to pass. Only
-the Flutter browser job builds the pinned MDK module. Both Chrome targets
+the Flutter browser job prepares the pinned MDK module. Both Chrome targets
 still run, and the Flutter browser tests remain serial within their job.
 
 ```sh
@@ -57,8 +57,11 @@ To reproduce one job, use `bash scripts/check-all.sh --node-only` and `pnpm buil
 for Node, `bash tool/check_dart.sh vm|tools|dart2js|dart2wasm` for Dart, or
 `bash tool/check_flutter.sh vm|browser` for Flutter. Choose one argument
 from each list. Run `node --test tool/mdk/facade_pin.test.mjs` for the
-artifact verification tests. The workflow compares its source rebuild with
-the locked bytes separately. For release testing, run
+artifact verification tests. The workflow looks for a 14-day Actions artifact
+named `mdk-release-<info_sha256>`. It verifies the three release files against
+`mdk/facade.lock` before loading JavaScript. Missing or invalid artifacts cause
+a build from the locked source. Only a verified build that passes the module
+smoke test is shared. Browser tests run on every check. For release testing, run
 `node tool/mdk/facade_pin.mjs verify-release "$MDK_FACADE_DIST"` and use
 that same distribution for the browser tests.
 

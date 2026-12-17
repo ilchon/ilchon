@@ -42,10 +42,11 @@
 ## 배포용 웹 빌드
 
 출시 후보는 `mdk/facade.lock`에 기록한 `browser-session` 빌드를 씁니다.
-CI는 이 파일의 `source_commit`으로 [일촌 MDK 모듈](https://github.com/ilchon/ilchon-mdk-wasm)을
-가져와 빌드합니다. `mdk_commit`은 이 모듈이 사용하는 원본 MDK의 커밋입니다.
-CI는 두 커밋과 저장 형식, API 버전, 직접 연결 기능을 확인하고 새로 만든 Wasm으로
-브라우저 시험을 실행합니다. 출시용 파일은 아래 명령으로 고정된 해시까지 확인합니다.
+이 파일의 `source_commit`은 [일촌 MDK 모듈](https://github.com/ilchon/ilchon-mdk-wasm)의
+커밋이고 `mdk_commit`은 원본 MDK의 커밋입니다. CI는 `info_sha256`으로 저장된
+빌드를 찾아 세 파일의 해시와 두 커밋, 저장 형식, API 버전, 기능 목록을 검증합니다.
+파일이 없거나 검증에 실패하면 고정된 소스로 다시 빌드해 같은 기준으로 확인합니다.
+검증을 통과한 파일로 매번 모듈과 브라우저 시험을 실행합니다.
 
 `MDK_FACADE_DIST` 아래 `release/`에 `info.json`, `ilchon_mdk_wasm.js`,
 `ilchon_mdk_wasm_bg.wasm`이 있어야 합니다. 저장소 루트에서 아래 명령으로
