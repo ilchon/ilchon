@@ -26,7 +26,7 @@ function fixture(t) {
   }
   function commit() {
     git('add', '.');
-    git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
+    git('-c', 'user.name=Test', '-c', 'user.email=noreply@github.com', '-c', 'commit.gpgsign=false',
       '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
   }
   function run(expected, options = [], mode = 'pass') {
