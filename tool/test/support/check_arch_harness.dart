@@ -4,35 +4,39 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import '../../check_arch.dart';
-
-/// What of the checkout a copy of the Dart workspace needs, with its resolved `.dart_tool`.
-const workspaceEntries = [
-  'pubspec.yaml',
-  'pubspec.lock',
-  'analysis_options.yaml',
-  '.dart_tool',
-  'apps',
-  'packages',
-  'tool',
-];
+import '../../check_arch_manifests.dart' show Workspace;
 
 const core = 'packages/ilchon_core';
 const domain = '$core/lib/src/domain';
 const application = '$core/lib/src/application';
 const marmotHost = 'packages/ilchon_marmot_host';
 
-/// A copy of the Dart workspace in a temporary folder, removed after the test.
-Future<Directory> copyWorkspace() async {
+// Checkout-wide assertions still scan real sources. The VM job separately runs
+// the fully resolved checker on the checkout, including every production file.
+final checkoutViolations = check(Directory.current.path, resolve: false);
+
+final _workspace = Workspace.load(Directory.current.path);
+
+/// Preserve real package boundaries and analyzer resolution. Each rule example
+/// supplies its own source files, including any imports and exports it exercises.
+Directory fixtureWorkspace() {
   final tmp = Directory.systemTemp.createTempSync('check_arch');
   addTearDown(() => tmp.deleteSync(recursive: true));
-  final copy = await Process.run('cp', ['-R', ...workspaceEntries, tmp.path]);
-  expect(copy.exitCode, 0, reason: '${copy.stderr}');
+  for (final path in [
+    for (final member in _workspace.members) _workspace.rel(p.join(member.dir, 'pubspec.yaml')),
+    'analysis_options.yaml',
+    '.dart_tool/package_config.json',
+  ]) {
+    final target = File(p.join(tmp.path, path));
+    target.parent.createSync(recursive: true);
+    File(path).copySync(target.path);
+  }
   return tmp;
 }
 
-/// Copies the workspace, writes [plant] into the copy and returns what the check finds.
+/// Run the real checker on an isolated example.
 Future<List<Violation>> violationsAfter(Map<String, String> plant, {bool resolve = false}) async {
-  final tmp = await copyWorkspace();
+  final tmp = fixtureWorkspace();
   for (final MapEntry(key: path, value: text) in plant.entries) {
     File(p.join(tmp.path, path))
       ..parent.createSync(recursive: true)

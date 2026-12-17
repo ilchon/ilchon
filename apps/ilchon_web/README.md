@@ -42,10 +42,11 @@
 ## 배포용 웹 빌드
 
 출시 후보는 `mdk/facade.lock`에 기록한 `browser-session` 빌드를 씁니다.
-CI는 이 파일의 `source_commit`으로 [일촌 MDK 모듈](https://github.com/ilchon/ilchon-mdk-wasm)을
-가져와 빌드합니다. `mdk_commit`은 이 모듈이 사용하는 원본 MDK의 커밋입니다.
-CI는 두 커밋과 저장 형식, API 버전, 직접 연결 기능을 확인하고 새로 만든 Wasm으로
-브라우저 시험을 실행합니다. 출시용 파일은 아래 명령으로 고정된 해시까지 확인합니다.
+이 파일의 `source_commit`은 [일촌 MDK 모듈](https://github.com/ilchon/ilchon-mdk-wasm)의
+커밋이고 `mdk_commit`은 원본 MDK의 커밋입니다. CI는 `info_sha256`으로 저장된
+빌드를 찾아 세 파일의 해시와 두 커밋, 저장 형식, API 버전, 기능 목록을 검증합니다.
+파일이 없거나 검증에 실패하면 고정된 소스로 다시 빌드해 같은 기준으로 확인합니다.
+검증을 통과한 파일로 매번 모듈과 브라우저 시험을 실행합니다.
 
 `MDK_FACADE_DIST` 아래 `release/`에 `info.json`, `ilchon_mdk_wasm.js`,
 `ilchon_mdk_wasm_bg.wasm`이 있어야 합니다. 저장소 루트에서 아래 명령으로
@@ -86,6 +87,10 @@ bash tool/pinned.sh dart run tool/check_web_build.dart apps/ilchon_web/build/web
 시험용 `conformance/`까지 함께 확인하려면 저장소 루트에서
 `node tool/mdk/facade_pin.mjs verify`를 실행합니다. 검증 도구의 회귀 시험은
 `node --test tool/mdk/facade_pin.test.mjs`입니다.
+
+릴리스 파일만 내려받아 `ilchon_mdk_web`의 실제 서명 시험을 실행할 때는
+`MDK_TEST_SIGNER`에 로컬에서 빌드한 `test_signer` 실행 파일 경로를 지정합니다.
+이 도구는 공유하는 브라우저 파일에 포함되지 않습니다.
 
 이전 저장 파일과 실제 Wasm을 함께 시험할 때는 앱 디렉터리에서 아래 명령을
 실행합니다. 입력은 수신 확인을 마친 행이 있는 시험용 B 프로필의 압축 파일입니다.

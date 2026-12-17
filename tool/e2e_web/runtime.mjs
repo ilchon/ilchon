@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createReadStream } from 'node:fs';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -96,6 +96,7 @@ export async function launch(options = {}) {
     'build', 'web', '--no-pub', '--no-web-resources-cdn',
     ...(options.wasm ? ['--wasm'] : []),
     '--build-number=1',
+    ...(options.appCommit ? [`--dart-define=ILCHON_COMMIT=${options.appCommit}`] : []),
     ...(core === 'demo' ? [`--dart-define=ILCHON_BUILD=${buildKind}`] : []),
     `--dart-define=ILCHON_TEST_RELAYS=${relays.join(',')}`,
     `--output=${webRoot}`,
@@ -114,8 +115,11 @@ export async function launch(options = {}) {
     ? [...buildArgs.filter(arg => !arg.startsWith('--output=')), '--dart-define=ILCHON_TEST_RESET_CHANNELS=true', `--output=${versions['channel-reset']}`]
     : null;
   const buildEnv = options.mdkFacadeDist ? { ...process.env, MDK_FACADE_DIST: options.mdkFacadeDist } : process.env;
+  const workspace = options.buildWorkspace ?? repoRoot;
+  const pinned = path.join(workspace, 'tool/pinned.sh');
+  const app = path.join(workspace, 'apps/ilchon_web');
   const build = (args, suffix = '') => {
-    return command('bash', [path.join(repoRoot, 'tool/pinned.sh'), 'flutter', '--suppress-analytics', ...args], path.join(repoRoot, 'apps/ilchon_web'), path.join(evidenceDir, `flutter${suffix}-build.log`), buildEnv);
+    return command('bash', [pinned, 'flutter', '--suppress-analytics', ...args], app, path.join(evidenceDir, `flutter${suffix}-build.log`), buildEnv);
   };
   const servers = [];
   let session;
@@ -192,10 +196,15 @@ export async function launch(options = {}) {
   try {
     const buildV1 = options.build !== false && !options.webRoot;
     if (buildV1 || options.buildV2 || schemaV2Args || channelResetArgs) {
-      const web = path.join(repoRoot, 'apps/ilchon_web/web');
-      await command(path.join(repoRoot, 'node_modules/.bin/vite'), ['build', '--config', 'core_js/vite.config.ts', '--configLoader', 'runner'], repoRoot, path.join(evidenceDir, 'core-js-build.log'), { ...process.env, CORE_JS_OUT: web });
+      const web = path.join(app, 'web');
+      if (options.prebuiltCoreJs) {
+        await copyFile(options.prebuiltCoreJs, path.join(web, 'core_js.js'));
+      } else {
+        await command(path.join(repoRoot, 'node_modules/.bin/vite'), ['build', '--config', 'core_js/vite.config.ts', '--configLoader', 'runner'], repoRoot, path.join(evidenceDir, 'core-js-build.log'), { ...process.env, CORE_JS_OUT: web });
+      }
     }
     if (buildV1) await build(buildArgs);
+    if (buildV1 && options.firstBuildReady) await writeFile(options.firstBuildReady, '');
     // Test builds skip the deploy path in tool/pinned.sh, which is what stages the
     // same-origin fallback fonts that web/flutter_bootstrap.js loads.
     if (buildV1 && core === 'demo') {

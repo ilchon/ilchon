@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { conversationResult, compareRelayEvents, measureOfferFrames, partialConversationResult } from './measurement.mjs';
+import { conversationResult, compareRelayEvents, measureChatFrames, measureOfferFrames, partialConversationResult } from './measurement.mjs';
 import { EventFrames } from './wire.mjs';
 
 test('conversation measurement detects loss, duplicates, unexpected lines and wrong order', () => {
@@ -130,4 +130,28 @@ test('frame faults reverse real EVENT delivery and duplicate EVENT without dupli
   frames.receive(first, deliver);
   frames.receive('["OK","first",true,""]', deliver);
   assert.deepEqual(sent.slice(3).map(value => value[0]), ['EVENT', 'EVENT', 'OK']);
+});
+
+test('count unique chat deliveries separately from all published kind 445 events', () => {
+  const frame = id => ({ id, kind: 445, group: 'group', createdAtS: 100 });
+  const trace = (id, appId, type = 'chat') => ({ ...frame(id), appId, type, room: 'room' });
+  const outgoing = [frame('one'), frame('one'), frame('two'), frame('receipt'), frame('unlabelled')];
+  const labels = [trace('one', 'a'), trace('one', 'a'), trace('two', 'b'), trace('receipt', 'c', 'reads')];
+  const before = { relay: { available: true, events: [] } };
+  const after = { relay: { available: true, events: outgoing.slice(1) } };
+  const measure = (sent, frames, relays = after) => measureChatFrames(before, relays, sent, frames);
+  const result = measure(outgoing, labels);
+  assert.deepEqual(result.chatIds, ['one', 'two']);
+  assert.equal(result.uniqueMessages, 2);
+  assert.deepEqual(result.otherIds, ['receipt']);
+  assert.deepEqual(result.unlabelledIds, ['unlabelled']);
+  assert.deepEqual(result.invalidIds, []);
+  assert.deepEqual(result.comparison.missingPublished, []);
+  assert.deepEqual(measure(outgoing, labels.slice(0, 2)).chatIds, ['one']);
+  assert.equal(measure(outgoing, [trace('one', 'a'), trace('two', 'a')]).uniqueMessages, 1);
+  assert.deepEqual(measure(outgoing, [...labels, trace('one', 'wrong')]).invalidIds, ['one']);
+  assert.deepEqual(measure(outgoing, [trace('two', null)]).invalidIds, ['two']);
+  assert.deepEqual(measure(outgoing, [...labels, trace('phantom', 'z')]).invalidIds, ['phantom']);
+  assert.deepEqual(measure(outgoing, labels, { relay: { available: true, events: outgoing.slice(0, -1) } })
+    .comparison.missingPublished, ['unlabelled']);
 });

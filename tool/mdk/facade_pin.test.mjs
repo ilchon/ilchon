@@ -110,3 +110,19 @@ test('the lock binds the conformance manifest and the Wasm size limit and resist
   assert.equal(result.status, 1);
   assert.match(result.stderr, /conformance\/info.json does not match the expected SHA-256/);
 });
+
+test('source rebuild checks still reject a malformed pin, a different revision and damaged bytes', t => {
+  const { dist, lock, commands } = fixture(t);
+  const pin = JSON.parse(readFileSync(lock));
+  assert.equal(commands('compare-rebuild').stdout.trim(), 'identical');
+  writeFileSync(lock, JSON.stringify({ ...pin, wasm_sha256: '0'.repeat(64) }));
+  assert.equal(commands('compare-rebuild').stdout.trim(), 'different');
+  assert.equal(commands('verify-release').status, 1);
+  writeFileSync(lock, JSON.stringify({ ...pin, info_sha256: 'invalid' }));
+  assert.equal(commands('compare-rebuild').status, 1);
+  writeFileSync(lock, JSON.stringify({ ...pin, source_commit: 'c'.repeat(40) }));
+  assert.equal(commands('compare-rebuild').status, 1);
+  writeFileSync(lock, JSON.stringify(pin));
+  writeFileSync(join(dist, 'release/ilchon_mdk_wasm.js'), 'damaged');
+  assert.equal(commands('compare-rebuild').status, 1);
+});

@@ -1,4 +1,4 @@
-// Each case runs the analyzer over a copy of the workspace; on a shared check host that takes well past the 30 second default.
+// Allow for cold analyzer startup on shared runners.
 @Timeout(Duration(minutes: 2))
 library;
 
@@ -261,7 +261,7 @@ void run(flutter.BuildContext context, flutter.Widget child) {
     });
 
     test('the repository itself has none', () async {
-      expect((await violationsAfter({})).where((v) => v.rule == 'internal-id'), isEmpty);
+      expect((await checkoutViolations).where((v) => v.rule == 'internal-id'), isEmpty);
     });
   });
 
@@ -299,7 +299,7 @@ void main() {
     });
 
     test('the repository itself has none', () async {
-      expect((await violationsAfter({})).where((v) => v.rule == 'semantics-handle'), isEmpty);
+      expect((await checkoutViolations).where((v) => v.rule == 'semantics-handle'), isEmpty);
     });
   });
 }

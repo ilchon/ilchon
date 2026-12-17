@@ -15,6 +15,10 @@ export function launchOptions(env = process.env) {
     core: env.E2E_CORE ?? 'demo',
     mdkFacadeDist: env.MDK_FACADE_DIST ?? path.join(homedir(), 'ilchon-mdk-wasm', 'dist'),
     wasm: env.E2E_WASM === '1',
+    buildWorkspace: env.E2E_BUILD_WORKSPACE,
+    prebuiltCoreJs: env.E2E_PREBUILT_CORE_JS,
+    firstBuildReady: env.E2E_FIRST_BUILD_READY,
+    appCommit: env.E2E_APP_COMMIT,
   };
 }
 

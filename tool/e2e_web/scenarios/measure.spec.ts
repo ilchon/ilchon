@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { assertConversation, openTrade, pair, pins, realOnly, relayEvents, writeEvidence } from '../flows';
-import { compareRelayEvents, partialConversationResult } from '../measurement.mjs';
+import { measureChatFrames, partialConversationResult } from '../measurement.mjs';
 import type { Profile } from '../driver';
 
 test.describe.configure({ timeout: 600_000 });
@@ -16,7 +16,7 @@ test('MEASURE-60 두 프로필 사이 60통 연속 대화와 중계 사건 대�
     profiles = [a, b];
     await openTrade(a, b);
     const before = await relayEvents(session);
-    const offsets = profiles.map(item => item.wire.published.length);
+    const offsets = profiles.map(item => ({ wire: item.wire.published.length, trace: item.groupFrames.length, received: item.wire.received.length }));
     for (const [index, message] of expected.entries()) {
       const sender = profiles[index % 2];
       const receiver = profiles[(index + 1) % 2];
@@ -25,13 +25,29 @@ test('MEASURE-60 두 프로필 사이 60통 연속 대화와 중계 사건 대�
     }
     report.screens = await assertConversation(a, b, 'MEASURE60', expected);
     const after = await relayEvents(session);
-    const published = [...new Set(profiles.flatMap((item, index) => item.wire.published.slice(offsets[index]).filter(event => event.kind === 445).map(event => event.id)))];
-    report.relays = { before, after, comparison: compareRelayEvents(before, after, published), publishedGroupIds: published };
-    const comparison = compareRelayEvents(before, after, published);
-    expect(comparison.available).toBe(true);
-    expect(comparison.missingPublished).toEqual([]);
-    expect(published).toHaveLength(60);
-    expect(comparison.addedUnique).toBeGreaterThanOrEqual(60);
+    const frames = measureChatFrames(
+      before, after,
+      profiles.flatMap((item, index) => item.wire.published.slice(offsets[index].wire)),
+      profiles.flatMap((item, index) => item.groupFrames.slice(offsets[index].trace)),
+    );
+    report.relays = { before, after, ...frames };
+    if (frames.unlabelledIds.length) {
+      test.info().annotations.push({ type: 'unlabelled-group-events', description: String(frames.unlabelledIds.length) });
+    }
+    expect(frames.comparison.available).toBe(true);
+    expect(frames.comparison.missingPublished).toEqual([]);
+    expect(frames.invalidIds).toEqual([]);
+    expect(frames.chatIds).toHaveLength(expected.length);
+    expect(frames.uniqueMessages).toBe(expected.length);
+    expect(frames.comparison.addedUnique).toBeGreaterThanOrEqual(expected.length);
+    for (const [index, sender] of profiles.entries()) {
+      const peer = 1 - index;
+      const received = new Set(profiles[peer].wire.received.slice(offsets[peer].received).map(event => event.id));
+      const sent = new Set(sender.wire.published.slice(offsets[index].wire).map(event => event.id));
+      const chats = frames.chatIds.filter(id => sent.has(id));
+      expect(chats).toHaveLength(expected.length / 2);
+      expect(chats.filter(id => !received.has(id))).toEqual([]);
+    }
     const stats = await (await fetch(`${session.baseURL}/__e2e/stats`)).json();
     for (const [name, relay] of Object.entries(after)) expect(stats[name].acceptedUniqueEvents).toBe(relay.events!.length);
     report.counts = stats;

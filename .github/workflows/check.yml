@@ -12,51 +12,103 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  suite:
+    name: ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [node, dart-vm, dart-tools, dart2js, dart2wasm, flutter-vm, flutter-browser]
+    # Match the release builder's Clang for SQLite and secp256k1.
+    runs-on: ${{ matrix.suite == 'flutter-browser' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v4
+        if: matrix.suite == 'node' || matrix.suite == 'flutter-browser'
       - uses: actions/setup-node@v4
+        if: matrix.suite == 'node' || matrix.suite == 'flutter-browser'
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The Flutter SDK pinned in .fvmrc; `pnpm check` runs the Dart and Flutter checks too (check:dart, check:flutter).
+        if: matrix.suite == 'node' || matrix.suite == 'flutter-browser'
       - uses: kuhnroyal/flutter-fvm-config-action/setup@v3
-      # Build outside the app so its checks never scan the Rust workspace.
-      - name: Prepare the pinned MDK release for Flutter browser tests
-        timeout-minutes: 15
+        if: matrix.suite != 'node'
+      # Keep the smoke test at the locked revision even when reusing its binaries.
+      - name: Prepare pinned MDK source
+        if: matrix.suite == 'flutter-browser'
+        id: mdk
         working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
           lock="$GITHUB_WORKSPACE/mdk/facade.lock"
-          FACADE_REV=$(jq -er '.source_commit | strings | select(test("^[0-9a-f]{40}$"))' "$lock")
+          rev=$(jq -er '.source_commit | strings | select(test("^[0-9a-f]{40}$"))' "$lock")
+          digest=$(jq -er '.info_sha256 | strings | select(test("^[0-9a-f]{64}$"))' "$lock")
+          echo "name=mdk-release-$digest" >> "$GITHUB_OUTPUT"
           git init --quiet facade
           cd facade
-          git fetch --depth 1 https://github.com/ilchon/ilchon-mdk-wasm.git "$FACADE_REV"
-          git checkout --detach "$FACADE_REV"
-          test "$(git rev-parse HEAD)" = "$FACADE_REV"
+          git fetch --depth 1 https://github.com/ilchon/ilchon-mdk-wasm.git "$rev"
+          git checkout --detach "$rev"
+          test "$(git rev-parse HEAD)" = "$rev"
+      - name: Restore verified MDK release
+        if: matrix.suite == 'flutter-browser'
+        id: restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ steps.mdk.outputs.name }}
+        run: |
+          set -euo pipefail
+          # Artifacts can come from another PR. Accept only the three locked files.
+          tmp=$(mktemp -d)
+          if gh run download --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir "$tmp"; then
+            dist="$RUNNER_TEMP/facade/dist"
+            mkdir -p "$dist/release"
+            if install -m 644 "$tmp"/{info.json,ilchon_mdk_wasm.js,ilchon_mdk_wasm_bg.wasm} "$dist/release/" &&
+                node tool/mdk/facade_pin.mjs verify-release "$dist"; then
+              echo 'hit=true' >> "$GITHUB_OUTPUT"
+              echo 'Reused verified MDK release.' >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo '::warning::Rejected MDK artifact. Rebuilding from pinned source.'
+            fi
+          fi
+      - uses: actions/cache@v4
+        if: matrix.suite == 'flutter-browser' && steps.restore.outputs.hit != 'true'
+        id: bindgen
+        with:
+          path: ${{ runner.temp }}/wasm-bindgen
+          key: wasm-bindgen-cli-0.2.118-${{ runner.os }}-${{ runner.arch }}-rust-1.97.1
+      - name: Build missing MDK release
+        if: matrix.suite == 'flutter-browser' && steps.restore.outputs.hit != 'true'
+        timeout-minutes: 15
+        working-directory: ${{ runner.temp }}/facade
+        run: |
+          set -euo pipefail
           if ! command -v rg >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y ripgrep
           fi
           rustup show
-          cargo install --locked wasm-bindgen-cli --version 0.2.118 --root "$RUNNER_TEMP/wasm-bindgen"
+          if [[ "${{ steps.bindgen.outputs.cache-hit }}" != true ]]; then
+            cargo install --locked wasm-bindgen-cli --version 0.2.118 --root "$RUNNER_TEMP/wasm-bindgen"
+          fi
           export PATH="$RUNNER_TEMP/wasm-bindgen/bin:$PATH"
+          export CC_wasm32_unknown_unknown=clang-18
+          clang_version=$("$CC_wasm32_unknown_unknown" --version)
+          echo "$clang_version"
+          [[ "$clang_version" == 'Ubuntu clang version 18.1.3 (1ubuntu1)'$'\n'* ]]
           bash tool/build_wasm.sh
-          sha256sum -c dist/release/SHA256SUMS
+          node "$GITHUB_WORKSPACE/tool/mdk/facade_pin.mjs" verify-release "$PWD/dist"
+      - name: Smoke test the verified MDK release
+        if: matrix.suite == 'flutter-browser'
+        working-directory: ${{ runner.temp }}/facade
+        run: |
+          sha256sum dist/release/{info.json,ilchon_mdk_wasm.js,ilchon_mdk_wasm_bg.wasm}
           node tests/wasm_smoke.mjs release
-          jq -e --slurpfile pin "$lock" '
-            .source_commit == $pin[0].source_commit and .mdk_commit == $pin[0].mdk_commit and
-            .facade_api == $pin[0].facade_api and .state_format == $pin[0].state_format and
-            .features == ["browser-session"]
-          ' dist/release/info.json
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs';
           import { strictEqual } from 'node:assert';
@@ -64,14 +116,48 @@ jobs:
           initSync({ module: readFileSync('dist/release/ilchon_mdk_wasm_bg.wasm') });
           strictEqual(BrowserSession.apiVersion(), 1);
           JS
-      - run: node --test tool/mdk/facade_pin.test.mjs
-      # Typecheck, private matching, currency, translation, key lock, invoice, relay, profile and engine checks. No network needed.
-      - run: pnpm check
+      - name: Share verified MDK release
+        if: matrix.suite == 'flutter-browser' && steps.restore.outputs.hit != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.mdk.outputs.name }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/facade/dist/release/info.json
+            ${{ runner.temp }}/facade/dist/release/ilchon_mdk_wasm.js
+            ${{ runner.temp }}/facade/dist/release/ilchon_mdk_wasm_bg.wasm
+      - name: Check Node and build the app
+        if: matrix.suite == 'node'
+        run: |
+          node --test tool/mdk/facade_pin.test.mjs tool/remote/focus.test.mjs tool/e2e_web/release_results.test.mjs
+          pnpm exec tsx --test tool/e2e_web/reporter.test.ts
+          ILCHON_TEST_WORKERS=3 bash scripts/check-all.sh --node-only
+          pnpm build
+      - name: Check Dart or Flutter
+        if: matrix.suite != 'node'
         env:
-          # tool/pinned.sh runs the Dart and Flutter of this SDK; the setup step exports FLUTTER_ROOT.
-          # Pub needs the Flutter SDK to resolve `sdk: flutter` packages, which a plain Dart SDK lacks.
           ILCHON_FLUTTER_ROOT: ${{ env.FLUTTER_ROOT }}
           MDK_FACADE_DIST: ${{ runner.temp }}/facade/dist
-      - run: pnpm build
-      # scripts/e2e.ts and scripts/smoke-marmot.ts talk to real Nostr relays,
-      # so they are run by hand, not in CI.
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            dart-vm)         bash tool/check_dart.sh vm ;;
+            dart-tools)      bash tool/check_dart.sh tools ;;
+            dart2js|dart2wasm) bash tool/check_dart.sh "$SUITE" ;;
+            flutter-vm)      bash tool/check_flutter.sh vm ;;
+            flutter-browser) bash tool/check_flutter.sh browser ;;
+            *) exit 64 ;;
+          esac
+
+  # Preserve the required status even when a matrix member fails or is cancelled.
+  check:
+    if: always()
+    needs: suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every suite to pass
+        env:
+          RESULT: ${{ needs.suite.result }}
+        run: test "$RESULT" = success
